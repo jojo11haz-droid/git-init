@@ -5763,7 +5763,7 @@ app.get('/api/admin/demo-requests', requireDb, requireAuth, requireOwner, async 
 
 // Owner: clinic outreach list (who to email, where each one is in the sequence).
 const OUTREACH_STATUSES = ['to_contact', 'emailed', 'followup1', 'followup2', 'replied', 'trial', 'customer', 'not_interested'];
-const OUTREACH_PROFESSIONS = ['physio', 'psycho', 'kinesio', 'osteo', 'occupational', 'speech', 'nutrition', 'neuropsych', 'other'];
+const OUTREACH_PROFESSIONS = ['physio', 'psycho', 'kinesio', 'osteo', 'occupational', 'speech', 'nutrition', 'neuropsych', 'sports', 'school', 'fitness', 'other'];
 const OUTREACH_TEXT = { name: 160, contact: 120, city: 80, email: 200, phone: 40, website: 400, notes: 4000 };
 function cleanOutreach(body) {
   const b = body && typeof body === 'object' ? body : {};
@@ -5863,7 +5863,9 @@ app.get('/api/admin/outreach/:id/apollo', requireDb, requireAuth, requireSiteOwn
 // Owner: a personal first line for an outreach email, written from the
 // clinic's own website (their words: specialty, approach, area, team). Reads
 // the public site only (see site-reader.js), never invents.
-const OUTREACH_PROF_EN = { physio: 'physiotherapy', psycho: 'psychotherapy', kinesio: 'kinesiology', osteo: 'osteopathy', occupational: 'occupational therapy', speech: 'speech-language pathology', nutrition: 'nutrition', neuropsych: 'neuropsychology', other: 'health' };
+const OUTREACH_PROF_EN = { physio: 'physiotherapy', psycho: 'psychotherapy', kinesio: 'kinesiology', osteo: 'osteopathy', occupational: 'occupational therapy', speech: 'speech-language pathology', nutrition: 'nutrition', neuropsych: 'neuropsychology', sports: 'sports', school: 'school', fitness: 'personal training', other: 'health' };
+// What to call the lead's organization in the opener prompt (a team or a school isn't a clinic).
+const OUTREACH_ORG_EN = { sports: 'team or club', school: 'school', fitness: 'training business' };
 app.post('/api/admin/outreach/:id/opener', requireDb, requireAuth, requireSiteOwner, prepLimiter, async (req, res) => {
   try {
     if (!ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The AI writer is unavailable right now.' });
@@ -5876,7 +5878,7 @@ app.post('/api/admin/outreach/:id/opener', requireDb, requireAuth, requireSiteOw
     catch (e) { return res.status(502).json({ error: 'Could not read their website. Check the address in Edit details, or write the line yourself.' }); }
     if (site.text.replace(/\s+/g, ' ').length < 200) return res.status(422).json({ error: 'Their website has too little text to work from. Write the line yourself.' });
     const fr = lead.lang !== 'en';
-    const system = `You write the opening line of a short cold email from Jack Hazan, founder of Between, to a ${OUTREACH_PROF_EN[lead.profession] || 'health'} clinic. You get text from the clinic's own website.
+    const system = `You write the opening line of a short cold email from Jack Hazan, founder of Between, to a ${OUTREACH_PROF_EN[lead.profession] || 'health'} ${OUTREACH_ORG_EN[lead.profession] || 'clinic'}. You get text from their own website.
 Write ONE sentence of at most 28 words, in ${fr ? 'French (Quebec usage, addressing them as vous)' : 'English'}, that shows Jack actually looked at this clinic: mention one concrete, specific detail from the site and reuse their own words where it reads naturally (a specialty, the kind of patients or clients they see, their approach, a service, their neighbourhood, a founder or team member named on the site, how long they have been open).
 Rules:
 - Only facts stated in the website text. Never invent or guess.
