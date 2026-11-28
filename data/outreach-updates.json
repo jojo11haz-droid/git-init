@@ -11218,5 +11218,15 @@
 {"id": "psy-anne-marie-perreault", "note": "Final email sent Nov 25 (\"I'll leave it here\", reply in the same Gmail thread) after two emails with no reply. Do not email again unless they write back."},
 {"id": "physio-physiotherapie-beauport", "status": "not_interested", "note": "REPLIED Nov 26 to hand follow-up: \"Non merci\". Not in any Apollo sequence. Do not contact again."},
 {"id": "physio-physioactif-ahuntsic", "note": "Check-in email sent Nov 26 (setup offer + 60 days free). No reply yet. NEXT (Tue Dec 1): call the clinic or drop by in Ahuntsic and ask for Ariel. Offer: 1 physio, 5 patients, 4 weeks free, set up on site in 15 min. If no answer by phone, send the Gmail draft in the same thread (pilot offer, mardi ou jeudi?)."},
-{"id": "physio-physioactif-ahuntsic", "next": "2026-12-01", "last": "2026-11-26"}
+{"id": "physio-physioactif-ahuntsic", "next": "2026-12-01", "last": "2026-11-26"},
+{"id": "physio-dimensions-sante", "li_ok": "2026-11-28", "note": "LinkedIn: Stéphanie connected Nov 28."},
+{"id": "psy-blake-psychology", "li_ok": "2026-11-28", "note": "LinkedIn: Emily connected Nov 28."},
+{"id": "physio-mouvement-physio", "li_ok": "2026-11-27", "note": "LinkedIn: Julie connected Nov 27."},
+{"id": "physio-alleviate-physiotherapy", "li_ok": "2026-11-26", "note": "LinkedIn: Bhavesh connected Nov 26."},
+{"id": "psycho-groupe-amorce", "li_ok": "2026-11-26", "note": "LinkedIn: Safia connected Nov 26 (now lists herself as co-founder of Clinique de Psychologie du Vieux-Montréal). Email bounced, so LinkedIn is the way to reach her."},
+{"id": "physio-action-sport-physio-st-leonard", "li_ok": "2026-11-25", "note": "LinkedIn: Nancy connected Nov 25."},
+{"id": "nutrition-altitude", "li_ok": "2026-11-24", "note": "LinkedIn: Chloé connected Nov 24. No email on file, so LinkedIn is the way to reach her."},
+{"id": "physio-physioactif-ahuntsic", "li_ok": "2026-11-23"},
+{"id": "osteo-noralis-osteoapthie", "li_ok": "2026-11-23", "note": "LinkedIn: Anton connected Nov 23. No email on file, so LinkedIn is the way to reach him."},
+{"id": "ot-physio-kinergo", "contact": "Sheeba Lili Rouleau (co-owner, OT)", "li_ok": "2026-10-27", "note": "LinkedIn: Sheeba Lili Rouleau connected Oct 27. No email on file, so LinkedIn is the way to reach her."}
 ]
