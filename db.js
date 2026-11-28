@@ -592,6 +592,16 @@ async function applyOutreachUpdates() {
         }
       } catch (e) {}
     }
+    // Accepted a LinkedIn invitation (seen in the owner's connections list): fill the
+    // connected date, and the sent date if missing, only where the page has none.
+    if (isDay(u.li_ok)) {
+      try {
+        await pool.query(
+          `UPDATE outreach_leads SET li_ok = CASE WHEN li_ok = '' THEN $2 ELSE li_ok END,
+             li_at = CASE WHEN li_at = '' THEN $2 ELSE li_at END, updated_at = now()
+           WHERE id = $1 AND li_ok = ''`, [u.id, u.li_ok]);
+      } catch (e) {}
+    }
     const sets = []; const vals = [u.id];
     for (const f of OUTREACH_FILL) {
       if (!u[f]) continue;
