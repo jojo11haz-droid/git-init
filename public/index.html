@@ -5926,7 +5926,7 @@
             <div class="btw-form-field"><label for="btwOrContact">Contact person <span style="font-weight:400;">(optional)</span></label><input type="text" id="btwOrContact" maxlength="120" placeholder="e.g. Marie Roy"></div>
             <div class="btw-form-field"><label for="btwOrEmail">Email</label><input type="email" id="btwOrEmail" maxlength="200"></div>
             <div class="btw-form-field"><label for="btwOrPhone">Phone</label><input type="tel" id="btwOrPhone" maxlength="40"></div>
-            <div class="btw-form-field"><label for="btwOrProf">Profession</label><select id="btwOrProf"><option value="physio">Physiotherapy</option><option value="psycho">Psychotherapy / psychology</option><option value="kinesio">Kinesiology</option><option value="osteo">Osteopathy</option><option value="occupational">Occupational therapy</option><option value="speech">Speech therapy</option><option value="nutrition">Nutrition</option><option value="neuropsych">Neuropsychology</option><option value="other">Other</option></select></div>
+            <div class="btw-form-field"><label for="btwOrProf">Profession</label><select id="btwOrProf"><option value="physio">Physiotherapy</option><option value="psycho">Psychotherapy / psychology</option><option value="kinesio">Kinesiology</option><option value="osteo">Osteopathy</option><option value="occupational">Occupational therapy</option><option value="speech">Speech therapy</option><option value="nutrition">Nutrition</option><option value="neuropsych">Neuropsychology</option><option value="sports">Sports team / coach</option><option value="school">School</option><option value="fitness">Personal trainer</option><option value="other">Other</option></select></div>
             <div class="btw-form-field"><label for="btwOrLang">Write to them in</label><select id="btwOrLang"><option value="fr">French</option><option value="en">English</option></select></div>
             <div class="btw-form-field"><label for="btwOrCity">City / area</label><input type="text" id="btwOrCity" maxlength="80"></div>
             <div class="btw-form-field"><label for="btwOrWebsite">Website</label><input type="url" id="btwOrWebsite" maxlength="400"></div>
@@ -15099,7 +15099,7 @@
     'Kinesiologist':'Kinésiologue', 'Osteopath':'Ostéopathe', 'Occupational therapist':'Ergothérapeute', 'Neuropsychologist':'Neuropsychologue',
     'Speech-language pathologist':'Orthophoniste', 'Nutritionist':'Nutritionniste', 'Sports coach':'Coach sportif', 'Personal trainer':'Coach en entraînement',
     // outreach
-    'All professions':'Toutes les professions', 'Psychotherapy':'Psychothérapie', 'Filter by profession':'Filtrer par profession',
+    'All professions':'Toutes les professions', 'Sports teams':'Équipes sportives', 'Personal trainers':'Entraîneurs personnels', 'Sports team / coach':'Équipe sportive / entraîneur', 'School':'École', 'Personal trainer':'Entraîneur personnel', 'Psychotherapy':'Psychothérapie', 'Filter by profession':'Filtrer par profession',
     'Clinic outreach':'Prospection des cliniques', 'Search…':'Rechercher…', 'Search clinics':'Rechercher des cliniques', '+ Add clinic':'+ Ajouter une clinique',
     'How this works':'Comment ça marche', 'Today':"Aujourd'hui", 'Waiting':'En attente', 'Done':'Terminées', 'All':'Toutes',
     'not contacted':'pas contactées', 'emailed':'contactées', 'replied':'ont répondu', 'trials':'essais', 'customers':'clientes',
@@ -15728,8 +15728,8 @@
                   emailed:{ to:'followup1', days:5, write:'Write follow-up 1', title:'Follow-up 1' },
                   followup1:{ to:'followup2', days:0, write:'Write follow-up 2', title:'Follow-up 2 (the last one)' } };
     const STEP = { to_contact:0, emailed:1, followup1:2, followup2:3 };
-    const PROF = { physio:'Physio', psycho:'Psychotherapy', kinesio:'Kinesiology', osteo:'Osteopathy', occupational:'Occupational therapy', speech:'Speech therapy', nutrition:'Nutrition', neuropsych:'Neuropsychology', other:'Other' };
-    const PATH = { physio:'physio', psycho:'therapy', kinesio:'kinesiology', osteo:'osteopathy', occupational:'occupational-therapy', speech:'speech-therapy', nutrition:'nutrition', neuropsych:'neuropsychology', other:'' };
+    const PROF = { physio:'Physio', psycho:'Psychotherapy', kinesio:'Kinesiology', osteo:'Osteopathy', occupational:'Occupational therapy', speech:'Speech therapy', nutrition:'Nutrition', neuropsych:'Neuropsychology', sports:'Sports teams', school:'Schools', fitness:'Personal trainers', other:'Other' };
+    const PATH = { physio:'physio', psycho:'therapy', kinesio:'kinesiology', osteo:'osteopathy', occupational:'occupational-therapy', speech:'speech-therapy', nutrition:'nutrition', neuropsych:'neuropsychology', sports:'sports', school:'schools', fitness:'fitness', other:'' };
     // Profession filter ("categories"): narrows every tab, count and search.
     let prof = 'all'; try { const sp = localStorage.getItem('btw_or_prof'); if(sp && (sp === 'all' || PROF[sp])) prof = sp; } catch(e){}
     // LinkedIn step for each clinic: no profile, to invite, invitation sent, connected (they accepted).
@@ -15758,6 +15758,9 @@
             speech:'your clients tell you how home practice and real conversations went between sessions, by voice or text. Before the next session you see what carried over, what got in the way, and a drafted note.',
             nutrition:'your clients log meals, energy and cravings between appointments in under a minute. Before the next one you see the patterns around their harder days, without judgment, and a drafted note.',
             neuropsych:'your patients note how focus, memory, mental fatigue and mood are going between assessments and sessions. Before you meet you see what tends to come before their hardest days, and a drafted note.',
+            sports:'your athletes send a one-minute check-in after practices and games, by voice or text: how they feel, sleep, soreness, stress. Before the next practice you see who is run down or nursing a knock, before it turns into an injury.',
+            school:'your students send a short check-in by voice or text when something comes up. Before you meet, you see how they’ve been and who may need you first, without chasing anyone.',
+            fitness:'your clients send a one-minute check-in between sessions: energy, sleep, soreness and whether they did the program. Before the next session you know how their week went, even for online clients.',
             other:'the people you work with send a one-minute check-in between appointments, and you see how they’ve been before you meet.' },
       fr: { physio:'entre les visites, vos patients envoient un suivi d’une minute, par la voix ou par écrit, et montrent où ça fait mal sur une carte du corps. Avant le prochain rendez-vous, vous avez la tendance de la douleur, l’assiduité aux exercices et une note SOAP rédigée.',
             psycho:'vos clients font un suivi quand quelque chose arrive, par la voix ou par écrit. Avant la prochaine séance, vous voyez la tendance de l’humeur, les thèmes qui reviennent et une note rédigée.',
@@ -15767,7 +15770,15 @@
             speech:'vos clients vous disent comment se sont passées la pratique à la maison et les vraies conversations entre les séances, par la voix ou par écrit. Avant la prochaine séance, vous voyez ce qui s’est transféré, ce qui a bloqué, et une note rédigée.',
             nutrition:'vos clients notent leurs repas, leur énergie et leurs envies entre les rendez-vous, en moins d’une minute. Avant le prochain, vous voyez les tendances autour de leurs journées plus difficiles, sans jugement, et une note rédigée.',
             neuropsych:'vos patients notent comment vont leur concentration, leur mémoire, leur fatigue mentale et leur humeur entre les évaluations et les séances. Avant la rencontre, vous voyez ce qui précède souvent leurs journées les plus difficiles, et une note rédigée.',
+            sports:'vos athlètes envoient un suivi d’une minute après les entraînements et les matchs, par la voix ou par écrit : forme, sommeil, courbatures, stress. Avant le prochain entraînement, vous voyez qui est fatigué ou traîne une douleur, avant que ça devienne une blessure.',
+            school:'vos élèves envoient un court suivi, par la voix ou par écrit, quand quelque chose arrive. Avant la rencontre, vous voyez comment ils vont et qui a besoin de vous en premier, sans courir après personne.',
+            fitness:'vos clients envoient un suivi d’une minute entre les séances : énergie, sommeil, courbatures et programme fait ou non. Avant la prochaine séance, vous savez comment s’est passée leur semaine, même pour vos clients en ligne.',
             other:'les personnes que vous accompagnez envoient un suivi d’une minute entre les rendez-vous, et vous voyez comment elles vont avant la rencontre.' } };
+    // Teams, schools and trainers aren't clinics: what to call them, and the people they work with.
+    const ORG = { sports:{ en:'teams', fr:'équipes', pro:'coaches', who:'athletes', frWho:'athlètes' },
+                  school:{ en:'schools', fr:'écoles', pro:'school staff', who:'students', frWho:'élèves' },
+                  fitness:{ en:'trainers', fr:'entraîneurs', pro:'trainers', who:'clients', frWho:'clients' } };
+    const orgOf = p => ORG[p] || { en:'clinics', fr:'cliniques', pro:'clinicians' };
     const SIG = { en:'--\nJack Hazan · Founder, Between\n514-667-9513 · owner@betweenpsych.com · betweenpsych.com\n2600, rue Dragon, Montréal (Québec)\nNot interested? Reply "no thanks" and I won’t write again.',
                   fr:'--\nJack Hazan · Fondateur, Between\n514-667-9513 · owner@betweenpsych.com · betweenpsych.com\n2600, rue Dragon, Montréal (Québec)\nPas intéressé(e)? Répondez « non merci » et je ne vous écrirai plus.' };
     function firstName(l){ return (l.contact || '').trim().replace(/^(dr\.?|dre\.?)\s+/i, '').split(/\s+/)[0] || ''; }
@@ -15777,16 +15788,18 @@
       const prof = LINE[lang][l.profession] ? l.profession : 'other';
       const url = 'betweenpsych.com/' + (lang === 'fr' ? 'fr/' : '') + (PATH[prof] || '') + '?ref=email';
       const cl = prof !== 'physio' && prof !== 'osteo' && prof !== 'neuropsych';
-      const who = lang === 'fr' ? (cl ? 'vos clients' : 'vos patients') : (cl ? 'your clients' : 'your patients');
+      const O = orgOf(prof);
+      const who = O.who ? (lang === 'fr' ? 'vos ' + O.frWho : 'your ' + O.who) : lang === 'fr' ? (cl ? 'vos clients' : 'vos patients') : (cl ? 'your clients' : 'your patients');
+      const ofr = O.fr === 'entraîneurs' ? 'l’un de nos 10 entraîneurs fondateurs' : 'l’une de nos 10 ' + O.fr + ' fondatrices';
       const sub1 = lang === 'fr' ? 'Petite question' + (first ? ', ' + first : ' pour ' + l.name) : 'Quick question' + (first ? ', ' + first : ' for ' + l.name);
       const re = (lang === 'fr' ? 'Re : ' : 'Re: ') + sub1;
       const op = (opener || '').trim() ? (opener || '').trim() + '\n\n' : '';
       if(l.status === 'replied') return { subject: re, body: lang === 'fr'
-        ? `Merci${first ? ' ' + first : ''}! La voici : ${url}\n\nSi vous voulez l’essayer, je peux configurer votre compte avec vous en 10 minutes, par téléphone ou en vidéo. Comme l’une de nos 10 cliniques fondatrices (jusqu’au 31 janvier), vous auriez 60 jours gratuits au lieu de 14, et votre prix garanti.\n\nJack`
-        : `Great, thanks${first ? ' ' + first : ''}! Here it is: ${url}\n\nIf you’d like to try it, I can set up your account with you in 10 minutes, by phone or video. As one of our first 10 founding clinics (until January 31), you’d get 60 days free instead of 14, with your price locked in.\n\nJack` };
+        ? `Merci${first ? ' ' + first : ''}! La voici : ${url}\n\nSi vous voulez l’essayer, je peux configurer votre compte avec vous en 10 minutes, par téléphone ou en vidéo. Comme ${ofr} (jusqu’au 31 janvier), vous auriez 60 jours gratuits au lieu de 14, et votre prix garanti.\n\nJack`
+        : `Great, thanks${first ? ' ' + first : ''}! Here it is: ${url}\n\nIf you’d like to try it, I can set up your account with you in 10 minutes, by phone or video. As one of our first 10 founding ${O.en} (until January 31), you’d get 60 days free instead of 14, with your price locked in.\n\nJack` };
       if(l.status === 'emailed') return { subject: re, body: lang === 'fr'
-        ? `${hi} au cas où ce serait plus simple de regarder, voici la vidéo d’une minute : ${url}\n\nCe qu’on apprécie le plus en clinique : vous n’êtes jamais de garde. Les suivis vous attendent, rien ne vous dérange, et ${who} ne paient jamais.\n\nP.-S. Les 10 premières cliniques inscrites d’ici le 31 janvier ont 60 jours gratuits au lieu de 14.\n\nJack\n\n${SIG.fr}`
-        : `${hi} in case it’s easier to just watch, here’s the 1-minute video: ${url}\n\nWhat clinicians like most: you’re never on call. Check-ins wait for you, nothing pings you, and ${who} never pay.\n\nP.S. The first 10 clinics that start by January 31 get 60 days free instead of 14.\n\nJack\n\n${SIG.en}` };
+        ? `${hi} au cas où ce serait plus simple de regarder, voici la vidéo d’une minute : ${url}\n\nCe qu’on apprécie le plus${O.who ? '' : ' en clinique'} : vous n’êtes jamais de garde. Les suivis vous attendent, rien ne vous dérange, et ${who} ne paient jamais.\n\nP.-S. ${O.fr === 'entraîneurs' ? 'Les 10 premiers entraîneurs inscrits' : 'Les 10 premières ' + O.fr + ' inscrites'} d’ici le 31 janvier ont 60 jours gratuits au lieu de 14.\n\nJack\n\n${SIG.fr}`
+        : `${hi} in case it’s easier to just watch, here’s the 1-minute video: ${url}\n\nWhat ${O.pro} like most: you’re never on call. Check-ins wait for you, nothing pings you, and ${who} never pay.\n\nP.S. The first 10 ${O.en} that start by January 31 get 60 days free instead of 14.\n\nJack\n\n${SIG.en}` };
       if(l.status === 'followup1') return { subject: re, body: lang === 'fr'
         ? `${hi} je m’arrête ici pour ne pas encombrer votre boîte. Si le moment est mieux plus tard, répondez simplement à ce courriel et je vous l’installe. Et si un ou une collègue pouvait trouver ça utile, je vous serais reconnaissant de nous mettre en contact.\n\nJack\n\n${SIG.fr}`
         : `${hi} I’ll leave it here so I don’t fill your inbox. If the timing’s better later, just reply to this email and I’ll set it up with you. And if a colleague would find it useful, I’d be grateful for the intro.\n\nJack\n\n${SIG.en}` };
@@ -15808,10 +15821,12 @@
       const url = 'betweenpsych.com/' + (fr ? 'fr/' : '') + (PATH[prof] || '') + '?ref=reply';
       const hi = fr ? 'Bonjour' + (first ? ' ' + first : '') + ',' : (first ? 'Hi ' + first + ',' : 'Hello,');
       const setup = fr ? 'Si vous voulez l’essayer, je peux configurer votre compte avec vous en 10 minutes, par téléphone ou en vidéo.' : 'If you’d like to try it, I can set up your account with you in 10 minutes, by phone or video.';
-      const P = fr ? (cl ? 'clients' : 'patients') : (cl ? 'clients' : 'patients');
+      const O = orgOf(prof);
+      const P = O.who ? (fr ? O.frWho : O.who) : (cl ? 'clients' : 'patients');
+      const fcl = O.fr === 'entraîneurs' ? 'les 10 premiers entraîneurs fondateurs' : 'les 10 premières ' + O.fr + ' fondatrices';
       const T = {
-        price: fr ? `Bonne question! Les forfaits sont sur le site. Les 14 premiers jours sont gratuits (60 pour les 10 premières cliniques fondatrices, jusqu’au 31 janvier), et vos ${P} ne paient jamais.\n\nLa vidéo d’une minute, au besoin : ${url}\n\n${setup}`
-                  : `Good question! Plans are on the site. The first 14 days are free (60 for the first 10 founding clinics, until January 31), and your ${P} never pay.\n\nThe 1-minute video, if useful: ${url}\n\n${setup}`,
+        price: fr ? `Bonne question! Les forfaits sont sur le site. Les 14 premiers jours sont gratuits (60 pour ${fcl}, jusqu’au 31 janvier), et vos ${P} ne paient jamais.\n\nLa vidéo d’une minute, au besoin : ${url}\n\n${setup}`
+                  : `Good question! Plans are on the site. The first 14 days are free (60 for the first 10 founding ${O.en}, until January 31), and your ${P} never pay.\n\nThe 1-minute video, if useful: ${url}\n\n${setup}`,
         privacy: fr ? `Bonne question. Les résumés IA restent désactivés jusqu’à ce que chaque ${cl ? 'client' : 'patient'} les active, et Between est conçu en tenant compte de la Loi 25. La page confidentialité et sécurité liste chaque fournisseur : betweenpsych.com/security\n\n${setup}`
                     : `Good question. AI summaries stay off until each ${cl ? 'client' : 'patient'} opts in, and Between is built with Quebec’s Law 25 in mind. The privacy and security page lists every provider: betweenpsych.com/security\n\n${setup}`,
         emr: fr ? `Ça ne le remplace pas : vous copiez la note rédigée dans votre dossier. Ça couvre ce que le DME ne voit pas, les jours entre les ${cl ? 'séances' : 'visites'}.\n\nLa vidéo d’une minute : ${url}`
@@ -15819,8 +15834,8 @@
         wontuse: fr ? `C’est une minute, par la voix, à partir du lien d’invitation, sans rien télécharger. Essayez d’abord avec vos 3 ${P} les plus engagés.\n\n${setup}`
                     : `It’s one minute, by voice, from the invite link, no download. Try it with your 3 most engaged ${P} first.\n\n${setup}`,
         notnow: fr ? `Aucun problème, merci de m’avoir répondu. Puis-je vous relancer dans quelques mois?` : `No problem, thanks for getting back to me. May I check back in a few months?`,
-        checkin: fr ? `Je voulais m’assurer que la vidéo s’était bien rendue. Avez-vous eu la chance d’y jeter un coup d’œil?\n\nSi ça vous intéresse, je peux configurer votre compte avec vous en 10 minutes cette semaine, par téléphone ou en vidéo. Comme clinique fondatrice (jusqu’au 31 janvier), vous auriez 60 jours gratuits au lieu de 14.`
-                    : `Just making sure the video reached you. Did you get a chance to take a look?\n\nIf it’s of interest, I can set up your account with you in 10 minutes this week, by phone or video. As a founding clinic (until January 31), you’d get 60 days free instead of 14.`
+        checkin: fr ? `Je voulais m’assurer que la vidéo s’était bien rendue. Avez-vous eu la chance d’y jeter un coup d’œil?\n\nSi ça vous intéresse, je peux configurer votre compte avec vous en 10 minutes cette semaine, par téléphone ou en vidéo. Comme ${O.fr === 'entraîneurs' ? 'entraîneur fondateur' : (O.fr === 'cliniques' ? 'clinique' : O.fr.slice(0, -1)) + ' fondatrice'} (jusqu’au 31 janvier), vous auriez 60 jours gratuits au lieu de 14.`
+                    : `Just making sure the video reached you. Did you get a chance to take a look?\n\nIf it’s of interest, I can set up your account with you in 10 minutes this week, by phone or video. As a founding ${O.en.slice(0, -1)} (until January 31), you’d get 60 days free instead of 14.`
       };
       if(kind === 'video' || !T[kind]) return emailFor(l, '').body;
       return hi + '\n\n' + T[kind] + '\n\nJack\n\n' + SIG[lang];
@@ -15845,6 +15860,9 @@
       speech:{ en:'speech therapists', enWho:'clients', enVisits:'sessions', fr:'orthophonistes', frWho:'clients', frVisits:'séances' },
       nutrition:{ en:'dietitians', enWho:'clients', enVisits:'appointments', fr:'nutritionnistes', frWho:'clients', frVisits:'rendez-vous' },
       neuropsych:{ en:'neuropsychologists', enWho:'patients', enVisits:'appointments', fr:'neuropsychologues', frWho:'patients', frVisits:'rendez-vous' },
+      sports:{ en:'coaches', enWho:'athletes', enVisits:'practices', fr:'entraîneurs', frWho:'athlètes', frVisits:'entraînements' },
+      school:{ en:'schools', enWho:'students', enVisits:'meetings', fr:'écoles', frWho:'élèves', frVisits:'rencontres' },
+      fitness:{ en:'trainers', enWho:'clients', enVisits:'sessions', fr:'entraîneurs', frWho:'clients', frVisits:'séances' },
       other:{ en:'clinicians', enWho:'clients', enVisits:'appointments', fr:'professionnels', frWho:'clients', frVisits:'rendez-vous' } };
     async function copyText(text){
       try { await navigator.clipboard.writeText(text); return true; } catch(e){}
