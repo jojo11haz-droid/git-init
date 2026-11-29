@@ -2592,11 +2592,13 @@ app.get('/api/caseload/export', requireDb, requireAuth, requireVerifiedClinician
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;   // never run as a spreadsheet formula
       return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
-    const header = ['name', 'status', 'added_on', 'next_session', 'last_check_in', 'check_ins_total', 'check_ins_last_7_days', 'last_mood', 'needs_attention', 'your_note'];
+    // Headings that booking systems (Jane, Cliniko, Owl, SimplePractice…)
+    // recognise on import: "First Name" and "Email" match by name.
+    const header = ['First Name', 'Email', 'Status', 'Added On', 'Next Session', 'Last Check-in', 'Check-ins Total', 'Check-ins Last 7 Days', 'Last Mood', 'Needs Attention', 'Your Note'];
     const lines = [header.join(',')];
     for (const p of patients) {
       lines.push([
-        p.display_name, p.left_at ? 'left' : 'active', day(p.created_at), day(p.next_session_at),
+        p.display_name, p.email || '', p.left_at ? 'left' : 'active', day(p.created_at), day(p.next_session_at),
         day(p.last_check_in_at), p.check_in_count || 0, p.recent_check_in_count || 0,
         p.last_mood == null ? '' : p.last_mood, p.has_recent_risk ? 'yes' : '', p.clinician_note || ''
       ].map(cell).join(','));
