@@ -6133,7 +6133,7 @@
       try { rec = new MediaRecorder(stream, o); } catch(e){ rec = new MediaRecorder(stream); }
       rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = async function(){
-        stopTimer(); mode = null;
+        stopTimer(); mode = null; unwake();
         if(stream) stream.getTracks().forEach(function(tr){ tr.stop(); });
         const type = (rec.mimeType || 'audio/webm').split(';')[0];
         const blob = new Blob(chunks, { type: type });
@@ -6151,9 +6151,16 @@
           opts.onState('idle'); opts.onText(d.text);
         } catch(e){ opts.onState('idle'); opts.onError(fr() ? 'Problème de connexion. Réessayez.' : 'Connection problem. Try again.'); }
       };
-      secs = 0; rec.start(); opts.onState('rec', 0);
+      secs = 0; rec.start(); opts.onState('rec', 0); keepAwake();
       timer = setInterval(function(){ secs++; opts.onState('rec', secs); if(secs >= (opts.maxSecs || 60)) stop(); }, 1000);
     }
+    // Keep the screen on while recording, and if the phone locks or another app
+    // opens anyway (the browser then cuts the mic), finish the clip and keep what
+    // was said rather than recording silence.
+    let wake = null;
+    async function keepAwake(){ try { if(navigator.wakeLock && !wake){ wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', function(){ wake = null; }); } } catch(e){ wake = null; } }
+    function unwake(){ try { if(wake) wake.release(); } catch(e){} wake = null; }
+    document.addEventListener('visibilitychange', function(){ if(document.hidden && mode) stop(); });
     function stop(){
       if(mode === 'rec' && rec && rec.state === 'recording') rec.stop();
       else if(mode === 'sr' && recog) recog.stop();
