@@ -770,7 +770,10 @@
   .btw-data-how{font-size:12.5px;line-height:1.5;color:var(--ink-soft);margin:2px 0 4px;}
   .btw-data-how summary{cursor:pointer;color:var(--moss);font-weight:600;}
   .btw-data-how ol{margin:8px 0 6px 18px;padding:0;}
-  .btw-data-how p{margin:0;}
+  .btw-data-how p{margin:6px 0 0;}
+  .btw-data-sw{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;}
+  .btw-data-sw li{display:grid;gap:1px;}
+  .btw-data-sw b{color:var(--ink);font-size:12.5px;}
   .btw-data-note{font-size:12px;line-height:1.5;color:var(--ink-soft);margin-top:4px;}
   .btw-onboard-bring{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;}
   .btw-onboard-q{font-weight:600;font-size:14px;color:var(--ink);margin-bottom:10px;}
@@ -3702,10 +3705,17 @@
         <button type="button" class="btw-data-act" data-dataact="list"><b>Add patients from a list</b><span>A client list or a schedule: CSV, calendar file (.ics), PDF or a photo. You review the names before anyone is added.</span></button>
         <button type="button" class="btw-data-act" data-dataact="sched"><b>Fill today from a schedule</b><span>Sets the next-session date for people already on your caseload, so “In clinic today” fills itself.</span></button>
         <details class="btw-data-how"><summary>How do I get the file from my booking software?</summary>
-          <ol><li>Open your client list, or the day’s appointments, in your booking or EMR software.</li>
-          <li>Look for Export, Download or Print. Choose CSV (or Excel, then “Save as CSV”), or save it as a PDF.</li>
-          <li>Your calendar works too: download it as a .ics file. No export button? Take a photo of the screen.</li></ol>
-          <p>Only first names and dates are kept. Nothing else from the file is stored.</p></details>
+          <p>Between reads CSV, Excel (.xlsx), calendar (.ics), PDF and photos, so use the file your software gives you as is.</p>
+          <ul class="btw-data-sw">
+            <li><b>Jane</b><span>Client list: Reports, Patient List, the ⋯ menu, Export. Today’s schedule: your staff profile’s calendar subscription link; open it in your browser to download a .ics file.</span></li>
+            <li><b>Cliniko</b><span>Client list: Settings, Data exports, Patients (dates set to “Any time”). Appointments: Data exports, Attendees.</span></li>
+            <li><b>Owl Practice</b><span>Dashboard, Data Export: Client Export for the list, Session Export for appointments (Excel or CSV).</span></li>
+            <li><b>Juvonno, ClinicMaster, Practice Perfect, Noterro</b><span>Run the client or appointment report and export it (Excel or CSV).</span></li>
+            <li><b>GOrendezvous, Google or Outlook calendar</b><span>Open your calendar’s private iCal link in your browser, or export the calendar, to get a .ics file.</span></li>
+            <li><b>Anything else</b><span>Look for Export or Download. No export button? Take a photo or a screenshot of the list.</span></li>
+          </ul>
+          <p>Between finds the name and date columns itself (preferred name first, then first name), and skips cancelled visits. Only first names and dates are kept; nothing else from the file is stored.</p>
+          <p>Going the other way: “Export patient list” uses the headings booking systems recognise on import (First Name, Email).</p></details>
       </div>
       <div class="btw-data-sec">
         <div class="btw-data-h">Take data out</div>
@@ -4923,10 +4933,10 @@
       <div class="btw-pane-desc" id="btwCaseloadDesc">Auto-updating as check-ins come in. Select a patient to see their timeline and trends.</div>
       <div id="btwImportRow" style="margin:0 0 14px;display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" id="btwImportBtn" class="btw-docs-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>Add patients from a photo or list</button>
-        <input type="file" id="btwImportFile" accept="application/pdf,image/jpeg,image/png,image/webp,.csv,.tsv,.txt,.ics,text/csv,text/plain,text/calendar" multiple style="display:none;">
+        <input type="file" id="btwImportFile" accept="application/pdf,image/jpeg,image/png,image/webp,.csv,.tsv,.txt,.ics,text/csv,text/plain,text/calendar,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" multiple style="display:none;">
         <button type="button" id="btwScheduleBtn" class="btw-docs-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span id="btwScheduleBtnLabel">Fill today from a schedule</span></button>
-        <input type="file" id="btwScheduleFile" accept="application/pdf,image/jpeg,image/png,image/webp,.csv,.tsv,.txt,.ics,text/csv,text/plain,text/calendar" style="display:none;">
-        <div id="btwImportHint" style="flex-basis:100%;font-size:12px;line-height:1.5;color:var(--ink-soft);">Works with what your booking software exports: a spreadsheet (CSV), a calendar file (.ics), a PDF or a photo. Only first names and dates are read.</div>
+        <input type="file" id="btwScheduleFile" accept="application/pdf,image/jpeg,image/png,image/webp,.csv,.tsv,.txt,.ics,text/csv,text/plain,text/calendar,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none;">
+        <div id="btwImportHint" style="flex-basis:100%;font-size:12px;line-height:1.5;color:var(--ink-soft);">Works with what your booking software exports: a spreadsheet (CSV or Excel), a calendar file (.ics), a PDF or a photo. Only first names and dates are read.</div>
       </div>
       <div id="btwCaseExportRow" class="btw-export-row">
           <button type="button" id="btwCaseExportBtn" class="btw-docs-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg><span id="btwCaseExportLabel">Export patient list</span></button>
@@ -7043,6 +7053,18 @@
     // schedule import
     "Fill today from a schedule":"Remplir la journée depuis un horaire",
     "Export patient list":"Exporter la liste de patients",
+    "Old Excel files (.xls) can’t be read. In Excel, choose Save As, then .xlsx or CSV, and try again.":"Les anciens fichiers Excel (.xls) ne peuvent pas être lus. Dans Excel, choisissez Enregistrer sous, puis .xlsx ou CSV, et réessayez.",
+    "Between reads CSV, Excel (.xlsx), calendar (.ics), PDF and photos, so use the file your software gives you as is.":"Between lit les fichiers CSV, Excel (.xlsx), calendrier (.ics), PDF et les photos : utilisez le fichier que votre logiciel vous donne, tel quel.",
+    "Client list: Reports, Patient List, the ⋯ menu, Export. Today’s schedule: your staff profile’s calendar subscription link; open it in your browser to download a .ics file.":"Liste de clients : Rapports, Liste des patients, menu ⋯, Exporter. Horaire du jour : le lien d’abonnement au calendrier de votre profil; ouvrez-le dans votre navigateur pour télécharger un fichier .ics.",
+    "Client list: Settings, Data exports, Patients (dates set to “Any time”). Appointments: Data exports, Attendees.":"Liste de clients : Paramètres, Exportations de données, Patients (dates à « En tout temps »). Rendez-vous : Exportations de données, Participants.",
+    "Dashboard, Data Export: Client Export for the list, Session Export for appointments (Excel or CSV).":"Tableau de bord, Exportation des données : Exportation des clients pour la liste, Exportation des séances pour les rendez-vous (Excel ou CSV).",
+    "Run the client or appointment report and export it (Excel or CSV).":"Lancez le rapport des clients ou des rendez-vous et exportez-le (Excel ou CSV).",
+    "GOrendezvous, Google or Outlook calendar":"GOrendezvous, calendrier Google ou Outlook",
+    "Open your calendar’s private iCal link in your browser, or export the calendar, to get a .ics file.":"Ouvrez le lien iCal privé de votre calendrier dans votre navigateur, ou exportez le calendrier, pour obtenir un fichier .ics.",
+    "Anything else":"Autre logiciel",
+    "Look for Export or Download. No export button? Take a photo or a screenshot of the list.":"Cherchez Exporter ou Télécharger. Pas de bouton d’export? Prenez une photo ou une capture d’écran de la liste.",
+    "Between finds the name and date columns itself (preferred name first, then first name), and skips cancelled visits. Only first names and dates are kept; nothing else from the file is stored.":"Between trouve lui-même les colonnes de nom et de date (le nom usuel d’abord, puis le prénom) et ignore les rendez-vous annulés. Seuls les prénoms et les dates sont conservés; rien d’autre du fichier n’est enregistré.",
+    "Going the other way: “Export patient list” uses the headings booking systems recognise on import (First Name, Email).":"Dans l’autre sens : « Exporter la liste de patients » utilise les en-têtes que les logiciels de rendez-vous reconnaissent à l’import (First Name, Email).",
     "{t} saved":"{t} gagnées",
     "Seen by {name}":"Vu par {name}",
     "The microphone was cut while the page was in the background (about {n} min). Recording again now; the note covers what was heard.":"Le micro a été coupé pendant que la page était en arrière-plan (environ {n} min). L’enregistrement reprend; la note couvre ce qui a été entendu.",
@@ -7068,10 +7090,10 @@
     "Session notes: use Copy to chart, Save as PDF or Save as Word on any summary to paste it into your own system.":"Notes de séance : utilisez Copier dans le dossier, Enregistrer en PDF ou Enregistrer en Word sur n’importe quel résumé pour le coller dans votre propre système.",
     "Already have patients in another system?":"Vous avez déjà des patients dans un autre système?",
     "Import from a list or schedule":"Importer depuis une liste ou un horaire",
-    "Use the export from your booking software (CSV or calendar file), a PDF or a photo. Only first names and dates are kept.":"Utilisez l’export de votre logiciel de rendez-vous (CSV ou fichier de calendrier), un PDF ou une photo. Seuls les prénoms et les dates sont conservés.",
+    "Use the export from your booking software (CSV, Excel or calendar file), a PDF or a photo. Only first names and dates are kept.":"Utilisez l’export de votre logiciel de rendez-vous (CSV, Excel ou fichier de calendrier), un PDF ou une photo. Seuls les prénoms et les dates sont conservés.",
     "Taking data out is just as easy: \"Export patient list\" downloads everything as a spreadsheet, anytime.":"Sortir vos données est tout aussi simple : « Exporter la liste de patients » télécharge tout dans un tableur, en tout temps.",
     "Or start with one person:":"Ou commencez avec une seule personne :",
-    "Works with what your booking software exports: a spreadsheet (CSV), a calendar file (.ics), a PDF or a photo. Only first names and dates are read.":"Fonctionne avec ce qu’exporte votre logiciel de rendez-vous : un tableur (CSV), un fichier de calendrier (.ics), un PDF ou une photo. Seuls les prénoms et les dates sont lus.",
+    "Works with what your booking software exports: a spreadsheet (CSV or Excel), a calendar file (.ics), a PDF or a photo. Only first names and dates are read.":"Fonctionne avec ce qu’exporte votre logiciel de rendez-vous : un tableur (CSV ou Excel), un fichier de calendrier (.ics), un PDF ou une photo. Seuls les prénoms et les dates sont lus.",
     "No appointments found in this file.":"Aucun rendez-vous trouvé dans ce fichier.",
     "Could not export your caseload.":"Impossible d’exporter votre liste de patients.",
     "Reading…":"Lecture…",
@@ -17579,14 +17601,14 @@
         // is never uploaded; only the first names you keep are sent.
         if(isSheet(f)){
           try{
-            const txt = await f.text();
+            const txt = await btwFileText(f);
             const names = /^BEGIN:VCALENDAR/m.test(txt) ? icsFirstNames(txt) : sheetFirstNames(txt);
             const have = new Set((state.patients || []).map(function(p){ return String(p.display_name || '').trim().split(/\s+/)[0].toLowerCase(); }));
             const fresh = names.filter(function(n){ return !have.has(n.toLowerCase()); });
             // One import adds up to 60 people; a longer list is done in rounds
             // (those already added are left out the next time).
             scans.push({ filename: f.name, mime: 'text/csv', buf: null, names: fresh.slice(0, 60), multiple: true, already: names.length - fresh.length, more: Math.max(0, fresh.length - 60) });
-          }catch(e){ scans.push({ filename: f.name, mime: 'text/csv', buf: null, names: [], multiple: false, error: t('Could not read that file. Export the list as CSV and try again.') }); }
+          }catch(e){ scans.push({ filename: f.name, mime: 'text/csv', buf: null, names: [], multiple: false, error: (e && e.message) || t('Could not read that file. Export the list as CSV and try again.') }); }
           continue;
         }
         try{
@@ -17602,7 +17624,7 @@
       renderReview();
     });
 
-    function isSheet(f){ return /\.(csv|tsv|txt|ics)$/i.test(f.name || '') || /^text\/(csv|plain|tab-separated-values|calendar)$/.test(f.type || ''); }
+    function isSheet(f){ return /\.(csv|tsv|txt|ics|xlsx|xlsm|xls)$/i.test(f.name || '') || /^text\/(csv|plain|tab-separated-values|calendar)$/.test(f.type || '') || isExcelFile(f); }
     // First names from a calendar export: each appointment's title, e.g.
     // "Maya Rivera – Initial assessment" or "Suivi\, Léo". Takes the first word
     // that looks like a name (capitalised, not a common appointment word).
@@ -17637,13 +17659,14 @@
       if(!rows.length) return [];
       const norm = function(h){ return String(h || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, ' ').trim(); };
       const hs = rows[0].map(norm);
-      let col = hs.findIndex(function(h){ return /^(first name|firstname|first|given name|prenom|preferred name|nom usuel)$/.test(h); });
-      let full = false, hasHead = col >= 0;
-      if(col < 0){ col = hs.findIndex(function(h){ return /^(name|full name|patient|patient name|client|client name|nom|nom complet|nom du patient|nom du client)$/.test(h); }); if(col >= 0){ full = true; hasHead = true; } }
-      if(col < 0){ col = 0; full = true; hasHead = hs.some(function(h){ return /(name|nom|email|courriel|phone|telephone|birth|naissance)/.test(h); }); }
+      const cols = btwNameCols(hs);
+      const hasHead = cols.pref >= 0 || cols.first >= 0 || cols.full >= 0 || hs.some(function(h){ return /(name|nom|email|courriel|phone|telephone|birth|naissance)/.test(h); });
+      if(cols.pref < 0 && cols.first < 0 && cols.full < 0) cols.full = 0;
       const out = [], seen = new Set();
       rows.slice(hasHead ? 1 : 0).forEach(function(r){
-        let v = String(r[col] || '').trim(); if(!v) return;
+        if(btwRowCancelled(r, cols)) return;
+        let v = btwRowName(r, cols); if(!v) return;
+        const full = !(cols.pref >= 0 && String(r[cols.pref] || '').trim()) && !(cols.first >= 0 && String(r[cols.first] || '').trim());
         if(full && v.indexOf(',') >= 0) v = v.split(',')[1] || '';            // "Last, First"
         v = v.trim().split(/\s+/)[0].replace(/[^\p{L}'’-]/gu, '').slice(0, 40);
         if(v.length < 2 || /\d/.test(v)) return;
@@ -20569,17 +20592,18 @@
       row.push(cell); if(row.some(function(c){ return c.trim(); })) rows.push(row);
       if(!rows.length) return [];
       var hs = rows[0].map(function(h){ return fold(h).replace(/[^a-z]+/g, ' ').trim(); });
-      var nameCol = hs.findIndex(function(h){ return /^(first name|firstname|first|given name|prenom|preferred name)$/.test(h); });
-      if(nameCol < 0) nameCol = hs.findIndex(function(h){ return /(patient|client|customer|name|nom|athlete|eleve|student|player|joueur)/.test(h) && !/(practitioner|provider|staff|therapist|clinician|praticien|intervenant|thérapeute|therapeute|last|family|surname|nom de famille)/.test(h); });
+      var cols = btwNameCols(hs);
+      var hasName = cols.pref >= 0 || cols.first >= 0 || cols.full >= 0;
       var dateCol = hs.findIndex(function(h){ return /^(date|start date|appointment date|date du rendez vous|date de debut|jour|day)$/.test(h); });
       if(dateCol < 0) dateCol = hs.findIndex(function(h){ return /(date|start|debut|when|quand)/.test(h); });
-      var body = (nameCol >= 0 || dateCol >= 0) ? rows.slice(1) : rows;
+      var body = (hasName || dateCol >= 0) ? rows.slice(1) : rows;
       // Settle day/month order from any cell that can only be read one way.
       var dayFirst = curLang === 'fr';
       if(dateCol >= 0) body.some(function(r){ var m = String(r[dateCol] || '').match(/(\d{1,2})[\/.](\d{1,2})[\/.]\d{2,4}/); if(!m) return false; if(+m[1] > 12){ dayFirst = true; return true; } if(+m[2] > 12){ dayFirst = false; return true; } return false; });
       body.forEach(function(r){
-        var nm = nameCol >= 0 ? nameFrom(r[nameCol], known) : nameFrom(r.join(' '), known);
-        if(nameCol < 0 && nm && !known[fold(nm)]) return;      // no name column: only rows that name someone on the caseload
+        if(btwRowCancelled(r, cols)) return;                   // cancelled or no-show visits don't count
+        var nm = hasName ? nameFrom(btwRowName(r, cols), known) : nameFrom(r.join(' '), known);
+        if(!hasName && nm && !known[fold(nm)]) return;      // no name column: only rows that name someone on the caseload
         add(nm, dateCol >= 0 ? cellDate(r[dateCol], dayFirst) : null);
       });
       return out.slice(0, 500);
@@ -20607,9 +20631,9 @@
       showStatus(esc(t('Reading your schedule…')), 'ok');
       try{
         var r;
-        if(/\.(csv|tsv|txt|ics)$/i.test(f.name || '') || /^text\//.test(f.type || '')){
+        if(/\.(csv|tsv|txt|ics)$/i.test(f.name || '') || /^text\//.test(f.type || '') || isExcelFile(f)){
           // Spreadsheet or calendar export: read here, send only first names + dates.
-          var appts = readScheduleText(await f.text(), /\.ics$/i.test(f.name || '') || f.type === 'text/calendar');
+          var appts = readScheduleText(await btwFileText(f), /\.ics$/i.test(f.name || '') || f.type === 'text/calendar');
           if(!appts.length) throw new Error(t('No appointments found in this file.'));
           r = await fetch('/api/schedule/import', { method:'POST', headers:{ 'Content-Type': 'application/json' }, body: JSON.stringify({ appointments: appts }) });
         } else {
@@ -21170,7 +21194,7 @@
       + '<div class="btw-onboard-bring-btns">'
       + '<button type="button" class="btw-onboard-btn" id="btwOnboardImport">' + esc(t('Import from a list or schedule')) + '</button>'
       + '</div>'
-      + '<div class="btw-onboard-foot" style="margin-top:8px;">' + esc(t('Use the export from your booking software (CSV or calendar file), a PDF or a photo. Only first names and dates are kept.')) + ' '
+      + '<div class="btw-onboard-foot" style="margin-top:8px;">' + esc(t('Use the export from your booking software (CSV, Excel or calendar file), a PDF or a photo. Only first names and dates are kept.')) + ' '
       + esc(t('Taking data out is just as easy: "Export patient list" downloads everything as a spreadsheet, anytime.')) + '</div>'
       + '</div>'
       + '<div class="btw-onboard-q" style="margin:14px 0 10px;">' + esc(t('Or start with one person:')) + '</div>'
@@ -23184,6 +23208,66 @@
 
   // A brief, warm confirmation when a patient sends a check-in, so the daily
   // habit feels acknowledged. Suppressed on a risk flag (the crisis card leads).
+  // ---- Reading files from booking software (Jane, Cliniko, Owl, Juvonno,
+  // SimplePractice, GOrendezvous…). They export CSV or Excel, with names in
+  // "Preferred Name" / "First Name" / "Last Name" or one "Patient"/"Client"
+  // column, and appointment files that may list cancelled visits.
+  // Excel files are read in the browser with read-excel-file (MIT), served
+  // from this site (the page loads no outside scripts). Modern .xlsx only.
+  let _xlsxLib = null;
+  function loadXlsx(){
+    if(window.readXlsxFile) return Promise.resolve(window.readXlsxFile);
+    if(_xlsxLib) return _xlsxLib;
+    _xlsxLib = new Promise(function(res, rej){
+      const sc = document.createElement('script');
+      sc.src = '/assets/vendor/read-excel-file-9.3.20.min.js';
+      sc.onload = function(){ window.readXlsxFile ? res(window.readXlsxFile) : rej(new Error(t('Could not read that file. Export the list as CSV and try again.'))); };
+      sc.onerror = function(){ _xlsxLib = null; rej(new Error(t('Could not read that file. Export the list as CSV and try again.'))); };
+      document.head.appendChild(sc);
+    });
+    return _xlsxLib;
+  }
+  function isExcelFile(f){ return /\.(xlsx|xlsm|xls)$/i.test((f && f.name) || '') || /spreadsheetml|ms-excel/.test((f && f.type) || ''); }
+  // The file as CSV text: an Excel file's first sheet is read in the browser.
+  async function btwFileText(f){
+    if(!isExcelFile(f)) return await f.text();
+    if(/\.xls$/i.test(f.name || '') || f.type === 'application/vnd.ms-excel') throw new Error(t('Old Excel files (.xls) can’t be read. In Excel, choose Save As, then .xlsx or CSV, and try again.'));
+    const read = await loadXlsx();
+    const res = await read(f);
+    // v9 returns every sheet as [{ sheet, data }]; older versions the first sheet's rows.
+    const rows = (Array.isArray(res) && res[0] && Array.isArray(res[0].data)) ? res[0].data : res;
+    const p2 = function(n){ return (n < 10 ? '0' : '') + n; };
+    const cell = function(v){
+      if(v == null) return '';
+      if(v instanceof Date) v = v.getUTCFullYear() + '-' + p2(v.getUTCMonth() + 1) + '-' + p2(v.getUTCDate());
+      v = String(v);
+      return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    return (rows || []).map(function(r){ return r.map(cell).join(','); }).join('\n');
+  }
+  // Which columns hold the person's name in a header row (already lower-case,
+  // accents and punctuation stripped). Practitioner, emergency contact,
+  // referring doctor and similar columns are never taken for the person.
+  function btwNameCols(hs){
+    const other = /(practitioner|provider|staff|therapist|clinician|doctor|physician|(?:^| )referr|emergency|contact|guardian|parent|insur|employer|praticien|intervenant|therapeute|medecin|referent|tuteur|urgence|assureur)/;
+    const notName = /(^| )(id|number|no|email|courriel|phone|telephone|mobile|type|status|statut|date|address|adresse|code)( |$)/;
+    const find = function(re){ return hs.findIndex(function(h){ return re.test(h) && !other.test(h); }); };
+    const pref = find(/(preferred|nom usuel|prefere)/);
+    const first = find(/(first name|firstname|given name|prenom|^first$)/);
+    const full = hs.findIndex(function(h){ return /(^| )(name|full name|patient|client|customer|attendee|athlete|eleve|student|player|joueur|nom|participant|member|membre|personne)( |$)/.test(h) && !other.test(h) && !notName.test(h) && !/(last|family|surname|middle|nom de famille)/.test(h); });
+    const status = hs.findIndex(function(h){ return /(status|statut|cancel|annul|attended|presence)/.test(h); });
+    return { pref: pref, first: first, full: full, status: status };
+  }
+  // A cancelled, no-show or deleted appointment row.
+  function btwRowCancelled(r, cols){
+    if(cols.status < 0) return false;
+    return /(cancel|annul|no.?show|absent|deleted|supprim)/i.test(String(r[cols.status] || ''));
+  }
+  // The name text of one row: preferred name, else first name, else the full name.
+  function btwRowName(r, cols){
+    const pick = function(i){ return i >= 0 ? String(r[i] || '').trim() : ''; };
+    return pick(cols.pref) || pick(cols.first) || pick(cols.full);
+  }
   // Gentle milestones (1st, 5th, 10th, 25th, 50th, 100th check-in), each shown
   // once: a warm word, not confetti.
   function showMilestone(){
