@@ -2076,6 +2076,19 @@
   .btw-mk-chips.aichoose .btw-mk-chip:not(.on){opacity:.5;}
   .btw-mk-avatar{width:24px;height:24px;border-radius:50%;background:var(--moss);color:#fff;font-family:var(--font-mono);font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
   .btw-mk-name{font-size:12.5px;font-weight:600;flex:1;}
+  .btw-hello{margin:2px 0 10px;}
+  .btw-hello-h{font-family:var(--font-display);font-size:24px;color:var(--ink);line-height:1.2;}
+  .btw-hello-b{font-size:13.5px;color:var(--ink-soft);margin-top:3px;line-height:1.5;}
+  .btw-milestone{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(26,30,28,.28);opacity:0;pointer-events:none;transition:opacity .35s ease;}
+  .btw-milestone.show{opacity:1;pointer-events:auto;}
+  .btw-ms-card{max-width:340px;width:100%;background:var(--panel,#fff);border-radius:22px;padding:26px 24px 20px;text-align:center;box-shadow:0 18px 50px rgba(30,76,134,.22);transform:translateY(12px) scale(.97);transition:transform .45s cubic-bezier(.2,.8,.2,1);}
+  .btw-milestone.show .btw-ms-card{transform:none;}
+  .btw-ms-ico{width:54px;height:54px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;background:var(--moss-light);color:var(--moss);}
+  .btw-ms-title{font-family:var(--font-display);font-size:22px;color:var(--ink);margin-bottom:6px;}
+  .btw-ms-body{font-size:14.5px;line-height:1.55;color:var(--ink-soft);margin-bottom:16px;}
+  .btw-ms-ok{background:var(--moss);color:#fff;border:0;border-radius:100px;padding:10px 26px;font:inherit;font-weight:600;cursor:pointer;}
+  @media (prefers-reduced-motion: reduce){ .btw-milestone,.btw-ms-card{transition:none;} }
+  .btw-entry-seen{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:11.5px;font-weight:600;color:var(--moss);}
   .btw-mk-export{margin:0 0 10px;font-size:12.5px;}
   .btw-mk-needs{border:1px solid var(--clay);border-radius:12px;padding:9px 12px;margin:0 0 10px;background:linear-gradient(180deg,#FDF4F2 0%,var(--panel,#fff) 100%);text-align:left;}
   .btw-mk-needs .h{display:flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:14px;color:var(--ink);margin-bottom:3px;}
@@ -4901,6 +4914,7 @@
     <!-- THERAPIST PANE -->
     <div class="btw-pane">
       <div class="btw-eyebrow" id="btwTherapistPaneEyebrow">Therapist view</div>
+      <div class="btw-hello" id="btwHello" hidden><div class="btw-hello-h" id="btwHelloH"></div><div class="btw-hello-b" id="btwHelloB"></div></div>
       <h3 id="btwCaseloadTitle">Caseload</h3>
       <div class="btw-pane-desc" id="btwCaseloadDesc">Auto-updating as check-ins come in. Select a patient to see their timeline and trends.</div>
       <div id="btwImportRow" style="margin:0 0 14px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -7028,6 +7042,7 @@
     // schedule import
     "Fill today from a schedule":"Remplir la journée depuis un horaire",
     "Export patient list":"Exporter la liste de patients",
+    "Seen by {name}":"Vu par {name}",
     "The microphone was cut while the page was in the background (about {n} min). Recording again now; the note covers what was heard.":"Le micro a été coupé pendant que la page était en arrière-plan (environ {n} min). L’enregistrement reprend; la note couvre ce qui a été entendu.",
     "Continue recording":"Continuer l’enregistrement",
     "The microphone was cut for a moment. Recording again now.":"Le micro a été coupé un instant. L’enregistrement reprend.",
@@ -11336,7 +11351,8 @@
       planAnswers: Array.isArray(row.plan_answers) ? row.plan_answers : null,
       followupQ: row.followup_q || null,
       followupA: row.followup_a || null,
-      bodySex: (row.body_sex === 'f' || row.body_sex === 'm') ? row.body_sex : null
+      bodySex: (row.body_sex === 'f' || row.body_sex === 'm') ? row.body_sex : null,
+      seen: !!row.seen_by_pro
     };
   }
 
@@ -18950,7 +18966,31 @@
     return typeof c === 'number' ? c : null;
   }
 
+  // A personal hello at the top of the caseload: the time of day, their name,
+  // and one line on what happened since they last looked.
+  function renderHello(){
+    const box = document.getElementById('btwHello'); if(!box) return;
+    const me = state.me, pts = (state.patients || []).filter(function(p){ return !p.left_at; });
+    if(!me || !(typeof isTherapist === 'function' && isTherapist()) || !pts.length){ box.hidden = true; return; }
+    const fr = curLang === 'fr', h = new Date().getHours();
+    const first = String(me.name || '').replace(/^(dr\.?|dre\.?|docteure?)\s+/i, '').trim().split(/\s+/)[0] || '';
+    const greet = h < 5 ? (fr ? 'Bonsoir' : 'Good evening') : h < 12 ? (fr ? 'Bonjour' : 'Good morning') : h < 18 ? (fr ? 'Bon après-midi' : 'Good afternoon') : (fr ? 'Bonsoir' : 'Good evening');
+    const flagged = pts.filter(function(p){ return p.has_recent_risk; });
+    const fresh = pts.filter(function(p){ return (p.new_check_in_count || 0) > 0; });
+    const nNew = fresh.reduce(function(a, p){ return a + (p.new_check_in_count || 0); }, 0);
+    const nm = function(p){ return String(p.display_name || '').split(' ')[0]; };
+    let line;
+    if(flagged.length) line = fr ? nm(flagged[0]) + ' pourrait avoir besoin de vous en premier.' : nm(flagged[0]) + ' may need you first.';
+    else line = '';
+    if(nNew) line = (fr ? nNew + (nNew === 1 ? ' nouveau suivi' : ' nouveaux suivis') + ' de ' + fresh.length + (fresh.length === 1 ? ' personne' : ' personnes') + ' depuis votre dernière visite.'
+                        : nNew + ' new check-in' + (nNew === 1 ? '' : 's') + ' from ' + fresh.length + (fresh.length === 1 ? ' person' : ' people') + ' since you last looked.') + (line ? ' ' + line : '');
+    else if(!line) line = fr ? 'Tout est calme : rien de nouveau depuis votre dernière visite.' : 'All quiet: nothing new since you last looked.';
+    document.getElementById('btwHelloH').textContent = greet + (first ? ', ' + first : '');
+    document.getElementById('btwHelloB').textContent = line;
+    box.hidden = false;
+  }
   function renderCaseloadSummary(){
+    try { renderHello(); } catch(e){}
     const controls = document.getElementById('btwCaseloadControls');
     const el = document.getElementById('btwCaseloadSummary');
     if(!controls || !el) return;
@@ -21621,6 +21661,8 @@
           photoHtml = `<div class="btw-ci-photo"><span class="btw-photo-zoom" role="button" tabindex="0" aria-label="${esc(t('Open photo'))}"><img data-photo-ci="${esc(c.id)}" alt="${esc(t('Photo of the sore area'))}"></span></div>`;
         }
       }
+      // A client sees that their professional has opened it: someone is with them between sessions.
+      const seenHtml = (isPatient() && c.seen) ? `<div class="btw-entry-seen"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>${esc(t('Seen by {name}').replace('{name}', (state.patient && state.patient.clinician_name) || t('your professional')))}</div>` : '';
       return `<div class="btw-entry">
         <div class="btw-entry-time">${datePart}<br>${timePart}</div>
         <div>
@@ -21633,6 +21675,7 @@
           ${photoHtml}
           <div class="btw-entry-tags">${tagsHtml}</div>
           ${painHtml}
+          ${seenHtml}
         </div>
       </div>`;
     }).join('') + toggleHtml : (isPatient() ? journalWelcomeHtml() : '<div style="padding:14px 0;font-size:12.5px;color:var(--ink-soft);">'+esc(t('No check-ins yet.'))+'</div>');
@@ -23120,6 +23163,43 @@
 
   // A brief, warm confirmation when a patient sends a check-in, so the daily
   // habit feels acknowledged. Suppressed on a risk flag (the crisis card leads).
+  // Gentle milestones (1st, 5th, 10th, 25th, 50th, 100th check-in), each shown
+  // once: a warm word, not confetti.
+  function showMilestone(){
+    try{
+      const n = (state.checkIns || []).length, MS = [1, 5, 10, 25, 50, 100, 200];
+      if(MS.indexOf(n) < 0) return;
+      const pid = (state.patient && state.patient.id) || 'me', key = 'btw_ms_' + n + '_' + pid;
+      try { if(localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch(e){}
+      const solo = !(state.patient && state.patient.clinician_name);
+      const pro = (state.patient && state.patient.clinician_name) || '';
+      const fr = curLang === 'fr';
+      let title, body;
+      if(n === 1){
+        title = fr ? 'Votre premier suivi' : 'Your first check-in';
+        body = solo ? (fr ? 'C’est souvent le plus difficile. Il est enregistré, juste pour vous.' : 'That’s often the hardest one. It’s saved, just for you.')
+                    : (fr ? 'C’est souvent le plus difficile. ' + pro + ' verra un court résumé avant votre prochaine rencontre.' : 'That’s often the hardest one. ' + pro + ' will see a short summary before your next session.');
+      } else if(n === 5){
+        title = fr ? 'Cinq suivis' : 'Five check-ins';
+        body = fr ? 'Une vraie image de ce qui se passe entre les rencontres commence à se dessiner.' : 'A real picture of what happens between sessions is starting to form.';
+      } else if(n === 10){
+        title = fr ? 'Dix suivis' : 'Ten check-ins';
+        body = fr ? 'Dix moments que vous n’avez pas eu à garder pour vous seul·e.' : 'Ten moments you didn’t have to hold on to alone.';
+      } else {
+        title = fr ? n + ' suivis' : n + ' check-ins';
+        body = fr ? 'Regardez vos tendances : vous avez bâti un vrai portrait de vos semaines. Prenez un moment pour le reconnaître.' : 'Look back at your trends: you’ve built a real record of your weeks. Take a moment to notice that.';
+      }
+      let el = document.getElementById('btwMilestone');
+      if(!el){ el = document.createElement('div'); el.id = 'btwMilestone'; el.className = 'btw-milestone'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+      el.innerHTML = '<div class="btw-ms-card"><div class="btw-ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"></path><path d="M12 12c0-4 3-7 8-7 0 5-3 8-8 7z"></path><path d="M12 14c0-3-2.5-5.5-7-5.5 0 4 2.5 6.5 7 5.5z"></path></svg></div>'
+        + '<div class="btw-ms-title">' + esc(title) + '</div><div class="btw-ms-body">' + esc(body) + '</div>'
+        + '<button type="button" class="btw-ms-ok">' + esc(fr ? 'Merci' : 'Thanks') + '</button></div>';
+      const close = function(){ el.classList.remove('show'); };
+      el.querySelector('.btw-ms-ok').addEventListener('click', close);
+      el.onclick = function(e){ if(e.target === el) close(); };
+      requestAnimationFrame(function(){ el.classList.add('show'); });
+    }catch(e){}
+  }
   function showSentToast(){
     try{
       var el = document.getElementById('btwSentToast');
@@ -23317,6 +23397,7 @@
 
       if(isPatient()) await loadPatientCheckIns();
       else await loadPatients();
+      if(isPatient() && !risk) showMilestone();
     }catch(err){
       alert(t('Could not send check-in:') + ' ' + err.message);
     }finally{

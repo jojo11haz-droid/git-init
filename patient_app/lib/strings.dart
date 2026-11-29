@@ -390,7 +390,31 @@ class S {
       'La connexion en deux étapes est activée pour ce compte. Entrez le code à 6 chiffres.');
   String get proVerify => _('Verify', 'Vérifier');
   String get proCaseload => _('Your caseload', 'Vos suivis');
-  String proHello(String n) => _(n.isEmpty ? 'Welcome back' : 'Hi $n', n.isEmpty ? 'Bon retour' : 'Bonjour $n');
+  String proHello(String n) {
+    final h = DateTime.now().hour;
+    final g = h < 5
+        ? _('Good evening', 'Bonsoir')
+        : h < 12
+            ? _('Good morning', 'Bonjour')
+            : h < 18
+                ? _('Good afternoon', 'Bon après-midi')
+                : _('Good evening', 'Bonsoir');
+    return n.isEmpty ? g : '$g, $n';
+  }
+  String proBrief(int newN, int people, String? first) {
+    final news = newN == 0
+        ? ''
+        : _('$newN new check-in${newN == 1 ? '' : 's'} from $people ${people == 1 ? 'person' : 'people'} since you last looked.',
+            '$newN ${newN == 1 ? 'nouveau suivi' : 'nouveaux suivis'} de $people ${people == 1 ? 'personne' : 'personnes'} depuis votre dernière visite.');
+    final flag = first == null
+        ? ''
+        : _('$first may need you first.', '$first pourrait avoir besoin de vous en premier.');
+    if (news.isEmpty && flag.isEmpty) {
+      return _('All quiet: nothing new since you last looked.',
+          'Tout est calme : rien de nouveau depuis votre dernière visite.');
+    }
+    return [news, flag].where((x) => x.isNotEmpty).join(' ');
+  }
   String get proSearch => _('Search by name', 'Rechercher par nom');
   String get proNeedsYou => _('Needs you', 'A besoin de vous');
   String get proNew => _('New check-ins', 'Nouveaux suivis');
@@ -438,6 +462,35 @@ class S {
   String get proToday => _('today', 'aujourd\'hui');
   String get proYesterday => _('yesterday', 'hier');
   String proDaysAgo(int d) => _('$d days ago', 'il y a $d jours');
+  String seenBy(String? name) => (name == null || name.isEmpty)
+      ? _('Seen by your professional', 'Vu par la personne qui vous suit')
+      : _('Seen by $name', 'Vu par $name');
+  String milestoneTitle(int n) => n == 1
+      ? _('Your first check-in', 'Votre premier suivi')
+      : n == 5
+          ? _('Five check-ins', 'Cinq suivis')
+          : n == 10
+              ? _('Ten check-ins', 'Dix suivis')
+              : _('$n check-ins', '$n suivis');
+  String milestoneBody(int n, String? pro) {
+    if (n == 1) {
+      return (pro == null || pro.isEmpty)
+          ? _('That\'s often the hardest one. It\'s saved, just for you.',
+              'C\'est souvent le plus difficile. Il est enregistré, juste pour vous.')
+          : _('That\'s often the hardest one. $pro will see a short summary before your next session.',
+              'C\'est souvent le plus difficile. $pro verra un court résumé avant votre prochaine rencontre.');
+    }
+    if (n == 5) {
+      return _('A real picture of what happens between sessions is starting to form.',
+          'Une vraie image de ce qui se passe entre les rencontres commence à se dessiner.');
+    }
+    if (n == 10) {
+      return _('Ten moments you didn\'t have to hold on to alone.',
+          'Dix moments que vous n\'avez pas eu à garder pour vous seul·e.');
+    }
+    return _('Look back at your trends: you\'ve built a real record of your weeks. Take a moment to notice that.',
+        'Regardez vos tendances : vous avez bâti un vrai portrait de vos semaines. Prenez un moment pour le reconnaître.');
+  }
   String get recordingKeptOnLeave => _(
       'Your recording was kept when you left the app. Send it when you\'re ready, or record more.',
       'Votre enregistrement a été conservé quand vous avez quitté l\'application. Envoyez-le quand vous voulez, ou enregistrez-en plus.');

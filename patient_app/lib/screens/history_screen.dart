@@ -176,6 +176,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ],
                         ),
                       ],
+                      if (c.seenByPro) ...[
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          const Icon(Icons.done_rounded,
+                              size: 15, color: BtwColors.moss),
+                          const SizedBox(width: 5),
+                          Text(
+                              s.seenBy(context
+                                  .read<AppState>()
+                                  .patient
+                                  ?.clinicianName),
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: BtwColors.moss)),
+                        ]),
+                      ],
                       if (c.isAiSummary) ...[
                         const SizedBox(height: 10),
                         Row(

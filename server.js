@@ -14,7 +14,7 @@ import {
   getPatientByInviteCode, getPatientByEmail, acceptPatientInvite, createSelfServePatient, setOwnConsent,
   updatePatientSubscription, getPatientById, getPatientByStripeSubscription, getPatientStripe, getClinicianStripe,
   countFoundingClinicians, markFoundingTrial, getFoundingTrialAt,
-  createPatientSession, getPatientBySession, deletePatientSession,
+  createPatientSession, getPatientBySession, getPatientLastReviewed, deletePatientSession,
   flagCheckInInaccurate, getCheckIn,
   createFutureNote, listFutureNotes, deleteFutureNote,
   createSessionTopic, listSessionTopics, countOpenSessionTopics, deleteSessionTopic, setSessionTopicDiscussed, deleteAllSessionTopics,
@@ -5377,7 +5377,11 @@ app.post('/api/patient/check-ins/:id/followup', requireDb, requirePatientAuth, a
 
 app.get('/api/patient/check-ins', requireDb, requirePatientAuth, async (req, res) => {
   try {
-    res.json(await listCheckIns(req.patient.id));
+    const rows = await listCheckIns(req.patient.id);
+    // "Seen": their professional has opened their check-ins since this one came in.
+    const seenAt = await getPatientLastReviewed(req.patient.id).catch(() => null);
+    const cut = seenAt ? new Date(seenAt).getTime() : 0;
+    res.json(rows.map(r => ({ ...r, seen_by_pro: !!(cut && new Date(r.submitted_at).getTime() <= cut) })));
   } catch (err) {
     console.error('Error listing patient check-ins:', err);
     res.status(500).json({ error: 'Could not load your history.' });
