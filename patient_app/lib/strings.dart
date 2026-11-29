@@ -466,6 +466,28 @@ class S {
   String get proSetNext => _('Set', 'Fixer');
   String get proChangeNext => _('Change', 'Modifier');
   String get proClearNext => _('Clear', 'Effacer');
+  String get proTourMenuItem => _('Walkthrough', 'Visite guidée');
+  String get proTourHiTitle => _('Your caseload, in your pocket', 'Vos suivis, dans votre poche');
+  String get proTourHiBody => _('A 30-second tour of the professional side. You can skip anytime.',
+      'Une visite de 30 secondes du côté professionnel. Vous pouvez passer en tout temps.');
+  String get proTourDayTitle => _('Your day at a glance', 'Votre journée en un coup d\'œil');
+  String get proTourDayBody => _('What came in since you last looked, and who may need you first.',
+      'Ce qui est arrivé depuis votre dernière visite, et qui pourrait avoir besoin de vous en premier.');
+  String get proTourSortTitle => _('Sorted by how they\'re doing', 'Classé selon leur état');
+  String get proTourSortBody => _('Red needs attention now, amber is doing okay, green is doing well. Tap one to see just those people, or search by name.',
+      'Rouge : à contacter dès que possible, orange : ça va, vert : va bien. Touchez-en un pour ne voir que ces personnes, ou cherchez par nom.');
+  String get proTourOpenTitle => _('Open someone', 'Ouvrez une fiche');
+  String get proTourOpenBody => _('Their check-ins, your private note, the next session, and Message to write to them. "Replied" means they answered you.',
+      'Ses suivis, votre note privée, la prochaine séance, et « Écrire » pour lui envoyer un message. « A répondu » veut dire que la personne vous a répondu.');
+  String get proTourAddTitle => _('Add someone', 'Ajoutez une personne');
+  String get proTourAddBody => _('A first name is all you need. You get a one-time code to share, and they join from the app or the website.',
+      'Un prénom suffit. Vous recevez un code à usage unique à partager, et la personne se joint depuis l\'app ou le site.');
+  String get proTourMenuTitle => _('The full dashboard', 'Le tableau de bord complet');
+  String get proTourMenuBody => _('Session recording, chart notes, reports and import/export are on the website. Open it from here, replay this tour, or sign out.',
+      'L\'enregistrement de séance, les notes au dossier, les rapports et l\'import/export sont sur le site. Ouvrez-le d\'ici, revoyez cette visite ou déconnectez-vous.');
+  String get proTourDoneTitle => _('You\'re all set', 'C\'est prêt');
+  String get proTourDoneBody => _('Pull down on the list anytime to refresh. Nothing pings you: check-ins wait for you.',
+      'Tirez la liste vers le bas pour l\'actualiser. Rien ne vous dérange : les suivis vous attendent.');
   String get proSignOut => _('Sign out', 'Se déconnecter');
   String get proRefresh => _('Refresh', 'Actualiser');
   String get proToday => _('today', 'aujourd\'hui');

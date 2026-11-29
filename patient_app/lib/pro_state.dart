@@ -80,6 +80,17 @@ class ProState extends ChangeNotifier {
   }
 
   static const _sessionKey = 'between_pro_session';
+  static const _tourKey = 'between_pro_tour_seen';
+
+  /// The professional walkthrough shows once on this phone (replayable from the menu).
+  bool tourSeen = true;
+  Future<void> markTourSeen() async {
+    tourSeen = true;
+    try {
+      await _storage.write(key: _tourKey, value: '1');
+    } catch (_) {/* best effort */}
+  }
+
   final ApiClient _api;
   final FlutterSecureStorage _storage;
 
@@ -100,6 +111,9 @@ class ProState extends ChangeNotifier {
   String? clientsError;
 
   Future<void> restore() async {
+    try {
+      tourSeen = (await _storage.read(key: _tourKey)) == '1';
+    } catch (_) {/* default: show it */}
     try {
       final tok = await _storage.read(key: _sessionKey);
       if (tok != null) {
