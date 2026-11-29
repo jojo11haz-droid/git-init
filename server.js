@@ -2570,6 +2570,37 @@ app.get('/api/patients/:id/export', requireDb, requireAuth, requireVerifiedClini
   }
 });
 
+// The whole caseload as one spreadsheet (CSV): one row per patient with where
+// they stand, to paste or import into the clinic's own system. Opens in Excel,
+// Numbers or Google Sheets.
+app.get('/api/caseload/export', requireDb, requireAuth, requireVerifiedClinician, async (req, res) => {
+  try {
+    const patients = await listPatients(req.clinician.id);
+    const day = v => (v ? new Date(v).toISOString().slice(0, 10) : '');
+    const cell = v => {
+      if (v == null) return '';
+      let s = String(v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;   // never run as a spreadsheet formula
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    const header = ['name', 'status', 'added_on', 'next_session', 'last_check_in', 'check_ins_total', 'check_ins_last_7_days', 'last_mood', 'needs_attention', 'your_note'];
+    const lines = [header.join(',')];
+    for (const p of patients) {
+      lines.push([
+        p.display_name, p.left_at ? 'left' : 'active', day(p.created_at), day(p.next_session_at),
+        day(p.last_check_in_at), p.check_in_count || 0, p.recent_check_in_count || 0,
+        p.last_mood == null ? '' : p.last_mood, p.has_recent_risk ? 'yes' : '', p.clinician_note || ''
+      ].map(cell).join(','));
+    }
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="between-caseload-${new Date().toISOString().slice(0, 10)}.csv"`);
+    res.send('﻿' + lines.join('\r\n') + '\r\n');
+  } catch (err) {
+    console.error('Error exporting caseload:', err);
+    res.status(500).json({ error: 'Could not export your caseload.' });
+  }
+});
+
 // --- Alerts (risk-flag feed for the signed-in clinician) ---
 
 app.get('/api/alerts', requireDb, requireAuth, requireVerifiedClinician, async (req, res) => {
@@ -5069,11 +5100,28 @@ app.post('/api/schedule/import',
   requireDb, requireAuth, requireVerifiedClinician, requireClinicianSubscription, prepLimiter,
   async (req, res) => {
     try {
-      if (!ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The schedule reader is unavailable right now.' });
       const mime = (req.headers['content-type'] || '').split(';')[0].trim();
-      if (!DOC_MIMES.includes(mime)) return res.status(415).json({ error: 'Please upload a PDF or an image (JPG or PNG).' });
-      if (!req.body || !req.body.length) return res.status(400).json({ error: 'No file received.' });
-      const { appointments } = await extractSchedule(req.body, mime);
+      let appointments;
+      if (mime === 'application/json') {
+        // A CSV or calendar (.ics) export read in the browser: only first names
+        // and dates arrive here, never the file itself.
+        let body = req.body;
+        if (Buffer.isBuffer(body)) { try { body = JSON.parse(body.toString('utf8') || '{}'); } catch { body = {}; } }
+        const list = Array.isArray(body && body.appointments) ? body.appointments.slice(0, 500) : [];
+        appointments = [];
+        for (const a of list) {
+          const name = a && typeof a.name === 'string' ? sanitizeFirstNames([a.name])[0] : null;
+          if (!name) continue;
+          const date = (typeof a.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.date)) ? a.date : null;
+          appointments.push({ name, date });
+        }
+        if (!appointments.length) return res.status(400).json({ error: 'No appointments found in this file.' });
+      } else {
+        if (!ANTHROPIC_API_KEY) return res.status(503).json({ error: 'The schedule reader is unavailable right now.' });
+        if (!DOC_MIMES.includes(mime)) return res.status(415).json({ error: 'Please upload a PDF, an image, a CSV or a calendar (.ics) file.' });
+        if (!req.body || !req.body.length) return res.status(400).json({ error: 'No file received.' });
+        ({ appointments } = await extractSchedule(req.body, mime));
+      }
       const todayIso = new Date().toISOString().slice(0, 10);
       const patients = await listPatients(req.clinician.id);
       const byFirst = new Map();
