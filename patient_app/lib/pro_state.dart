@@ -20,6 +20,18 @@ class ProClient {
   String? get note => raw['clinician_note'] as String?;
   DateTime? get lastCheckIn => _date(raw['last_check_in_at']);
   DateTime? get nextSession => _date(raw['next_session_at']);
+  int get unreadReplies => (raw['unread_replies'] as num?)?.toInt() ?? 0;
+
+  /// Same traffic light as the website: 'high' needs attention now, 'mid'
+  /// doing okay, 'good' doing well, 'none' no check-ins yet. For pain-scored
+  /// fields (physio and similar) a higher score is worse, so the scale flips.
+  String status(bool pain) {
+    if (needsAttention) return 'high';
+    final m = lastMood;
+    if (m == null) return 'none';
+    if (pain) return m >= 7 ? 'high' : (m >= 4 ? 'mid' : 'good');
+    return m <= 3 ? 'high' : (m <= 6 ? 'mid' : 'good');
+  }
 
   static DateTime? _date(Object? v) =>
       v is String ? DateTime.tryParse(v)?.toLocal() : null;
@@ -75,6 +87,10 @@ class ProState extends ChangeNotifier {
   bool restoring = true;
   bool get signedIn => me != null;
   String get myName => (me?['name'] as String?) ?? '';
+
+  /// Physio-style fields score pain (higher = worse), as on the website.
+  bool get painMode => const ['physio', 'kinesiology', 'osteo', 'occupational']
+      .contains(me?['discipline']);
 
   /// Set after a correct password when the account has two-step sign-in on.
   String? mfaToken;
@@ -204,6 +220,17 @@ class ProState extends ChangeNotifier {
 
   Future<void> sendMessage(String clientId, String body) async {
     await _api.post('/api/patients/$clientId/messages', {'body': body});
+  }
+
+  /// Set (or clear, with null) the next-session date, as on the website.
+  Future<void> setNextSession(String clientId, DateTime? day) async {
+    final d = day == null
+        ? null
+        : '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+    await _api.post('/api/patients/$clientId/next-session', {'date': d});
+    final c = clients.where((x) => x.id == clientId);
+    if (c.isNotEmpty) c.first.raw['next_session_at'] = d;
+    notifyListeners();
   }
 
   Future<void> saveNote(String clientId, String note) async {

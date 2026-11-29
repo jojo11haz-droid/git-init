@@ -31,7 +31,7 @@ class ProHomeScreen extends StatefulWidget {
   State<ProHomeScreen> createState() => _ProHomeScreenState();
 }
 
-enum _Filter { all, needs, fresh }
+enum _Filter { all, mid, good, high }
 
 class _ProHomeScreenState extends State<ProHomeScreen>
     with WidgetsBindingObserver {
@@ -109,16 +109,16 @@ class _ProHomeScreenState extends State<ProHomeScreen>
     final pro = context.watch<ProState>();
     final q = _search.text.trim().toLowerCase();
     final active = pro.clients.where((c) => !c.left).toList();
-    final needs = active.where((c) => c.needsAttention).length;
+    final pain = pro.painMode;
+    int countOf(String st) => active.where((c) => c.status(pain) == st).length;
     final fresh = active.where((c) => c.newCount > 0).length;
     final flaggedList = active.where((c) => c.needsAttention).toList();
     final String? flaggedFirst =
         flaggedList.isEmpty ? null : flaggedList.first.name.split(' ').first;
     var list = pro.clients.where((c) {
       if (q.isNotEmpty && !c.name.toLowerCase().contains(q)) return false;
-      if (_filter == _Filter.needs) return c.needsAttention && !c.left;
-      if (_filter == _Filter.fresh) return c.newCount > 0 && !c.left;
-      return true;
+      if (_filter == _Filter.all) return true;
+      return !c.left && c.status(pain) == _filter.name;
     }).toList();
     // Who needs you first, then new check-ins, then most recent; those who left last.
     list.sort((a, b) {
@@ -136,6 +136,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
     Widget chip(_Filter f, String label, int? n) => Padding(
           padding: const EdgeInsets.only(right: 8),
           child: ChoiceChip(
+            avatar: f == _Filter.all ? null : _Dot(f.name),
             label: Text(n == null ? label : '$label · $n'),
             selected: _filter == f,
             onSelected: (_) => setState(() => _filter = f),
@@ -216,8 +217,9 @@ class _ProHomeScreenState extends State<ProHomeScreen>
                   scrollDirection: Axis.horizontal,
                   child: Row(children: [
                     chip(_Filter.all, s.proAll, null),
-                    chip(_Filter.needs, s.proNeedsYou, needs),
-                    chip(_Filter.fresh, s.proNew, fresh),
+                    chip(_Filter.high, s.proNeedsNow, countOf('high')),
+                    chip(_Filter.mid, s.proDoingOkay, countOf('mid')),
+                    chip(_Filter.good, s.proDoingWell, countOf('good')),
                   ]),
                 ),
               const SizedBox(height: 10),
@@ -276,6 +278,7 @@ class _ClientCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>().s;
+    final pain = context.watch<ProState>().painMode;
     final c = client;
     final sub = c.left
         ? s.proLeft
@@ -304,12 +307,35 @@ class _ClientCard extends StatelessWidget {
             foregroundColor: Colors.white,
             child: Text(c.name.isEmpty ? '?' : c.name[0].toUpperCase()),
           ),
-          title: Text(c.name,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
+          title: Row(children: [
+            _Dot(c.status(pain)),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(c.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            if (c.unreadReplies > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                    color: BtwColors.mossLight,
+                    borderRadius: BorderRadius.circular(10)),
+                child: Text(s.proReplied,
+                    style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: BtwColors.moss)),
+              ),
+            ],
+          ]),
           subtitle: Text(
               [
                 sub,
-                if (c.lastMood != null && !c.left) s.proMood(c.lastMood!),
+                if (c.lastMood != null && !c.left)
+                  pain ? s.proPain(c.lastMood!) : s.proMood(c.lastMood!),
               ].join(' · '),
               style: const TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
           trailing: c.needsAttention
@@ -432,6 +458,29 @@ class _ProClientScreenState extends State<ProClientScreen> {
     }
   }
 
+  Future<void> _pickNext(DateTime? current) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (picked != null) await _saveNext(picked);
+  }
+
+  Future<void> _saveNext(DateTime? day) async {
+    final s = context.read<AppState>().s;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<ProState>().setNextSession(widget.clientId, day);
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.offlineError)));
+    }
+  }
+
   Future<void> _saveNote() async {
     final s = context.read<AppState>().s;
     final messenger = ScaffoldMessenger.of(context);
@@ -522,15 +571,33 @@ class _ProClientScreenState extends State<ProClientScreen> {
                     ],
                   ),
                 ),
-              if (c.nextSession != null)
+              if (!c.left)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Row(children: [
                     const Icon(Icons.event_rounded,
                         size: 18, color: BtwColors.moss),
                     const SizedBox(width: 8),
-                    Text('${s.proNextSession}: ${_day(c.nextSession!)}',
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Expanded(
+                      child: Text(
+                          c.nextSession == null
+                              ? '${s.proNextSession}: ${s.proNoNext}'
+                              : '${s.proNextSession}: ${_day(c.nextSession!)}',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    TextButton(
+                      onPressed: () => _pickNext(c.nextSession),
+                      child: Text(c.nextSession == null
+                          ? s.proSetNext
+                          : s.proChangeNext),
+                    ),
+                    if (c.nextSession != null)
+                      IconButton(
+                        tooltip: s.proClearNext,
+                        icon: const Icon(Icons.close_rounded,
+                            size: 18, color: BtwColors.inkSoft),
+                        onPressed: () => _saveNext(null),
+                      ),
                   ]),
                 ),
               Text(s.proNoteTitle,
@@ -853,5 +920,26 @@ class _Bubble extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The website's traffic-light dot: red needs attention now, amber doing
+/// okay, green doing well, grey no check-ins yet.
+class _Dot extends StatelessWidget {
+  const _Dot(this.status);
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (status) {
+      'high' => const Color(0xFFD9534F),
+      'mid' => const Color(0xFFE08A2E),
+      'good' => const Color(0xFF3FA35B),
+      _ => const Color(0xFFCFCFCF),
+    };
+    return Container(
+        width: 9,
+        height: 9,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle));
   }
 }

@@ -481,6 +481,15 @@ class S {
   String get proSeen => _('Seen', 'Vu');
   String get proNotCrisis => _('Messages are not for emergencies. Between is not a crisis service.',
       'Les messages ne servent pas aux urgences. Between n\'est pas un service de crise.');
+  String get proNeedsNow => _('Needs attention now', 'À contacter dès que possible');
+  String get proDoingOkay => _('Doing okay', 'Ça va');
+  String get proDoingWell => _('Doing well', 'Va bien');
+  String get proReplied => _('Replied', 'A répondu');
+  String proPain(int m) => _('Pain $m/10', 'Douleur $m/10');
+  String get proNoNext => _('not set', 'non fixée');
+  String get proSetNext => _('Set', 'Fixer');
+  String get proChangeNext => _('Change', 'Modifier');
+  String get proClearNext => _('Clear', 'Effacer');
   String get proSignOut => _('Sign out', 'Se déconnecter');
   String get proRefresh => _('Refresh', 'Actualiser');
   String get proToday => _('today', 'aujourd\'hui');
