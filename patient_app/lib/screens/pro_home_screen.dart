@@ -437,13 +437,31 @@ class _ProClientScreenState extends State<ProClientScreen> {
     }
     final items = _items;
     return Scaffold(
-      appBar: AppBar(title: Text(c.name)),
+      appBar: AppBar(title: Text(c.name), actions: [
+        if (!c.left)
+          IconButton(
+            tooltip: s.proMessages,
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => ProMessagesScreen(client: c))),
+          ),
+      ]),
+      floatingActionButton: c.left
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => ProMessagesScreen(client: c))),
+              backgroundColor: BtwColors.moss,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              label: Text(s.proMessage),
+            ),
       body: SafeArea(
         child: RefreshIndicator(
           color: BtwColors.moss,
           onRefresh: _load,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 96),
             children: [
               if (!c.joined && (c.inviteCode ?? '').isNotEmpty)
                 Container(
@@ -607,6 +625,212 @@ class _CheckInTile extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The message thread with one client: read their replies, write back.
+class ProMessagesScreen extends StatefulWidget {
+  const ProMessagesScreen({super.key, required this.client});
+  final ProClient client;
+
+  @override
+  State<ProMessagesScreen> createState() => _ProMessagesScreenState();
+}
+
+class _ProMessagesScreenState extends State<ProMessagesScreen> {
+  final _text = TextEditingController();
+  final _scroll = ScrollController();
+  List<ProMessage>? _items;
+  bool _connected = true;
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final s = context.read<AppState>().s;
+    try {
+      final r = await context.read<ProState>().messages(widget.client.id);
+      if (!mounted) return;
+      setState(() {
+        _items = r.messages;
+        _connected = r.connected;
+        _error = null;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = s.offlineError);
+    }
+  }
+
+  Future<void> _send() async {
+    final body = _text.text.trim();
+    if (body.isEmpty || _sending) return;
+    final s = context.read<AppState>().s;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sending = true);
+    try {
+      await context.read<ProState>().sendMessage(widget.client.id, body);
+      _text.clear();
+      await _load();
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.offlineError)));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final items = _items;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.client.name)),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (!_connected)
+              Container(
+                width: double.infinity,
+                color: BtwColors.mossLight,
+                padding: const EdgeInsets.all(12),
+                child: Text(s.proNotJoinedMsg,
+                    style: const TextStyle(fontSize: 13, color: BtwColors.ink)),
+              ),
+            Expanded(
+              child: _error != null
+                  ? Center(
+                      child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(_error!,
+                          style: const TextStyle(color: BtwColors.clay)),
+                    ))
+                  : items == null
+                      ? const Center(
+                          child:
+                              CircularProgressIndicator(color: BtwColors.moss))
+                      : RefreshIndicator(
+                          color: BtwColors.moss,
+                          onRefresh: _load,
+                          child: items.isEmpty
+                              ? ListView(
+                                  padding: const EdgeInsets.all(24),
+                                  children: [
+                                    Text(s.proNoMessages,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                            height: 1.5,
+                                            color: BtwColors.inkSoft)),
+                                  ],
+                                )
+                              : ListView.builder(
+                                  controller: _scroll,
+                                  padding: const EdgeInsets.fromLTRB(
+                                      14, 12, 14, 12),
+                                  itemCount: items.length,
+                                  itemBuilder: (_, i) =>
+                                      _Bubble(m: items[i], seen: s.proSeen),
+                                ),
+                        ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(s.proNotCrisis,
+                  style: const TextStyle(
+                      fontSize: 11.5, color: BtwColors.inkSoft)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _text,
+                      minLines: 1,
+                      maxLines: 5,
+                      maxLength: 1200,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                          hintText: s.proMessageHint,
+                          counterText: '',
+                          isDense: true),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: s.proSend,
+                    onPressed: _sending ? null : _send,
+                    style: IconButton.styleFrom(
+                        backgroundColor: BtwColors.moss,
+                        foregroundColor: Colors.white),
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.m, required this.seen});
+  final ProMessage m;
+  final String seen;
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = !m.fromClient;
+    final when =
+        '${_day(m.at)} ${m.at.hour.toString().padLeft(2, '0')}:${m.at.minute.toString().padLeft(2, '0')}';
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.78),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
+        decoration: BoxDecoration(
+          color: mine ? BtwColors.moss : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: mine ? null : Border.all(color: BtwColors.line),
+        ),
+        child: Column(
+          crossAxisAlignment:
+              mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            Text(m.body,
+                style: TextStyle(
+                    height: 1.4,
+                    color: mine ? Colors.white : BtwColors.ink)),
+            const SizedBox(height: 4),
+            Text(mine && m.read ? '$when · $seen' : when,
+                style: TextStyle(
+                    fontSize: 10.5,
+                    color: mine ? Colors.white70 : BtwColors.inkSoft)),
+          ],
+        ),
       ),
     );
   }

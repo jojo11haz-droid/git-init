@@ -44,6 +44,19 @@ class ProCheckIn {
       }.toList();
 }
 
+/// One message between a professional and a client.
+class ProMessage {
+  ProMessage(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get body => (raw['body'] as String?) ?? '';
+  bool get fromClient => raw['sender'] == 'client';
+  bool get read => raw['read_at'] != null;
+  DateTime get at =>
+      DateTime.tryParse(raw['created_at'] as String? ?? '')?.toLocal() ??
+      DateTime.now();
+}
+
 /// The professional side of the app: a therapist, physio, coach… signs in
 /// with their Between account and sees their caseload. Kept apart from the
 /// patient's AppState so the two never mix.
@@ -174,6 +187,23 @@ class ProState extends ChangeNotifier {
         .cast<String, dynamic>();
     await loadClients();
     return ProClient(data);
+  }
+
+  /// The message thread with one person, oldest first. Opening it marks
+  /// their replies read, as on the website.
+  Future<({List<ProMessage> messages, bool connected})> messages(
+      String clientId) async {
+    final data = ((await _api.get('/api/patients/$clientId/messages')) as Map)
+        .cast<String, dynamic>();
+    final list = ((data['messages'] as List?) ?? const [])
+        .map((m) => ProMessage((m as Map).cast<String, dynamic>()))
+        .toList()
+      ..sort((a, b) => a.at.compareTo(b.at));
+    return (messages: list, connected: data['connected'] == true);
+  }
+
+  Future<void> sendMessage(String clientId, String body) async {
+    await _api.post('/api/patients/$clientId/messages', {'body': body});
   }
 
   Future<void> saveNote(String clientId, String note) async {

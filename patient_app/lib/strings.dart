@@ -446,6 +446,17 @@ class S {
   String get proMoreOnWeb => _('Session recording, notes, reports and import/export are on the website.',
       'L\'enregistrement de séance, les notes, les rapports et l\'import/export sont sur le site.');
   String get proOpenWebsite => _('Open the full dashboard', 'Ouvrir le tableau de bord complet');
+  String get proMessages => _('Messages', 'Messages');
+  String get proMessage => _('Message', 'Écrire');
+  String get proMessageHint => _('Write a message…', 'Écrivez un message…');
+  String get proSend => _('Send', 'Envoyer');
+  String get proNoMessages => _('No messages yet. When you write, they get an email saying so, never the message itself.',
+      'Aucun message pour l\'instant. La personne reçoit un courriel l\'avisant, jamais le message lui-même.');
+  String get proNotJoinedMsg => _('They haven\'t joined yet: they\'ll see your message once they do.',
+      'Cette personne ne s\'est pas encore jointe : elle verra votre message à son arrivée.');
+  String get proSeen => _('Seen', 'Vu');
+  String get proNotCrisis => _('Messages are not for emergencies. Between is not a crisis service.',
+      'Les messages ne servent pas aux urgences. Between n\'est pas un service de crise.');
   String get proSignOut => _('Sign out', 'Se déconnecter');
   String get proRefresh => _('Refresh', 'Actualiser');
   String get proToday => _('today', 'aujourd\'hui');
