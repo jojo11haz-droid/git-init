@@ -351,7 +351,7 @@ class _InviteDialog extends StatelessWidget {
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
               await Clipboard.setData(ClipboardData(text: code));
-              messenger.showSnackBar(SnackBar(content: Text(s.proCopied)));
+              messenger.showSnackBar(SnackBar(content: Text(s.proCodeCopied)));
             },
             child: Text(s.proCopyCode),
           ),
@@ -494,7 +494,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
                             await Clipboard.setData(
                                 ClipboardData(text: c.inviteCode!));
                             messenger.showSnackBar(
-                                SnackBar(content: Text(s.proCopied)));
+                                SnackBar(content: Text(s.proCodeCopied)));
                           },
                           child: Text(s.proCopyCode),
                         ),
