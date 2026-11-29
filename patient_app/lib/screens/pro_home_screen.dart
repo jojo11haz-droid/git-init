@@ -1,0 +1,613 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
+import '../api.dart';
+import '../app_state.dart';
+import '../pro_state.dart';
+import '../strings.dart';
+import '../theme.dart';
+import 'welcome_screen.dart' show openWebsite;
+
+String _ago(S s, DateTime? d) {
+  if (d == null) return '';
+  final now = DateTime.now();
+  final days = DateTime(now.year, now.month, now.day)
+      .difference(DateTime(d.year, d.month, d.day))
+      .inDays;
+  if (days <= 0) return s.proToday;
+  if (days == 1) return s.proYesterday;
+  return s.proDaysAgo(days);
+}
+
+String _day(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// A professional's caseload: who needs them, who has new check-ins, everyone.
+class ProHomeScreen extends StatefulWidget {
+  const ProHomeScreen({super.key});
+
+  @override
+  State<ProHomeScreen> createState() => _ProHomeScreenState();
+}
+
+enum _Filter { all, needs, fresh }
+
+class _ProHomeScreenState extends State<ProHomeScreen>
+    with WidgetsBindingObserver {
+  final _search = TextEditingController();
+  _Filter _filter = _Filter.all;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<ProState>().loadClients();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final s = context.read<AppState>().s;
+    final pro = context.read<ProState>();
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: BtwColors.cream,
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(s.proAdd),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(labelText: s.proAddHint),
+          onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(s.cancel)),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+              child: Text(s.proAddBtn)),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final c = await pro.addClient(name);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => _InviteDialog(name: name, code: c.inviteCode ?? ''),
+      );
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.offlineError)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final pro = context.watch<ProState>();
+    final q = _search.text.trim().toLowerCase();
+    final active = pro.clients.where((c) => !c.left).toList();
+    final needs = active.where((c) => c.needsAttention).length;
+    final fresh = active.where((c) => c.newCount > 0).length;
+    var list = pro.clients.where((c) {
+      if (q.isNotEmpty && !c.name.toLowerCase().contains(q)) return false;
+      if (_filter == _Filter.needs) return c.needsAttention && !c.left;
+      if (_filter == _Filter.fresh) return c.newCount > 0 && !c.left;
+      return true;
+    }).toList();
+    // Who needs you first, then new check-ins, then most recent; those who left last.
+    list.sort((a, b) {
+      int rank(ProClient c) =>
+          c.left ? 3 : (c.needsAttention ? 0 : (c.newCount > 0 ? 1 : 2));
+      final r = rank(a).compareTo(rank(b));
+      if (r != 0) return r;
+      final la = a.lastCheckIn, lb = b.lastCheckIn;
+      if (la == null && lb == null) return a.name.compareTo(b.name);
+      if (la == null) return 1;
+      if (lb == null) return -1;
+      return lb.compareTo(la);
+    });
+
+    Widget chip(_Filter f, String label, int? n) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+            label: Text(n == null ? label : '$label · $n'),
+            selected: _filter == f,
+            onSelected: (_) => setState(() => _filter = f),
+            selectedColor: BtwColors.mossLight,
+            labelStyle: TextStyle(
+                fontSize: 13,
+                color: _filter == f ? BtwColors.moss : BtwColors.ink,
+                fontWeight: _filter == f ? FontWeight.w700 : FontWeight.w500),
+          ),
+        );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s.proCaseload),
+        actions: [
+          const Center(child: LanguageToggle()),
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              if (v == 'web') openWebsite();
+              if (v == 'out') context.read<ProState>().logout();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'web', child: Text(s.proOpenWebsite)),
+              PopupMenuItem(value: 'out', child: Text(s.proSignOut)),
+            ],
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _add,
+        backgroundColor: BtwColors.moss,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: Text(s.proAdd),
+      ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          color: BtwColors.moss,
+          onRefresh: () => context.read<ProState>().loadClients(),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 96),
+            children: [
+              Text(s.proHello(pro.myName.split(' ').first),
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 14),
+              if (pro.clients.length > 1) ...[
+                TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: s.proSearch,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (pro.clients.isNotEmpty)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    chip(_Filter.all, s.proAll, null),
+                    chip(_Filter.needs, s.proNeedsYou, needs),
+                    chip(_Filter.fresh, s.proNew, fresh),
+                  ]),
+                ),
+              const SizedBox(height: 10),
+              if (pro.clientsError != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(pro.clientsError!,
+                      style: const TextStyle(color: BtwColors.clay)),
+                ),
+              if (pro.loadingClients && pro.clients.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(
+                      child: CircularProgressIndicator(color: BtwColors.moss)),
+                )
+              else if (pro.clients.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(s.proEmpty,
+                      style: const TextStyle(
+                          fontSize: 15, height: 1.5, color: BtwColors.inkSoft)),
+                )
+              else if (list.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(s.proNoMatch,
+                      style: const TextStyle(color: BtwColors.inkSoft)),
+                )
+              else
+                ...list.map((c) => _ClientCard(client: c)),
+              const SizedBox(height: 18),
+              Text(s.proMoreOnWeb,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 12.5, height: 1.45, color: BtwColors.inkSoft)),
+              Center(
+                child: TextButton(
+                  onPressed: openWebsite,
+                  child: Text(s.proOpenWebsite,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, color: BtwColors.moss)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClientCard extends StatelessWidget {
+  const _ClientCard({required this.client});
+  final ProClient client;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final c = client;
+    final sub = c.left
+        ? s.proLeft
+        : !c.joined && c.total == 0
+            ? s.proInvited
+            : c.lastCheckIn == null
+                ? s.proNoCheckIns
+                : s.proLast(_ago(s, c.lastCheckIn));
+    return Opacity(
+      opacity: c.left ? 0.6 : 1,
+      child: Card(
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 10),
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+              color: c.needsAttention ? BtwColors.clay : BtwColors.line,
+              width: c.needsAttention ? 1.5 : 1),
+        ),
+        child: ListTile(
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          leading: CircleAvatar(
+            backgroundColor: BtwColors.moss,
+            foregroundColor: Colors.white,
+            child: Text(c.name.isEmpty ? '?' : c.name[0].toUpperCase()),
+          ),
+          title: Text(c.name,
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(
+              [
+                sub,
+                if (c.lastMood != null && !c.left) s.proMood(c.lastMood!),
+              ].join(' · '),
+              style: const TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
+          trailing: c.needsAttention
+              ? const Icon(Icons.priority_high_rounded, color: BtwColors.clay)
+              : c.newCount > 0
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                          color: BtwColors.mossLight,
+                          borderRadius: BorderRadius.circular(20)),
+                      child: Text(s.proNewN(c.newCount),
+                          style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: BtwColors.moss)),
+                    )
+                  : const Icon(Icons.chevron_right_rounded,
+                      color: BtwColors.inkSoft),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ProClientScreen(clientId: c.id))),
+        ),
+      ),
+    );
+  }
+}
+
+class _InviteDialog extends StatelessWidget {
+  const _InviteDialog({required this.name, required this.code});
+  final String name;
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return AlertDialog(
+      backgroundColor: BtwColors.cream,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      title: Text(s.proAdded(name)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.proInviteLead,
+              style: const TextStyle(height: 1.5, color: BtwColors.inkSoft)),
+          const SizedBox(height: 14),
+          if (code.isNotEmpty)
+            SelectableText(code,
+                style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2,
+                    color: BtwColors.moss)),
+        ],
+      ),
+      actions: [
+        if (code.isNotEmpty)
+          TextButton(
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              await Clipboard.setData(ClipboardData(text: code));
+              messenger.showSnackBar(SnackBar(content: Text(s.proCopied)));
+            },
+            child: Text(s.proCopyCode),
+          ),
+        FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.gotIt)),
+      ],
+    );
+  }
+}
+
+/// One person: their invite (if they haven't joined), next session, your
+/// private note, and their check-ins newest first.
+class ProClientScreen extends StatefulWidget {
+  const ProClientScreen({super.key, required this.clientId});
+  final String clientId;
+
+  @override
+  State<ProClientScreen> createState() => _ProClientScreenState();
+}
+
+class _ProClientScreenState extends State<ProClientScreen> {
+  List<ProCheckIn>? _items;
+  String? _error;
+  final _note = TextEditingController();
+  bool _savingNote = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final c = _client(context.read<ProState>());
+    _note.text = c?.note ?? '';
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  ProClient? _client(ProState pro) {
+    for (final c in pro.clients) {
+      if (c.id == widget.clientId) return c;
+    }
+    return null;
+  }
+
+  Future<void> _load() async {
+    final s = context.read<AppState>().s;
+    try {
+      final items = await context.read<ProState>().checkIns(widget.clientId);
+      if (mounted) setState(() => _items = items);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = s.offlineError);
+    }
+  }
+
+  Future<void> _saveNote() async {
+    final s = context.read<AppState>().s;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _savingNote = true);
+    try {
+      await context.read<ProState>().saveNote(widget.clientId, _note.text);
+      messenger.showSnackBar(SnackBar(content: Text(s.proNoteSaved)));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.offlineError)));
+    } finally {
+      if (mounted) setState(() => _savingNote = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final c = _client(context.watch<ProState>());
+    if (c == null) {
+      return Scaffold(appBar: AppBar(), body: const SizedBox.shrink());
+    }
+    final items = _items;
+    return Scaffold(
+      appBar: AppBar(title: Text(c.name)),
+      body: SafeArea(
+        child: RefreshIndicator(
+          color: BtwColors.moss,
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+            children: [
+              if (!c.joined && (c.inviteCode ?? '').isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                      color: BtwColors.mossLight,
+                      borderRadius: BorderRadius.circular(16)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.proInvited,
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text(s.proInviteLead,
+                          style: const TextStyle(
+                              fontSize: 13, color: BtwColors.inkSoft)),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        SelectableText(c.inviteCode!,
+                            style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 1.5,
+                                color: BtwColors.moss)),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            await Clipboard.setData(
+                                ClipboardData(text: c.inviteCode!));
+                            messenger.showSnackBar(
+                                SnackBar(content: Text(s.proCopied)));
+                          },
+                          child: Text(s.proCopyCode),
+                        ),
+                      ]),
+                    ],
+                  ),
+                ),
+              if (c.nextSession != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(children: [
+                    const Icon(Icons.event_rounded,
+                        size: 18, color: BtwColors.moss),
+                    const SizedBox(width: 8),
+                    Text('${s.proNextSession}: ${_day(c.nextSession!)}',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ]),
+                ),
+              Text(s.proNoteTitle,
+                  style: const TextStyle(
+                      fontSize: 12,
+                      letterSpacing: 0.5,
+                      fontWeight: FontWeight.w700,
+                      color: BtwColors.inkSoft)),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _note,
+                minLines: 2,
+                maxLines: 6,
+                maxLength: 5000,
+                decoration: InputDecoration(hintText: s.proNoteHint),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _savingNote ? null : _saveNote,
+                  child: Text(s.proSaveNote),
+                ),
+              ),
+              const Divider(height: 24),
+              if (_error != null)
+                Text(_error!, style: const TextStyle(color: BtwColors.clay))
+              else if (items == null)
+                const Padding(
+                  padding: EdgeInsets.all(28),
+                  child: Center(
+                      child: CircularProgressIndicator(color: BtwColors.moss)),
+                )
+              else if (items.isEmpty)
+                Text(s.proNoCheckIns,
+                    style: const TextStyle(color: BtwColors.inkSoft))
+              else
+                ...items.map((ci) => _CheckInTile(ci: ci)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CheckInTile extends StatelessWidget {
+  const _CheckInTile({required this.ci});
+  final ProCheckIn ci;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final when =
+        '${_day(ci.at)} ${ci.at.hour.toString().padLeft(2, '0')}:${ci.at.minute.toString().padLeft(2, '0')}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+            color: ci.risk ? BtwColors.clay : BtwColors.line,
+            width: ci.risk ? 1.5 : 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Text(when,
+                style: const TextStyle(
+                    fontSize: 12.5, color: BtwColors.inkSoft)),
+            const Spacer(),
+            if (ci.mood != null)
+              Text(s.proMood(ci.mood!),
+                  style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: BtwColors.moss)),
+          ]),
+          if (ci.risk) ...[
+            const SizedBox(height: 6),
+            Text(s.proFlagged,
+                style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: BtwColors.clay)),
+          ],
+          if (ci.summary.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(ci.summary, style: const TextStyle(height: 1.45)),
+          ] else if (ci.hasVoice) ...[
+            const SizedBox(height: 6),
+            Text(s.proVoice, style: const TextStyle(color: BtwColors.inkSoft)),
+          ],
+          if (ci.tags.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: ci.tags
+                  .take(6)
+                  .map((tg) => Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                            color: BtwColors.cream,
+                            borderRadius: BorderRadius.circular(10)),
+                        child: Text(s.tagLabel(tg),
+                            style: const TextStyle(fontSize: 11.5)),
+                      ))
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

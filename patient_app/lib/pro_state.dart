@@ -1,0 +1,185 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'api.dart';
+
+/// One person on a professional's caseload, as the dashboard lists them.
+class ProClient {
+  ProClient(this.raw);
+  final Map<String, dynamic> raw;
+
+  String get id => raw['id'] as String;
+  String get name => (raw['display_name'] as String?) ?? '';
+  String? get inviteCode => raw['invite_code'] as String?;
+  bool get joined => raw['invite_status'] == 'accepted';
+  bool get left => raw['left_at'] != null;
+  bool get needsAttention => raw['has_recent_risk'] == true;
+  int get newCount => (raw['new_check_in_count'] as num?)?.toInt() ?? 0;
+  int get total => (raw['check_in_count'] as num?)?.toInt() ?? 0;
+  int? get lastMood => (raw['last_mood'] as num?)?.toInt();
+  String? get note => raw['clinician_note'] as String?;
+  DateTime? get lastCheckIn => _date(raw['last_check_in_at']);
+  DateTime? get nextSession => _date(raw['next_session_at']);
+
+  static DateTime? _date(Object? v) =>
+      v is String ? DateTime.tryParse(v)?.toLocal() : null;
+}
+
+/// One check-in, read-only, as the professional sees it.
+class ProCheckIn {
+  ProCheckIn(this.raw);
+  final Map<String, dynamic> raw;
+
+  DateTime get at =>
+      DateTime.tryParse(raw['submitted_at'] as String? ?? '')?.toLocal() ??
+      DateTime.now();
+  int? get mood => (raw['mood_score'] as num?)?.toInt();
+  bool get risk => raw['risk_flag'] == true;
+  bool get hasVoice => raw['audio_upload_id'] != null;
+  String get summary =>
+      (raw['summary_text'] as String?) ?? (raw['raw_text'] as String?) ?? '';
+  List<String> get tags => {
+        ...((raw['manual_tags'] as List?) ?? const []).map((e) => '$e'),
+        ...((raw['auto_tags'] as List?) ?? const []).map((e) => '$e'),
+      }.toList();
+}
+
+/// The professional side of the app: a therapist, physio, coach… signs in
+/// with their Between account and sees their caseload. Kept apart from the
+/// patient's AppState so the two never mix.
+class ProState extends ChangeNotifier {
+  ProState({ApiClient? api, FlutterSecureStorage? storage, String Function()? langOf})
+      : _api = api ?? ApiClient(),
+        _storage = storage ?? const FlutterSecureStorage() {
+    _api.langOf = langOf;
+  }
+
+  static const _sessionKey = 'between_pro_session';
+  final ApiClient _api;
+  final FlutterSecureStorage _storage;
+
+  Map<String, dynamic>? me;
+  bool restoring = true;
+  bool get signedIn => me != null;
+  String get myName => (me?['name'] as String?) ?? '';
+
+  /// Set after a correct password when the account has two-step sign-in on.
+  String? mfaToken;
+
+  List<ProClient> clients = [];
+  bool loadingClients = false;
+  String? clientsError;
+
+  Future<void> restore() async {
+    try {
+      final tok = await _storage.read(key: _sessionKey);
+      if (tok != null) {
+        _api.session = tok;
+        final data = await _api.get('/api/auth/me');
+        me = (data['clinician'] as Map).cast<String, dynamic>();
+      }
+    } on ApiException catch (e) {
+      if (e.status == 401) await _clear();
+    } catch (_) {
+      _api.session = null; // offline: stay signed out, keep the token
+    }
+    restoring = false;
+    notifyListeners();
+    if (signedIn) await loadClients();
+  }
+
+  Future<void> _start(Map<String, dynamic> data) async {
+    final tok = data['sessionToken'] as String?;
+    if (tok == null) throw ApiException(500, 'Sign-in did not complete.');
+    _api.session = tok;
+    await _storage.write(key: _sessionKey, value: tok);
+    me = (data['clinician'] as Map).cast<String, dynamic>();
+    mfaToken = null;
+    notifyListeners();
+    await loadClients();
+  }
+
+  /// Returns true when signed in, false when an authenticator code is needed.
+  Future<bool> login(String email, String password) async {
+    final data = ((await _api.post('/api/auth/login',
+            {'email': email, 'password': password})) as Map)
+        .cast<String, dynamic>();
+    if (data['mfaRequired'] == true) {
+      mfaToken = data['mfaToken'] as String?;
+      return false;
+    }
+    await _start(data);
+    return true;
+  }
+
+  Future<void> loginCode(String code) async {
+    final data = ((await _api.post('/api/auth/login/mfa',
+            {'mfaToken': mfaToken, 'code': code})) as Map)
+        .cast<String, dynamic>();
+    await _start(data);
+  }
+
+  Future<void> _clear() async {
+    _api.session = null;
+    await _storage.delete(key: _sessionKey);
+  }
+
+  Future<void> logout() async {
+    try {
+      await _api.post('/api/auth/logout');
+    } catch (_) {/* signing out locally either way */}
+    await _clear();
+    me = null;
+    clients = [];
+    notifyListeners();
+  }
+
+  Future<void> loadClients() async {
+    loadingClients = true;
+    clientsError = null;
+    notifyListeners();
+    try {
+      final rows = (await _api.get('/api/patients')) as List;
+      clients = rows
+          .map((r) => ProClient((r as Map).cast<String, dynamic>()))
+          .toList();
+    } on ApiException catch (e) {
+      if (e.status == 401) {
+        await _clear();
+        me = null;
+      }
+      clientsError = e.message;
+    } catch (_) {
+      clientsError = null; // offline: keep what we had
+    }
+    loadingClients = false;
+    notifyListeners();
+  }
+
+  /// Opening someone marks their check-ins read on the server, as on the site.
+  Future<List<ProCheckIn>> checkIns(String clientId) async {
+    final rows = (await _api.get('/api/patients/$clientId/check-ins')) as List;
+    final c = clients.where((x) => x.id == clientId);
+    if (c.isNotEmpty) c.first.raw['new_check_in_count'] = 0;
+    notifyListeners();
+    return rows
+        .map((r) => ProCheckIn((r as Map).cast<String, dynamic>()))
+        .toList();
+  }
+
+  /// Add someone by first name; returns them with their one-time invite code.
+  Future<ProClient> addClient(String name) async {
+    final data = ((await _api.post('/api/patients', {'displayName': name}))
+            as Map)
+        .cast<String, dynamic>();
+    await loadClients();
+    return ProClient(data);
+  }
+
+  Future<void> saveNote(String clientId, String note) async {
+    await _api.put('/api/patients/$clientId/note', {'note': note});
+    final c = clients.where((x) => x.id == clientId);
+    if (c.isNotEmpty) c.first.raw['clinician_note'] = note;
+    notifyListeners();
+  }
+}
