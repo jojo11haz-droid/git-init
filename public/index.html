@@ -22436,7 +22436,7 @@
         { sel:null, title:L('That’s the loop','C’est la boucle'), body:L('Your ' + noun + ' checks in in seconds; you walk in already knowing their week. Try the cards yourself, they’re live.','Votre ' + noun + ' fait un suivi en quelques secondes ; vous arrivez en sachant déjà sa semaine. Essayez les cartes. Elles sont actives.') }
       ];
     }
-    function end(){ active = false; if(raf){ cancelAnimationFrame(raf); raf = null; } card.classList.remove('btw-tour-moving'); overlay.classList.remove('show'); resetZoom(); curTarget = null; if(actTimer){ clearTimeout(actTimer); actTimer = null; } try{ localStorage.setItem('btw_tour_v2','done'); localStorage.setItem('btw_whatsnew_2611','done'); }catch(e){} }
+    function end(){ active = false; if(raf){ cancelAnimationFrame(raf); raf = null; } card.classList.remove('btw-tour-moving'); overlay.classList.remove('show'); resetZoom(); curTarget = null; if(actTimer){ clearTimeout(actTimer); actTimer = null; } try{ localStorage.setItem('btw_tour_v2','done'); localStorage.setItem('btw_whatsnew_2611','done'); }catch(e){} rememberTourSeen(); }
 
     btnNext.addEventListener('click', function(){ if(idx >= steps.length-1) end(); else go(idx+1); });
     btnBack.addEventListener('click', function(){ go(idx-1); });
@@ -22479,10 +22479,26 @@
     if(demoTourBtn) demoTourBtn.addEventListener('click', function(){ window.btwStartDemoTour(); });
     // Auto-start once for a signed-in clinician or patient sitting on the
     // dashboard (a pending, unverified clinician is skipped until they're in).
+    // Remember on the account (any device) that the walkthrough was seen.
+    function rememberTourSeen(){
+      try{
+        if(state.me){ if(!state.me.tour_seen_at){ state.me.tour_seen_at = new Date().toISOString(); api('POST', '/api/auth/tour-seen').catch(function(){}); } }
+        else if(state.patient){ if(!state.patient.tour_seen_at){ state.patient.tour_seen_at = new Date().toISOString(); pApi('POST', '/api/patient/tour-seen').catch(function(){}); } }
+      }catch(e){}
+    }
+    // Someone who already uses Between: they saw it on another device, or the
+    // account is more than two days old. They can replay it from the button.
+    function returningAccount(){
+      const acct = state.me || state.patient; if(!acct) return false;
+      if(acct.tour_seen_at) return true;
+      const made = acct.created_at ? new Date(acct.created_at).getTime() : 0;
+      return !!(made && Date.now() - made > 2 * 24 * 3600 * 1000);
+    }
     window.btwMaybeStartTour = function(){
       if(active) return;
       const signedIn = state.me || state.patient;
       if(!signedIn) return;
+      if(returningAccount()){ try{ localStorage.setItem('btw_tour_v2','done'); localStorage.setItem('btw_whatsnew_2611','done'); }catch(e){} rememberTourSeen(); return; }
       if(state.me && typeof needsVerification === 'function' && needsVerification()) return;
       if(!viewProduct || !viewProduct.classList.contains('active')) return;
       let done = false, seenNew = false;

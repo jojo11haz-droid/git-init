@@ -135,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final st = context.read<AppState>();
-      if (!st.tourSeen && !st.showOnboarding) _startTour();
+      if (!st.tourDone && !st.showOnboarding) _startTour();
     });
   }
 

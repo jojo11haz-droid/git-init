@@ -141,9 +141,9 @@ class _ProHomeScreenState extends State<ProHomeScreen>
     final q = _search.text.trim().toLowerCase();
     final active = pro.clients.where((c) => !c.left).toList();
     // First sign-in on this phone: the walkthrough, once the list is in.
-    if (!pro.tourSeen && !pro.loadingClients && !_tourOn) {
+    if (!pro.tourDone && !pro.loadingClients && !_tourOn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !context.read<ProState>().tourSeen) _startTour();
+        if (mounted && !context.read<ProState>().tourDone) _startTour();
       });
     }
     final pain = pro.painMode;
