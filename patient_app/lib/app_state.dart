@@ -311,7 +311,18 @@ class AppState extends ChangeNotifier {
     try {
       await _storage.write(key: _tourKey, value: '1');
     } catch (_) {/* best effort */}
+    // Remembered on the account too, so another device doesn't show it again.
+    if (patient?.raw['tour_seen_at'] == null) {
+      try {
+        await _api.post('/api/patient/tour-seen');
+        patient?.raw['tour_seen_at'] = DateTime.now().toIso8601String();
+      } catch (_) {/* best effort */}
+    }
   }
+
+  /// Whether the walkthrough should stay away: seen on this phone, or the
+  /// account already uses Between.
+  bool get tourDone => tourSeen || returningAccount(patient?.raw);
 
   void requestTour() {
     startTourRequested = true;

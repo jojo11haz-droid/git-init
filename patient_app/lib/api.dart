@@ -135,3 +135,13 @@ class ApiClient {
     return data;
   }
 }
+
+/// True for an account that already uses Between: it saw the walkthrough on
+/// another device, or it is more than two days old. The walkthrough then
+/// doesn't start by itself (it can still be replayed).
+bool returningAccount(Map<String, dynamic>? raw) {
+  if (raw == null) return false;
+  if (raw['tour_seen_at'] != null) return true;
+  final made = DateTime.tryParse(raw['created_at'] as String? ?? '');
+  return made != null && DateTime.now().difference(made).inHours > 48;
+}

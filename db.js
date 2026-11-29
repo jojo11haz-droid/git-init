@@ -470,6 +470,9 @@ ALTER TABLE patients ADD COLUMN IF NOT EXISTS billing_currency TEXT;
 ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS brand JSONB;
 ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS brand_logo BYTEA;
 ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS brand_logo_type TEXT;
+-- When this account first finished (or skipped) the walkthrough, on any device.
+ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS tour_seen_at TIMESTAMPTZ;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS tour_seen_at TIMESTAMPTZ;
 ALTER TABLE patients ADD COLUMN IF NOT EXISTS prefs JSONB;
 ALTER TABLE future_notes ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'note';
 CREATE UNIQUE INDEX IF NOT EXISTS patients_email_key ON patients (lower(email)) WHERE email IS NOT NULL;
@@ -645,7 +648,7 @@ async function seedOutreachLeads() {
 
 // --- Clinicians & sessions ---
 
-const CLINICIAN_PUBLIC_COLS = 'id, name, email, licence_number, licence_order, licence_verified, licence_reviewed_at, province, practice_name, account_type, discipline, mfa_enabled, plan, subscription_status, billing_currency, practice_owner_id, needs_digest_enabled, brand, lang, created_at';
+const CLINICIAN_PUBLIC_COLS = 'id, name, email, licence_number, licence_order, licence_verified, licence_reviewed_at, province, practice_name, account_type, discipline, mfa_enabled, plan, subscription_status, billing_currency, practice_owner_id, needs_digest_enabled, brand, lang, created_at, tour_seen_at';
 
 export async function createClinician({ name, email, passwordHash, licenceNumber, licenceOrder, province, practiceName, plan }) {
   const { rows } = await pool.query(
@@ -1067,7 +1070,7 @@ export async function consumePatientPasswordReset(tokenHash, patientId, newPassw
 // PATIENT_ROW_COLS deliberately excludes password_hash so patient credentials
 // never ride along in an API response.
 
-const PATIENT_ROW_COLS = 'id, clinician_id, display_name, email, phone, invite_code, invite_status, account_type, ai_consent_enabled, consent_recorded_at, consent_version, guardian_ack_at, plan, subscription_status, check_in_mode_lock, reminders_enabled, reminder_time, reminder_days, reminder_tz, next_session_at, goals, body_sex, prefs, hep_external, hep_app, lang, plan_questions, created_at, left_at, own_account, shared_since';
+const PATIENT_ROW_COLS = 'id, clinician_id, display_name, email, phone, invite_code, invite_status, account_type, ai_consent_enabled, consent_recorded_at, consent_version, guardian_ack_at, plan, subscription_status, check_in_mode_lock, reminders_enabled, reminder_time, reminder_days, reminder_tz, next_session_at, goals, body_sex, prefs, hep_external, hep_app, lang, plan_questions, created_at, left_at, own_account, shared_since, tour_seen_at';
 // SQL for "this check-in (alias c) is one the professional may see".
 const PRO_SEES = (c, p) => `${c}.submitted_at >= coalesce(${p}.shared_since, '-infinity'::timestamptz)`;
 
@@ -1285,6 +1288,11 @@ export async function createPatientSession(tokenHash, patientId, ttlDays) {
 
 // When this person's professional last opened their check-ins (null if they
 // have no professional or it hasn't happened). Lets a client see "Seen".
+export async function markTourSeen(table, id) {
+  if (table !== 'clinicians' && table !== 'patients') return;
+  await pool.query(`UPDATE ${table} SET tour_seen_at = coalesce(tour_seen_at, now()) WHERE id = $1`, [id]);
+}
+
 export async function getPatientLastReviewed(patientId) {
   const { rows } = await pool.query(
     `SELECT p.last_reviewed_at FROM patients p WHERE p.id = $1 AND p.clinician_id IS NOT NULL`,

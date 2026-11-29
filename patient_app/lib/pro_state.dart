@@ -89,7 +89,16 @@ class ProState extends ChangeNotifier {
     try {
       await _storage.write(key: _tourKey, value: '1');
     } catch (_) {/* best effort */}
+    if (me != null && me!['tour_seen_at'] == null) {
+      try {
+        await _api.post('/api/auth/tour-seen');
+        me!['tour_seen_at'] = DateTime.now().toIso8601String();
+      } catch (_) {/* best effort */}
+    }
   }
+
+  /// Seen on this phone, or an account that already uses Between.
+  bool get tourDone => tourSeen || returningAccount(me);
 
   final ApiClient _api;
   final FlutterSecureStorage _storage;

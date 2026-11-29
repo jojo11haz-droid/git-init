@@ -14,7 +14,7 @@ import {
   getPatientByInviteCode, getPatientByEmail, acceptPatientInvite, createSelfServePatient, setOwnConsent,
   updatePatientSubscription, getPatientById, getPatientByStripeSubscription, getPatientStripe, getClinicianStripe,
   countFoundingClinicians, markFoundingTrial, getFoundingTrialAt,
-  createPatientSession, getPatientBySession, getPatientLastReviewed, deletePatientSession,
+  createPatientSession, getPatientBySession, getPatientLastReviewed, markTourSeen, deletePatientSession,
   flagCheckInInaccurate, getCheckIn,
   createFutureNote, listFutureNotes, deleteFutureNote,
   createSessionTopic, listSessionTopics, countOpenSessionTopics, deleteSessionTopic, setSessionTopicDiscussed, deleteAllSessionTopics,
@@ -4025,7 +4025,9 @@ function publicPatient(p) {
     // and accent on the professional's Premium plan).
     clinician_brand: p.clinician_id ? effectiveBrand(p.clinician_id, p.clinician_brand, clinicianIsPremium({ plan: p.clinician_plan, account_type: p.clinician_account_type, email: p.clinician_email })) : null,
     // Their own page preferences (Premium individuals).
-    prefs: patientIsPremium(p) ? sanitizePrefs(p.prefs) : null
+    prefs: patientIsPremium(p) ? sanitizePrefs(p.prefs) : null,
+    created_at: p.created_at || null,
+    tour_seen_at: p.tour_seen_at || null
   };
 }
 
@@ -4563,6 +4565,17 @@ app.post('/api/patient/logout', requireDb, async (req, res) => {
     console.error('Error in patient logout:', err);
     res.status(500).json({ error: 'Could not sign out.' });
   }
+});
+
+// The walkthrough is remembered on the account, so it doesn't come back on
+// another device or after the browser forgets.
+app.post('/api/auth/tour-seen', requireDb, requireAuth, async (req, res) => {
+  try { await markTourSeen('clinicians', req.clinician.id); res.json({ ok: true }); }
+  catch (err) { console.error('Tour seen (pro) error:', err.message); res.status(500).json({ error: 'Could not save that.' }); }
+});
+app.post('/api/patient/tour-seen', requireDb, requirePatientAuth, async (req, res) => {
+  try { await markTourSeen('patients', req.patient.id); res.json({ ok: true }); }
+  catch (err) { console.error('Tour seen (patient) error:', err.message); res.status(500).json({ error: 'Could not save that.' }); }
 });
 
 app.get('/api/patient/me', requireDb, requirePatientAuth, (req, res) => {
