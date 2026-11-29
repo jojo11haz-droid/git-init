@@ -1651,8 +1651,12 @@
   .btw-followup-skip{background:none;border:0;color:var(--ink-soft);text-decoration:underline;cursor:pointer;font-size:12.5px;}
   .btw-entry-fu{margin-top:6px;font-size:12.5px;color:var(--ink);background:var(--moss-light);border-radius:9px;padding:7px 10px;line-height:1.45;}
   .btw-entry-fu b{color:var(--moss);font-weight:600;}
-  .btw-saved{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px 15px;margin:0 0 16px;background:var(--panel);}
-  .btw-saved-ic{width:34px;height:34px;border-radius:50%;background:var(--moss-light);color:var(--moss);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .btw-export-row{margin:0 0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .btw-saved{position:relative;margin-left:auto;}
+  .btw-saved>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:600;color:var(--moss);background:var(--moss-light);border-radius:100px;padding:6px 11px;white-space:nowrap;user-select:none;}
+  .btw-saved>summary::-webkit-details-marker{display:none;}
+  .btw-saved>summary:focus-visible{outline:2px solid var(--moss);outline-offset:2px;}
+  .btw-saved-pop{position:absolute;right:0;top:calc(100% + 6px);width:min(290px,80vw);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;box-shadow:0 8px 24px rgba(26,30,28,.12);z-index:20;}
   .btw-saved-big{font-size:14px;color:var(--ink);line-height:1.35;}
   .btw-saved-big strong{color:var(--moss);}
   .btw-saved-break{font-size:11.5px;color:var(--ink-soft);margin-top:2px;line-height:1.4;}
@@ -4924,18 +4928,15 @@
         <input type="file" id="btwScheduleFile" accept="application/pdf,image/jpeg,image/png,image/webp,.csv,.tsv,.txt,.ics,text/csv,text/plain,text/calendar" style="display:none;">
         <div id="btwImportHint" style="flex-basis:100%;font-size:12px;line-height:1.5;color:var(--ink-soft);">Works with what your booking software exports: a spreadsheet (CSV), a calendar file (.ics), a PDF or a photo. Only first names and dates are read.</div>
       </div>
-      <div id="btwCaseExportRow" style="margin:0 0 14px;">
+      <div id="btwCaseExportRow" class="btw-export-row">
           <button type="button" id="btwCaseExportBtn" class="btw-docs-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg><span id="btwCaseExportLabel">Export patient list</span></button>
+        <details class="btw-saved" id="btwSaved" style="display:none;"><summary><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span id="btwSavedPill"></span></summary><div class="btw-saved-pop"><div class="btw-saved-big" id="btwSavedBig"></div><div class="btw-saved-break" id="btwSavedBreak"></div></div></details>
       </div>
       <div id="btwScheduleStatus" style="display:none;font-size:12.5px;line-height:1.5;margin:-6px 0 14px;"></div>
 
       <!-- ============ ZONE: caseload overview ============ -->
       <div class="btw-zone" id="btwZoneOverview"><span class="btw-zone-pin">◆</span><span id="btwZoneOverviewLabel">Caseload overview</span></div>
 
-      <div class="btw-saved" id="btwSaved" style="display:none;">
-        <div class="btw-saved-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
-        <div><div class="btw-saved-big" id="btwSavedBig"></div><div class="btw-saved-break" id="btwSavedBreak"></div></div>
-      </div>
       <div class="btw-today" id="btwTodayRoster" style="display:none;">
         <div class="btw-today-head">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
@@ -7042,6 +7043,7 @@
     // schedule import
     "Fill today from a schedule":"Remplir la journée depuis un horaire",
     "Export patient list":"Exporter la liste de patients",
+    "{t} saved":"{t} gagnées",
     "Seen by {name}":"Vu par {name}",
     "The microphone was cut while the page was in the background (about {n} min). Recording again now; the note covers what was heard.":"Le micro a été coupé pendant que la page était en arrière-plan (environ {n} min). L’enregistrement reprend; la note couvre ce qui a été entendu.",
     "Continue recording":"Continuer l’enregistrement",
@@ -19077,11 +19079,13 @@
     catch(e){ state.timeSaved = null; }
     renderTimeSaved();
   }
+  // The time-saved card closes when you tap anywhere else.
+  document.addEventListener('click', function(e){ var d = document.getElementById('btwSaved'); if(d && d.open && !d.contains(e.target)) d.open = false; });
   function renderTimeSaved(){
     var card = document.getElementById('btwSaved'); if(!card) return;
     var d = state.timeSaved;
     if(!isTherapist() || !d){ card.style.display = 'none'; return; }
-    card.style.display = 'flex';
+    card.style.display = '';
     var fr = curLang === 'fr';
     var big = document.getElementById('btwSavedBig');
     var brk = document.getElementById('btwSavedBreak');
@@ -19089,6 +19093,7 @@
     if(!d.totalMinutes){ card.style.display = 'none'; return; }
     var h = Math.floor(d.totalMinutes / 60), m = d.totalMinutes % 60;
     var lbl = h ? (m ? h + ' h ' + m + ' min' : h + ' h') : m + ' min';
+    var pill = document.getElementById('btwSavedPill'); if(pill) pill.textContent = t('{t} saved').replace('{t}', lbl);
     big.innerHTML = esc(t('Between saved you about')) + ' <strong>' + esc(lbl) + '</strong> ' + esc(t('in the last 30 days'));
     var parts = (d.items || []).slice().sort(function(a,b){ return b.minutes - a.minutes; }).map(function(it){
       var w = SAVED_WORDS[it.kind]; if(!w) return null;
