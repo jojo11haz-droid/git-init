@@ -400,6 +400,9 @@ class S {
   String get micOff => _(
       'Microphone access is off. You can type instead, or allow it in settings.',
       'L\'accès au micro est désactivé. Tu peux écrire à la place, ou l\'autoriser dans les réglages.');
+  String get recordingKeptOnLeave => _(
+      'Your recording was kept when you left the app. Send it when you\'re ready, or record more.',
+      'Votre enregistrement a été conservé quand vous avez quitté l\'application. Envoyez-le quand vous voulez, ou enregistrez-en plus.');
   String recordFailed(String e) => _(
       'Couldn\'t start recording: you can type instead. ($e)',
       'Impossible de démarrer l\'enregistrement : vous pouvez écrire à la place. ($e)');

@@ -89,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   final _recorder = AudioRecorder();
   bool _recording = false;
+  bool _keptOnLeave = false;
   String? _recordingResult; // file path (mobile) or blob URL (web)
   int _recordSeconds = 0;
   Timer? _recordTimer;
@@ -845,6 +846,16 @@ class _HomeScreenState extends State<HomeScreen>
     if (state == AppLifecycleState.resumed) {
       _loadMessages();
       _loadExercises();
+      if (_keptOnLeave && mounted) {
+        _keptOnLeave = false;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(context.read<AppState>().s.recordingKeptOnLeave)));
+      }
+    } else if (state == AppLifecycleState.paused && _recording) {
+      // The phone locked or another app opened: the OS cuts the microphone,
+      // so finish the memo here and keep what was said instead of losing it.
+      _keptOnLeave = true;
+      unawaited(_toggleRecording());
     }
   }
 
