@@ -5015,7 +5015,7 @@
           <button type="button" id="btwScribeDiscard" class="btw-emr-btn" style="display:none;"><span>Discard</span></button>
         </div>
         <div class="btw-scribe-msg" id="btwScribeMsg" role="status" aria-live="polite"></div>
-        <div class="btw-scribe-fine">Keep this page open while you record. The recording stays on this device until the note is written; it is then deleted (if the page closes first, it waits here for 24 hours at most). Only the note you keep is saved.</div>
+        <div class="btw-scribe-fine">Keep this page open while you record. On a computer you can switch tabs or apps and it keeps recording. The screen stays on; if a phone locks or you switch apps, the microphone pauses and picks up again when you come back. The recording stays on this device until the note is written; it is then deleted (if the page closes first, it waits here for 24 hours at most). Only the note you keep is saved.</div>
         <details class="btw-scribe-tx" id="btwScribeTx" style="display:none;"><summary>Transcript (not saved)</summary><div class="btw-scribe-txdl"><span>Download it for your own records:</span><button type="button" id="btwScribeTxPdf" class="btw-emr-btn"><span>PDF</span></button><button type="button" id="btwScribeTxPrint" class="btw-emr-btn"><span>Print</span></button><button type="button" id="btwScribeTxDocx" class="btw-emr-btn"><span>Word</span></button><button type="button" id="btwScribeTxTxt" class="btw-emr-btn"><span>Text</span></button></div><div class="btw-scribe-whois" id="btwScribeWhoIs" hidden></div><div id="btwScribeTxBody"></div></details>
       </div>
       <div id="btwAiNotePanel" class="btw-ainote" style="display:none;">
@@ -6869,7 +6869,7 @@
     "Stop and write the note":"Arrêter et rédiger la note",
     "Try again":"Réessayer",
     "Discard":"Supprimer",
-    "Keep this page open while you record. The recording stays on this device until the note is written; it is then deleted (if the page closes first, it waits here for 24 hours at most). Only the note you keep is saved.":"Gardez cette page ouverte pendant l'enregistrement. L'enregistrement reste sur cet appareil jusqu'à ce que la note soit rédigée; il est ensuite supprimé (si la page se ferme avant, il attend ici 24 heures au plus). Seule la note que vous gardez est conservée.",
+    "Keep this page open while you record. On a computer you can switch tabs or apps and it keeps recording. The screen stays on; if a phone locks or you switch apps, the microphone pauses and picks up again when you come back. The recording stays on this device until the note is written; it is then deleted (if the page closes first, it waits here for 24 hours at most). Only the note you keep is saved.":"Gardez cette page ouverte pendant l'enregistrement. Sur un ordinateur, vous pouvez changer d'onglet ou d'application : l'enregistrement continue. L'écran reste allumé; si un téléphone se verrouille ou que vous changez d'application, le micro s'interrompt et reprend à votre retour. L'enregistrement reste sur cet appareil jusqu'à ce que la note soit rédigée; il est ensuite supprimé (si la page se ferme avant, il attend ici 24 heures au plus). Seule la note que vous gardez est conservée.",
     "Transcript (not saved)":"Transcription (non conservée)",
     "Recording for":"Enregistrement pour",
     "Recording is not supported in this browser.":"L'enregistrement n'est pas pris en charge par ce navigateur.",
@@ -6997,6 +6997,10 @@
     // schedule import
     "Fill today from a schedule":"Remplir la journée depuis un horaire",
     "Export patient list":"Exporter la liste de patients",
+    "The microphone was cut while the page was in the background (about {n} min). Recording again now; the note covers what was heard.":"Le micro a été coupé pendant que la page était en arrière-plan (environ {n} min). L’enregistrement reprend; la note couvre ce qui a été entendu.",
+    "Continue recording":"Continuer l’enregistrement",
+    "The microphone was cut for a moment. Recording again now.":"Le micro a été coupé un instant. L’enregistrement reprend.",
+    "Recording was interrupted while the page was in the background. Tap Continue recording to pick up where you left off.":"L’enregistrement a été interrompu pendant que la page était en arrière-plan. Touchez Continuer l’enregistrement pour reprendre là où vous en étiez.",
     "Import & export":"Importer et exporter",
     "Your data":"Vos données",
     "Bring people in":"Importer des personnes",
@@ -19069,6 +19073,10 @@
       var levelEl = document.getElementById('btwScribeLevel'), levelBar = levelEl ? levelEl.querySelector('i') : null;
       var actx = null, analyser = null, levelBuf = null, lastSound = 0, quiet = false;
       var QUIET_MS = 20000;
+      // The recorder listens to one steady audio stream (dest) that the mic feeds
+      // into. If a phone cuts the mic (screen locked, another app, a call), a new
+      // mic is plugged into the same stream on return: one recording, no restart.
+      var dest = null, micSrc = null, goneAt = 0, reviveBtn = null;
       function setMsg(m, warn){ msg.textContent = m || ''; msg.classList.toggle('warn', !!warn); }
       // ---- On-device backup, so a crash, a dead battery or a refresh doesn't
       // lose the session. Only for clients whose signed form says the audio is
@@ -19135,15 +19143,17 @@
       function startMeter(st){
         try {
           var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
-          actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 1024;
-          actx.createMediaStreamSource(st).connect(analyser);
+          if(!actx) actx = new AC();
+          analyser = actx.createAnalyser(); analyser.fftSize = 1024;
+          (micSrc || actx.createMediaStreamSource(st)).connect(analyser);
           levelBuf = new Uint8Array(analyser.fftSize); lastSound = Date.now(); quiet = false;
           if(levelEl) levelEl.hidden = false;
-        } catch(e){ stopMeter(); }
+        } catch(e){ analyser = null; levelBuf = null; }
       }
       function stopMeter(){
         try { if(actx) actx.close(); } catch(e){}
-        actx = null; analyser = null; levelBuf = null; quiet = false;
+        actx = null; analyser = null; levelBuf = null; quiet = false; dest = null; micSrc = null; goneAt = 0;
+        if(reviveBtn) reviveBtn.hidden = true;
         panel.classList.remove('quiet');
         if(levelEl){ levelEl.hidden = true; if(levelBar) levelBar.style.width = '0'; }
       }
@@ -19179,7 +19189,11 @@
       }
       async function lockScreen(on){
         try{
-          if(on && navigator.wakeLock && !wake){ wake = await navigator.wakeLock.request('screen'); }
+          if(on && navigator.wakeLock && !wake){
+            wake = await navigator.wakeLock.request('screen');
+            // The browser drops the lock whenever the page is hidden; it is asked for again on return.
+            wake.addEventListener('release', function(){ wake = null; });
+          }
           if(!on && wake){ await wake.release(); wake = null; }
         }catch(e){ wake = null; }
       }
@@ -19204,7 +19218,12 @@
         var opts = {};
         try { if(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) opts.mimeType = 'audio/webm;codecs=opus'; } catch(e){}
         opts.audioBitsPerSecond = 32000;
-        try { rec = new MediaRecorder(stream, opts); } catch(e){ rec = new MediaRecorder(stream); }
+        var recStream = stream;
+        try {
+          var AC0 = window.AudioContext || window.webkitAudioContext;
+          if(AC0){ actx = new AC0(); dest = actx.createMediaStreamDestination(); micSrc = actx.createMediaStreamSource(stream); micSrc.connect(dest); recStream = dest.stream; watchMic(stream); }
+        } catch(e){ try { if(actx) actx.close(); } catch(_){} actx = null; dest = null; micSrc = null; recStream = stream; }
+        try { rec = new MediaRecorder(recStream, opts); } catch(e){ rec = new MediaRecorder(recStream); }
         bkSid = null;
         if(consentInfo && consentInfo.deviceBackup && window.indexedDB) bkStart({ pid: pid, pname: pname, mime: (rec.mimeType || 'audio/webm').split(';')[0] });
         rec.ondataavailable = function(e){ if(e.data && e.data.size){ chunks.push(e.data); bkChunk(e.data); } };
@@ -19225,8 +19244,57 @@
       bPause.addEventListener('click', function(){
         if(!rec) return;
         if(rec.state === 'recording'){ elapsed += Date.now() - startedAt; rec.pause(); setMsg(t('Paused.')); }
-        else if(rec.state === 'paused'){ startedAt = Date.now(); lastSound = Date.now(); rec.resume(); setMsg(t('Recording. Put the device where it can hear you both.')); }
+        else if(rec.state === 'paused'){ startedAt = Date.now(); lastSound = Date.now(); rec.resume(); setMsg(t('Recording. Put the device where it can hear you both.')); revive(true); }
         sync();
+      });
+      // ---- Keep recording through a locked screen or a switch to another app.
+      function micLive(){ return !!(stream && stream.getAudioTracks().some(function(tr){ return tr.readyState === 'live' && !tr.muted; })); }
+      function watchMic(st){
+        st.getAudioTracks().forEach(function(tr){
+          var lost = function(){ if(rec && rec.state === 'recording' && !goneAt) goneAt = Date.now(); if(!document.hidden) revive(false); };
+          tr.addEventListener('ended', lost); tr.addEventListener('mute', lost);
+        });
+      }
+      async function revive(fromTap){
+        if(!rec || rec.state === 'inactive' || !dest || !actx) return;
+        try { if(actx.state !== 'running') await actx.resume(); } catch(e){}
+        if(!micLive()){
+          var ns;
+          try { ns = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+          catch(e){ showRevive(); return; }
+          if(!rec || rec.state === 'inactive' || !actx){ ns.getTracks().forEach(function(tr){ tr.stop(); }); return; }
+          try { if(micSrc) micSrc.disconnect(); } catch(e){}
+          if(stream) stream.getTracks().forEach(function(tr){ tr.stop(); });
+          stream = ns; micSrc = actx.createMediaStreamSource(ns); micSrc.connect(dest);
+          if(analyser) micSrc.connect(analyser);
+          watchMic(ns);
+        }
+        if(actx.state !== 'running'){ showRevive(); return; }
+        if(reviveBtn) reviveBtn.hidden = true;
+        lockScreen(true);
+        if(goneAt){
+          var gone = Date.now() - goneAt, mins = Math.round(gone / 60000); goneAt = 0;
+          setMsg(mins >= 1 ? t('The microphone was cut while the page was in the background (about {n} min). Recording again now; the note covers what was heard.').replace('{n}', mins)
+            : t('The microphone was cut for a moment. Recording again now.'), true);
+        } else if(fromTap){ setMsg(t('Recording. Put the device where it can hear you both.')); }
+        lastSound = Date.now();
+      }
+      // Some phones only let the microphone back on after a tap.
+      function showRevive(){
+        if(!reviveBtn){
+          reviveBtn = document.createElement('button'); reviveBtn.type = 'button'; reviveBtn.className = 'btw-emr-btn btw-scribe-main';
+          reviveBtn.innerHTML = '<span></span>';
+          reviveBtn.addEventListener('click', function(){ revive(true); });
+          var ctrl = bStart.parentNode; ctrl.insertBefore(reviveBtn, bStart);
+        }
+        reviveBtn.querySelector('span').textContent = t('Continue recording');
+        reviveBtn.hidden = false;
+        setMsg(t('Recording was interrupted while the page was in the background. Tap Continue recording to pick up where you left off.'), true);
+      }
+      document.addEventListener('visibilitychange', function(){
+        if(!rec || rec.state === 'inactive') return;
+        if(document.hidden){ if(rec.state === 'recording' && !micLive() && !goneAt) goneAt = Date.now(); return; }
+        if(rec.state === 'recording') revive(false); else lockScreen(true);
       });
       function finish(){
         if(!rec || rec.state === 'inactive') return;
