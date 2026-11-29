@@ -111,6 +111,9 @@ class _ProHomeScreenState extends State<ProHomeScreen>
     final active = pro.clients.where((c) => !c.left).toList();
     final needs = active.where((c) => c.needsAttention).length;
     final fresh = active.where((c) => c.newCount > 0).length;
+    final flaggedList = active.where((c) => c.needsAttention).toList();
+    final String? flaggedFirst =
+        flaggedList.isEmpty ? null : flaggedList.first.name.split(' ').first;
     var list = pro.clients.where((c) {
       if (q.isNotEmpty && !c.name.toLowerCase().contains(q)) return false;
       if (_filter == _Filter.needs) return c.needsAttention && !c.left;
@@ -175,9 +178,26 @@ class _ProHomeScreenState extends State<ProHomeScreen>
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 96),
             children: [
-              Text(s.proHello(pro.myName.split(' ').first),
+              Text(
+                  s.proHello(pro.myName
+                      .replaceFirst(
+                          RegExp(r'^(dr\.?|dre\.?|docteure?)\s+',
+                              caseSensitive: false),
+                          '')
+                      .split(' ')
+                      .first),
                   style: const TextStyle(
                       fontSize: 22, fontWeight: FontWeight.w700)),
+              if (active.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                    s.proBrief(
+                        active.fold<int>(0, (a, c) => a + c.newCount),
+                        fresh,
+                        flaggedFirst),
+                    style: const TextStyle(
+                        fontSize: 14, height: 1.45, color: BtwColors.inkSoft)),
+              ],
               const SizedBox(height: 14),
               if (pro.clients.length > 1) ...[
                 TextField(

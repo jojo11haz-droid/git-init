@@ -58,10 +58,18 @@ class _SentScreenState extends State<SentScreen> {
     }
   }
 
+  int? _milestone; // 1st, 5th, 10th… check-in, celebrated once
+
   @override
   void initState() {
     super.initState();
     _maybeSurfaceNote();
+    if (widget.result.crisis == null) _maybeMilestone();
+  }
+
+  Future<void> _maybeMilestone() async {
+    final n = await context.read<AppState>().claimMilestone();
+    if (mounted && n != null) setState(() => _milestone = n);
   }
 
   // On a low check-in (no crisis), gently show the most recent note they left
@@ -157,6 +165,49 @@ class _SentScreenState extends State<SentScreen> {
                         // The AI summary the server just produced (only when
                         // the patient has AI consent on, so model_version is
                         // set). Mirrors the "AI summary" card on the website.
+                        if (_milestone != null) ...[
+                          const SizedBox(height: 22),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: BtwColors.line),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor: BtwColors.mossLight,
+                                  child: Icon(Icons.eco_rounded,
+                                      size: 22, color: BtwColors.moss),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(s.milestoneTitle(_milestone!),
+                                          style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700)),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                          s.milestoneBody(_milestone!,
+                                              app.patient?.clinicianName),
+                                          style: const TextStyle(
+                                              fontSize: 14,
+                                              height: 1.5,
+                                              color: BtwColors.inkSoft)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (widget.result.checkIn.isAiSummary) ...[
                           const SizedBox(height: 24),
                           _AiSummaryCard(

@@ -1283,6 +1283,16 @@ export async function createPatientSession(tokenHash, patientId, ttlDays) {
   );
 }
 
+// When this person's professional last opened their check-ins (null if they
+// have no professional or it hasn't happened). Lets a client see "Seen".
+export async function getPatientLastReviewed(patientId) {
+  const { rows } = await pool.query(
+    `SELECT p.last_reviewed_at FROM patients p WHERE p.id = $1 AND p.clinician_id IS NOT NULL`,
+    [patientId]
+  );
+  return rows[0] ? rows[0].last_reviewed_at : null;
+}
+
 export async function getPatientBySession(tokenHash) {
   const { rows } = await pool.query(
     `SELECT ${PATIENT_ROW_COLS.split(', ').map(c => 'p.' + c).join(', ')}, c.account_type AS clinician_account_type, c.discipline AS clinician_discipline, c.name AS clinician_name, c.brand AS clinician_brand, c.plan AS clinician_plan, c.email AS clinician_email

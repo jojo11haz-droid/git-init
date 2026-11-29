@@ -171,6 +171,8 @@ class CheckIn {
   bool get hasPhoto => raw['photo_upload_id'] != null;
   bool get hasAudio => raw['audio_upload_id'] != null;
   bool get isAiSummary => raw['model_version'] != null;
+  /// Their professional has opened their check-ins since this one came in.
+  bool get seenByPro => raw['seen_by_pro'] == true;
   // Pain map for body disciplines: { "view:region": level 1..10 }, or null.
   Map<String, int>? get painMap {
     final pm = raw['pain_map'];
@@ -755,6 +757,22 @@ class AppState extends ChangeNotifier {
           tagField: _legacyTagField),
       (map['crisis'] as Map?)?.cast<String, dynamic>(),
     );
+  }
+
+  /// The check-in count if it's a milestone (1st, 5th, 10th, 25th…) not yet
+  /// celebrated on this phone; marks it celebrated. Null otherwise.
+  Future<int?> claimMilestone() async {
+    try {
+      final n = (await fetchHistory()).length;
+      if (!const [1, 5, 10, 25, 50, 100, 200].contains(n)) return null;
+      final pid = patient?.id ?? 'me';
+      final key = 'between_ms_${n}_$pid';
+      if (await _storage.read(key: key) != null) return null;
+      await _storage.write(key: key, value: '1');
+      return n;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<List<CheckIn>> fetchHistory() async {
