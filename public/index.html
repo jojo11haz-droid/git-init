@@ -4844,7 +4844,11 @@
         <button type="button" id="btwImportBtn" class="btw-docs-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>Add patients from a photo or list</button>
         <input type="file" id="btwImportFile" accept="application/pdf,image/jpeg,image/png,image/webp,.csv,.tsv,.txt,text/csv,text/plain" multiple style="display:none;">
         <button type="button" id="btwScheduleBtn" class="btw-docs-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span id="btwScheduleBtnLabel">Fill today from a schedule</span></button>
-        <input type="file" id="btwScheduleFile" accept="application/pdf,image/jpeg,image/png,image/webp" style="display:none;">
+        <input type="file" id="btwScheduleFile" accept="application/pdf,image/jpeg,image/png,image/webp,.csv,.tsv,.txt,.ics,text/csv,text/plain,text/calendar" style="display:none;">
+        <div id="btwImportHint" style="flex-basis:100%;font-size:12px;line-height:1.5;color:var(--ink-soft);">Works with what your booking software exports: a spreadsheet (CSV), a calendar file (.ics), a PDF or a photo. Only first names and dates are read.</div>
+      </div>
+      <div id="btwCaseExportRow" style="margin:0 0 14px;">
+          <button type="button" id="btwCaseExportBtn" class="btw-docs-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg><span id="btwCaseExportLabel">Export patient list</span></button>
       </div>
       <div id="btwScheduleStatus" style="display:none;font-size:12.5px;line-height:1.5;margin:-6px 0 14px;"></div>
 
@@ -6953,6 +6957,10 @@
     "person":"personne","people":"personnes",
     // schedule import
     "Fill today from a schedule":"Remplir la journée depuis un horaire",
+    "Export patient list":"Exporter la liste de patients",
+    "Works with what your booking software exports: a spreadsheet (CSV), a calendar file (.ics), a PDF or a photo. Only first names and dates are read.":"Fonctionne avec ce qu’exporte votre logiciel de rendez-vous : un tableur (CSV), un fichier de calendrier (.ics), un PDF ou une photo. Seuls les prénoms et les dates sont lus.",
+    "No appointments found in this file.":"Aucun rendez-vous trouvé dans ce fichier.",
+    "Could not export your caseload.":"Impossible d’exporter votre liste de patients.",
     "Reading…":"Lecture…",
     "Reading your schedule…":"Lecture de votre horaire…",
     "Could not read the schedule.":"Impossible de lire l'horaire.",
@@ -13765,6 +13773,7 @@
     const docsBtn0 = document.getElementById('btwOpenDocs'); if(docsBtn0) docsBtn0.style.display = patient ? 'none' : 'inline-flex';
     // Bulk "add patients from a file" is a clinician tool; hide it for patients.
     const impRow0 = document.getElementById('btwImportRow'); if(impRow0) impRow0.style.display = patient ? 'none' : '';
+    const expRow0 = document.getElementById('btwCaseExportRow'); if(expRow0) expRow0.style.display = patient ? 'none' : '';
     if(typeof applyFutureNoteCopy === 'function') applyFutureNoteCopy();
     const proc = document.querySelector('#btwProcessing .btw-processing-label');
     if(proc) proc.textContent = patient ? t('Saving your check-in…') : t('Summarizing for your therapist…');
@@ -20188,6 +20197,96 @@
     var lbl = document.getElementById('btwScheduleBtnLabel');
     if(!btn || !input) return;
     function showStatus(msg, kind){ if(!statusEl) return; statusEl.style.display = msg ? '' : 'none'; statusEl.innerHTML = msg || ''; statusEl.style.color = kind === 'err' ? 'var(--clay)' : 'var(--ink-soft)'; }
+    var fold = function(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+    var pad = function(n){ return (n < 10 ? '0' : '') + n; };
+    var isoOf = function(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    var FR_MON = { janv:1, jan:1, fevr:2, fev:2, mars:3, avr:4, mai:5, juin:6, juil:7, aout:8, sept:9, sep:9, oct:10, nov:11, dec:12 };
+    // A date cell in whatever shape booking software writes it. dayFirst decides
+    // 03/04 when nothing else in the file settles it.
+    function cellDate(v, dayFirst){
+      v = String(v || '').trim(); if(!v) return null;
+      var m = v.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
+      m = v.match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/);
+      if(m){ var a = +m[1], b = +m[2], y = +m[3]; if(y < 100) y += 2000;
+        var dd = a > 12 ? a : b > 12 ? b : (dayFirst ? a : b), mm = dd === a ? b : a;
+        if(mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) return y + '-' + pad(mm) + '-' + pad(dd); return null; }
+      m = fold(v).match(/(\d{1,2})\s*(janv|jan|fevr|fev|mars|avr|mai|juin|juil|aout|sept|sep|oct|nov|dec)[a-z]*\.?\s*(\d{4})/);
+      if(m) return m[3] + '-' + pad(FR_MON[m[2]]) + '-' + pad(+m[1]);
+      var t0 = Date.parse(v); return isNaN(t0) ? null : isoOf(new Date(t0));
+    }
+    // First names on the caseload, so "Initial assessment – Maya R." finds Maya.
+    function caseloadFirsts(){
+      var m = {}; (state.patients || []).forEach(function(p){ var f = String(p.display_name || '').trim().split(/\s+/)[0]; if(f) m[fold(f)] = f; }); return m;
+    }
+    function nameFrom(text, known){
+      var words = String(text || '').split(/[^\p{L}'’-]+/u).filter(Boolean);
+      for(var i = 0; i < words.length; i++){ if(known[fold(words[i])]) return known[fold(words[i])]; }
+      var w = (String(text || '').indexOf(',') >= 0 ? String(text).split(',')[1] : String(text || '')).trim().split(/\s+/)[0] || '';
+      w = w.replace(/[^\p{L}'’-]/gu, '').slice(0, 40);
+      return (w.length >= 2) ? w : null;
+    }
+    // Read a CSV/TSV day sheet or a calendar (.ics) into [{name, date}].
+    function readScheduleText(text, isIcs){
+      text = String(text || '').replace(/^﻿/, '');
+      var known = caseloadFirsts(), out = [], seen = {};
+      var add = function(name, date){ if(!name) return; var k = fold(name) + '|' + (date || ''); if(seen[k]) return; seen[k] = 1; out.push({ name: name, date: date || null }); };
+      if(isIcs || /^BEGIN:VCALENDAR/m.test(text)){
+        var lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/), ev = null;
+        lines.forEach(function(l){
+          if(/^BEGIN:VEVENT/.test(l)) ev = {};
+          else if(/^END:VEVENT/.test(l)){ if(ev && ev.sum) add(nameFrom(ev.sum, known), ev.date); ev = null; }
+          else if(ev){
+            var m = l.match(/^SUMMARY[^:]*:(.*)$/); if(m) ev.sum = m[1].replace(/\\([,;\\])/g, '$1');
+            m = l.match(/^DTSTART[^:]*:(\d{4})(\d{2})(\d{2})(T(\d{2})(\d{2})(\d{2})(Z)?)?/);
+            if(m) ev.date = m[8] ? isoOf(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[5], +m[6], +m[7]))) : (m[1] + '-' + m[2] + '-' + m[3]);
+          }
+        });
+        return out.slice(0, 500);
+      }
+      var head = text.split(/\r?\n/, 1)[0] || '';
+      var delim = [',', ';', '\t'].sort(function(a, b){ return head.split(b).length - head.split(a).length; })[0];
+      var rows = [], row = [], cell = '', q = false;
+      for(var i = 0; i < text.length; i++){
+        var ch = text[i];
+        if(q){ if(ch === '"'){ if(text[i+1] === '"'){ cell += '"'; i++; } else q = false; } else cell += ch; }
+        else if(ch === '"') q = true;
+        else if(ch === delim){ row.push(cell); cell = ''; }
+        else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && text[i+1] === '\n') i++; row.push(cell); cell = ''; if(row.some(function(c){ return c.trim(); })) rows.push(row); row = []; }
+        else cell += ch;
+      }
+      row.push(cell); if(row.some(function(c){ return c.trim(); })) rows.push(row);
+      if(!rows.length) return [];
+      var hs = rows[0].map(function(h){ return fold(h).replace(/[^a-z]+/g, ' ').trim(); });
+      var nameCol = hs.findIndex(function(h){ return /^(first name|firstname|first|given name|prenom|preferred name)$/.test(h); });
+      if(nameCol < 0) nameCol = hs.findIndex(function(h){ return /(patient|client|customer|name|nom|athlete|eleve|student|player|joueur)/.test(h) && !/(practitioner|provider|staff|therapist|clinician|praticien|intervenant|thérapeute|therapeute|last|family|surname|nom de famille)/.test(h); });
+      var dateCol = hs.findIndex(function(h){ return /^(date|start date|appointment date|date du rendez vous|date de debut|jour|day)$/.test(h); });
+      if(dateCol < 0) dateCol = hs.findIndex(function(h){ return /(date|start|debut|when|quand)/.test(h); });
+      var body = (nameCol >= 0 || dateCol >= 0) ? rows.slice(1) : rows;
+      // Settle day/month order from any cell that can only be read one way.
+      var dayFirst = curLang === 'fr';
+      if(dateCol >= 0) body.some(function(r){ var m = String(r[dateCol] || '').match(/(\d{1,2})[\/.](\d{1,2})[\/.]\d{2,4}/); if(!m) return false; if(+m[1] > 12){ dayFirst = true; return true; } if(+m[2] > 12){ dayFirst = false; return true; } return false; });
+      body.forEach(function(r){
+        var nm = nameCol >= 0 ? nameFrom(r[nameCol], known) : nameFrom(r.join(' '), known);
+        if(nameCol < 0 && nm && !known[fold(nm)]) return;      // no name column: only rows that name someone on the caseload
+        add(nm, dateCol >= 0 ? cellDate(r[dateCol], dayFirst) : null);
+      });
+      return out.slice(0, 500);
+    }
+    // The whole caseload as a spreadsheet, to paste or import into the clinic's own system.
+    (function(){
+      var ex = document.getElementById('btwCaseExportBtn'); if(!ex) return;
+      ex.addEventListener('click', async function(){
+        ex.disabled = true;
+        try{
+          var r = await fetch('/api/caseload/export', { headers: curLang === 'fr' ? { 'X-Btw-Lang': 'fr' } : {} });
+          if(!r.ok){ var d = await r.json().catch(function(){ return {}; }); throw new Error(d.error || t('Could not export your caseload.')); }
+          var blob = await r.blob(), a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = 'between-caseload-' + isoOf(new Date()) + '.csv';
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+        }catch(e){ showStatus(esc((e && e.message) || t('Could not export your caseload.')), 'err'); }
+        finally{ ex.disabled = false; }
+      });
+    })();
     btn.addEventListener('click', function(){ input.click(); });
     input.addEventListener('change', async function(){
       var f = (input.files || [])[0]; input.value = '';
@@ -20195,8 +20294,16 @@
       btn.disabled = true; var orig = lbl ? lbl.textContent : ''; if(lbl) lbl.textContent = t('Reading…');
       showStatus(esc(t('Reading your schedule…')), 'ok');
       try{
-        var buf = await f.arrayBuffer();
-        var r = await fetch('/api/schedule/import', { method:'POST', headers:{ 'Content-Type': f.type || 'application/octet-stream' }, body: buf });
+        var r;
+        if(/\.(csv|tsv|txt|ics)$/i.test(f.name || '') || /^text\//.test(f.type || '')){
+          // Spreadsheet or calendar export: read here, send only first names + dates.
+          var appts = readScheduleText(await f.text(), /\.ics$/i.test(f.name || '') || f.type === 'text/calendar');
+          if(!appts.length) throw new Error(t('No appointments found in this file.'));
+          r = await fetch('/api/schedule/import', { method:'POST', headers:{ 'Content-Type': 'application/json' }, body: JSON.stringify({ appointments: appts }) });
+        } else {
+          var buf = await f.arrayBuffer();
+          r = await fetch('/api/schedule/import', { method:'POST', headers:{ 'Content-Type': f.type || 'application/octet-stream' }, body: buf });
+        }
         var data = await r.json().catch(function(){ return {}; });
         if(!r.ok) throw new Error(data.error || t('Could not read the schedule.'));
         try{ state.patients = await api('GET', '/api/patients'); }catch(e){}
