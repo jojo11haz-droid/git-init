@@ -430,7 +430,7 @@ class S {
   String get proInviteLead => _('Share this one-time code. They enter it in the Between app or on the website to join.',
       'Partagez ce code à usage unique. La personne l\'entre dans l\'app Between ou sur le site pour se joindre.');
   String get proCopyCode => _('Copy code', 'Copier le code');
-  String get proCopied => _('Copied', 'Copié');
+  String get proCodeCopied => _('Copied', 'Copié');
   String get proInvited => _('Invited, not joined yet', 'Invitation envoyée, pas encore jointe');
   String get proNoCheckIns => _('No check-ins yet', 'Aucun suivi pour l\'instant');
   String proLast(String when) => _('Last check-in $when', 'Dernier suivi $when');
