@@ -14203,15 +14203,35 @@
     });
   }
 
+  // Last-loaded check-ins per person: switching back to someone shows them at
+  // once while a fresh copy loads, instead of a pause on every click.
+  const _ciCache = {};
   async function loadCheckIns(){
     if(state.selectedPatientId){
-      const rows = await api('GET', '/api/patients/' + state.selectedPatientId + '/check-ins');
+      const pid = state.selectedPatientId;
+      const cached = _ciCache[pid];
+      if(cached){ state.checkIns = cached.checkIns; state.health = cached.health; renderAll(); }
+      else {
+        // Nothing to show yet: mark the card right away so the click registers.
+        document.querySelectorAll('.btw-patient-card').forEach(function(c){ c.classList.toggle('active', c.dataset.pid === pid); });
+        const tl = document.getElementById('btwTimeline'); if(tl) tl.style.opacity = '.5';
+      }
+      // Both requests at once rather than one after the other.
+      let rows, health;
+      try {
+        [rows, health] = await Promise.all([
+          api('GET', '/api/patients/' + pid + '/check-ins'),
+          api('GET', '/api/patients/' + pid + '/health').catch(function(){ return []; })
+        ]);
+      } finally { const tl = document.getElementById('btwTimeline'); if(tl) tl.style.opacity = ''; }
+      if(state.selectedPatientId !== pid) return;   // they already clicked someone else
       state.checkIns = rows.map(mapCheckIn);
+      state.health = Array.isArray(health) ? health : [];
+      _ciCache[pid] = { checkIns: state.checkIns, health: state.health };
       // Opening a patient marks them reviewed server-side; clear the "new"
       // badge locally so it updates right away without a full reload.
       const sel = state.patients.find(p=>p.id===state.selectedPatientId);
       if(sel) sel.new_check_in_count = 0;
-      await loadHealth();
     } else {
       state.checkIns = [];
       state.health = [];
@@ -18852,9 +18872,9 @@
     if(!controls || !el) return;
     if(!state.patients.length){ controls.style.display = 'none'; return; }
     controls.style.display = 'flex';
-    // Search only earns its place once there are more than a handful of people.
+    // Search shows as soon as there is more than one person to pick between.
     const sw = controls.querySelector('.btw-patient-search');
-    if(sw) sw.style.display = (state.patients.length > 6 || caseloadSearch) ? '' : 'none';
+    if(sw) sw.style.display = (state.patients.length > 1 || caseloadSearch) ? '' : 'none';
     const si = document.getElementById('btwPatientSearch');
     if(si){ const ph = t('Search patients'); if(si.getAttribute('placeholder') !== ph){ si.setAttribute('placeholder', ph); si.setAttribute('aria-label', ph); } }
     const flagged = state.patients.filter(p=>p.has_recent_risk).length;
