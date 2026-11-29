@@ -760,6 +760,18 @@
   .btw-onboard-steps li{position:relative;padding:0 0 11px 34px;font-size:13.5px;line-height:1.5;color:var(--ink);counter-increment:ob;}
   .btw-onboard-steps li::before{content:counter(ob);position:absolute;left:0;top:-1px;width:23px;height:23px;border-radius:50%;background:var(--moss);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;}
   .btw-onboard-btn{background:var(--moss);color:#fff;border:none;border-radius:100px;padding:11px 20px;font-family:var(--font-body);font-weight:600;font-size:13.5px;cursor:pointer;}
+  .btw-data-sec{margin-top:16px;}
+  .btw-data-h{font-family:var(--font-mono,monospace);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px;}
+  .btw-data-act{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-family:var(--font-body);color:var(--ink);}
+  .btw-data-act:hover{border-color:var(--moss);}
+  .btw-data-act:disabled{opacity:.55;cursor:default;}
+  .btw-data-act b{display:block;font-size:14px;margin-bottom:3px;}
+  .btw-data-act span{display:block;font-size:12.5px;line-height:1.45;color:var(--ink-soft);}
+  .btw-data-how{font-size:12.5px;line-height:1.5;color:var(--ink-soft);margin:2px 0 4px;}
+  .btw-data-how summary{cursor:pointer;color:var(--moss);font-weight:600;}
+  .btw-data-how ol{margin:8px 0 6px 18px;padding:0;}
+  .btw-data-how p{margin:0;}
+  .btw-data-note{font-size:12px;line-height:1.5;color:var(--ink-soft);margin-top:4px;}
   .btw-onboard-bring{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;}
   .btw-onboard-q{font-weight:600;font-size:14px;color:var(--ink);margin-bottom:10px;}
   .btw-onboard-bring-btns{display:flex;gap:8px;flex-wrap:wrap;}
@@ -3645,6 +3657,29 @@
     </div>
   </div>
 
+  <div class="btw-modal-overlay" id="btwDataOverlay" style="display:none;">
+    <div class="btw-modal">
+      <button class="btw-modal-close" data-close="btwDataOverlay" type="button" aria-label="Close">✕</button>
+      <div class="btw-modal-eyebrow">Your data</div>
+      <h2>Import &amp; export</h2>
+      <div class="btw-data-sec">
+        <div class="btw-data-h">Bring people in</div>
+        <button type="button" class="btw-data-act" data-dataact="list"><b>Add patients from a list</b><span>A client list or a schedule: CSV, calendar file (.ics), PDF or a photo. You review the names before anyone is added.</span></button>
+        <button type="button" class="btw-data-act" data-dataact="sched"><b>Fill today from a schedule</b><span>Sets the next-session date for people already on your caseload, so “In clinic today” fills itself.</span></button>
+        <details class="btw-data-how"><summary>How do I get the file from my booking software?</summary>
+          <ol><li>Open your client list, or the day’s appointments, in your booking or EMR software.</li>
+          <li>Look for Export, Download or Print. Choose CSV (or Excel, then “Save as CSV”), or save it as a PDF.</li>
+          <li>Your calendar works too: download it as a .ics file. No export button? Take a photo of the screen.</li></ol>
+          <p>Only first names and dates are kept. Nothing else from the file is stored.</p></details>
+      </div>
+      <div class="btw-data-sec">
+        <div class="btw-data-h">Take data out</div>
+        <button type="button" class="btw-data-act" data-dataact="caseload"><b>Export patient list</b><span>Everyone on one spreadsheet: status, next session, last check-in, mood and your note.</span></button>
+        <button type="button" class="btw-data-act" data-dataact="record" id="btwDataRecord"><b>Download one person’s full record</b><span id="btwDataRecordSub">Check-ins, summaries and messages, as a spreadsheet. Select someone first.</span></button>
+        <div class="btw-data-note">Session notes: use Copy to chart, Save as PDF or Save as Word on any summary to paste it into your own system.</div>
+      </div>
+    </div>
+  </div>
   <div class="btw-modal-overlay" id="btwConsentOverlay" style="display:none;">
     <div class="btw-modal">
       <button class="btw-modal-close" data-close="btwConsentOverlay" type="button" aria-label="Close">✕</button>
@@ -3937,6 +3972,7 @@
           <button class="btw-nav-btn" id="btwBillingBtn" style="display:none;">Billing &amp; subscription</button>
           <button class="btw-nav-btn" id="btwPracticeBtn" style="display:none;">My clinic</button>
           <button class="btw-nav-btn" id="btwBrandBtn" style="display:none;">Personalize</button>
+          <button class="btw-nav-btn" id="btwDataBtn" style="display:none;">Import &amp; export</button>
           <button class="btw-nav-btn" id="btwSecurityBtn" style="display:none;">Security</button>
           <button class="btw-nav-btn" id="btwMenuSettings" style="display:none;">Account, data &amp; billing</button>
           <button class="btw-nav-btn" id="btwDownloadData" style="display:none;">Download my data</button>
@@ -6961,6 +6997,23 @@
     // schedule import
     "Fill today from a schedule":"Remplir la journée depuis un horaire",
     "Export patient list":"Exporter la liste de patients",
+    "Import & export":"Importer et exporter",
+    "Your data":"Vos données",
+    "Bring people in":"Importer des personnes",
+    "Add patients from a list":"Ajouter des patients depuis une liste",
+    "A client list or a schedule: CSV, calendar file (.ics), PDF or a photo. You review the names before anyone is added.":"Une liste de clients ou un horaire : CSV, fichier de calendrier (.ics), PDF ou photo. Vous révisez les noms avant que quiconque soit ajouté.",
+    "Sets the next-session date for people already on your caseload, so “In clinic today” fills itself.":"Inscrit la date de la prochaine séance des personnes déjà dans votre clientèle, pour que « En clinique aujourd’hui » se remplisse tout seul.",
+    "How do I get the file from my booking software?":"Comment obtenir le fichier depuis mon logiciel de rendez-vous?",
+    "Open your client list, or the day’s appointments, in your booking or EMR software.":"Ouvrez votre liste de clients, ou les rendez-vous de la journée, dans votre logiciel de rendez-vous ou de dossiers.",
+    "Look for Export, Download or Print. Choose CSV (or Excel, then “Save as CSV”), or save it as a PDF.":"Cherchez Exporter, Télécharger ou Imprimer. Choisissez CSV (ou Excel, puis « Enregistrer en CSV »), ou enregistrez-le en PDF.",
+    "Your calendar works too: download it as a .ics file. No export button? Take a photo of the screen.":"Votre calendrier fonctionne aussi : téléchargez-le en fichier .ics. Pas de bouton d’export? Prenez une photo de l’écran.",
+    "Only first names and dates are kept. Nothing else from the file is stored.":"Seuls les prénoms et les dates sont conservés. Rien d’autre du fichier n’est enregistré.",
+    "Take data out":"Sortir vos données",
+    "Everyone on one spreadsheet: status, next session, last check-in, mood and your note.":"Tout le monde dans un seul tableur : statut, prochaine séance, dernier suivi, humeur et votre note.",
+    "Download one person’s full record":"Télécharger le dossier complet d’une personne",
+    "Check-ins, summaries and messages, as a spreadsheet. Select someone first.":"Suivis, résumés et messages, dans un tableur. Sélectionnez d’abord une personne.",
+    "Check-ins, summaries and messages for {name}, as a spreadsheet.":"Suivis, résumés et messages de {name}, dans un tableur.",
+    "Session notes: use Copy to chart, Save as PDF or Save as Word on any summary to paste it into your own system.":"Notes de séance : utilisez Copier dans le dossier, Enregistrer en PDF ou Enregistrer en Word sur n’importe quel résumé pour le coller dans votre propre système.",
     "Already have patients in another system?":"Vous avez déjà des patients dans un autre système?",
     "Import from a list or schedule":"Importer depuis une liste ou un horaire",
     "Use the export from your booking software (CSV or calendar file), a PDF or a photo. Only first names and dates are kept.":"Utilisez l’export de votre logiciel de rendez-vous (CSV ou fichier de calendrier), un PDF ou une photo. Seuls les prénoms et les dates sont conservés.",
@@ -13668,6 +13721,7 @@
     const menuSepInfo = document.getElementById('btwNavMenuSepInfo');
     if(menuSepInfo) menuSepInfo.style.display = signedIn ? '' : 'none';
     document.getElementById('btwSecurityBtn').style.display = (asTherapist && !pendingVerify) ? '' : 'none';
+    const dataBtn0 = document.getElementById('btwDataBtn'); if(dataBtn0) dataBtn0.style.display = (asTherapist && !pendingVerify) ? '' : 'none';
     document.getElementById('btwBillingBtn').style.display = (asTherapist && billingEnabled && !pendingVerify) ? '' : 'none';
     const practiceBtn = document.getElementById('btwPracticeBtn');
     if(practiceBtn) practiceBtn.style.display = (asTherapist && !pendingVerify) ? '' : 'none';
@@ -17871,6 +17925,28 @@
 
   // Download a patient's full record as a JSON file. Clinician auth rides on the
   // session cookie, so a plain fetch is authenticated; we save the returned blob.
+  // Menu → Import & export: every way in and out of Between in one place.
+  (function(){
+    const btn = document.getElementById('btwDataBtn'), ov = document.getElementById('btwDataOverlay');
+    if(!btn || !ov) return;
+    btn.addEventListener('click', function(){
+      const m = document.getElementById('btwNavMenu'); if(m) m.style.display = 'none';
+      const p = selectedPatient(), rec = document.getElementById('btwDataRecord'), sub = document.getElementById('btwDataRecordSub');
+      if(rec) rec.disabled = !p;
+      if(sub) sub.textContent = p ? t('Check-ins, summaries and messages for {name}, as a spreadsheet.').replace('{name}', p.display_name) : t('Check-ins, summaries and messages, as a spreadsheet. Select someone first.');
+      ov.style.display = 'flex';
+    });
+    ov.addEventListener('click', function(e){
+      const a = e.target.closest('[data-dataact]'); if(!a || a.disabled) return;
+      const act = a.getAttribute('data-dataact');
+      const click = function(id){ const x = document.getElementById(id); if(x) x.click(); };
+      if(act === 'list') click('btwImportFile');
+      else if(act === 'sched') click('btwScheduleFile');
+      else if(act === 'caseload') click('btwCaseExportBtn');
+      else if(act === 'record') downloadPatientRecord(selectedPatient(), 'csv');
+      ov.style.display = 'none';
+    });
+  })();
   async function downloadPatientRecord(p, format){
     if(!p){ alert(t('Add a patient first.')); return; }
     try{
