@@ -7,6 +7,7 @@ import '../app_state.dart';
 import '../pro_state.dart';
 import '../strings.dart';
 import '../theme.dart';
+import 'coach_tour.dart';
 import 'welcome_screen.dart' show openWebsite;
 
 String _ago(S s, DateTime? d) {
@@ -37,6 +38,36 @@ class _ProHomeScreenState extends State<ProHomeScreen>
     with WidgetsBindingObserver {
   final _search = TextEditingController();
   _Filter _filter = _Filter.all;
+  // Walkthrough targets.
+  final _kHello = GlobalKey();
+  final _kFilter = GlobalKey();
+  final _kFirst = GlobalKey();
+  final _kAdd = GlobalKey();
+  final _kMenu = GlobalKey();
+  bool _tourOn = false;
+
+  void _startTour() {
+    if (_tourOn) return;
+    _tourOn = true;
+    final s = context.read<AppState>().s;
+    startCoachTour(
+      context,
+      strings: s,
+      steps: [
+        CoachStep(title: s.proTourHiTitle, body: s.proTourHiBody),
+        CoachStep(targetKey: _kHello, title: s.proTourDayTitle, body: s.proTourDayBody),
+        CoachStep(targetKey: _kFilter, title: s.proTourSortTitle, body: s.proTourSortBody),
+        CoachStep(targetKey: _kFirst, title: s.proTourOpenTitle, body: s.proTourOpenBody),
+        CoachStep(targetKey: _kAdd, title: s.proTourAddTitle, body: s.proTourAddBody),
+        CoachStep(targetKey: _kMenu, title: s.proTourMenuTitle, body: s.proTourMenuBody),
+        CoachStep(title: s.proTourDoneTitle, body: s.proTourDoneBody),
+      ],
+      onDone: () {
+        _tourOn = false;
+        if (mounted) context.read<ProState>().markTourSeen();
+      },
+    );
+  }
 
   @override
   void initState() {
@@ -109,6 +140,12 @@ class _ProHomeScreenState extends State<ProHomeScreen>
     final pro = context.watch<ProState>();
     final q = _search.text.trim().toLowerCase();
     final active = pro.clients.where((c) => !c.left).toList();
+    // First sign-in on this phone: the walkthrough, once the list is in.
+    if (!pro.tourSeen && !pro.loadingClients && !_tourOn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !context.read<ProState>().tourSeen) _startTour();
+      });
+    }
     final pain = pro.painMode;
     int countOf(String st) => active.where((c) => c.status(pain) == st).length;
     final fresh = active.where((c) => c.newCount > 0).length;
@@ -154,11 +191,14 @@ class _ProHomeScreenState extends State<ProHomeScreen>
         actions: [
           const Center(child: LanguageToggle()),
           PopupMenuButton<String>(
+            key: _kMenu,
             onSelected: (v) {
+              if (v == 'tour') _startTour();
               if (v == 'web') openWebsite();
               if (v == 'out') context.read<ProState>().logout();
             },
             itemBuilder: (_) => [
+              PopupMenuItem(value: 'tour', child: Text(s.proTourMenuItem)),
               PopupMenuItem(value: 'web', child: Text(s.proOpenWebsite)),
               PopupMenuItem(value: 'out', child: Text(s.proSignOut)),
             ],
@@ -166,6 +206,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        key: _kAdd,
         onPressed: _add,
         backgroundColor: BtwColors.moss,
         foregroundColor: Colors.white,
@@ -180,6 +221,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 96),
             children: [
               Text(
+                  key: _kHello,
                   s.proHello(pro.myName
                       .replaceFirst(
                           RegExp(r'^(dr\.?|dre\.?|docteure?)\s+',
@@ -214,6 +256,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
               ],
               if (pro.clients.isNotEmpty)
                 SingleChildScrollView(
+                  key: _kFilter,
                   scrollDirection: Axis.horizontal,
                   child: Row(children: [
                     chip(_Filter.all, s.proAll, null),
@@ -249,7 +292,10 @@ class _ProHomeScreenState extends State<ProHomeScreen>
                       style: const TextStyle(color: BtwColors.inkSoft)),
                 )
               else
-                ...list.map((c) => _ClientCard(client: c)),
+                for (var i = 0; i < list.length; i++)
+                  i == 0
+                      ? KeyedSubtree(key: _kFirst, child: _ClientCard(client: list[i]))
+                      : _ClientCard(client: list[i]),
               const SizedBox(height: 18),
               Text(s.proMoreOnWeb,
                   textAlign: TextAlign.center,
