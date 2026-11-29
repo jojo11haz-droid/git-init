@@ -7,6 +7,7 @@ import '../app_state.dart';
 import '../theme.dart';
 import 'about_screen.dart';
 import 'plans_screen.dart';
+import 'pro_login_screen.dart';
 import '../store_rules.dart';
 
 /// betweenpsych.com, the public site. Used by the welcome footer and Settings.
@@ -222,6 +223,19 @@ class WelcomeScreen extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                             fontSize: 14, color: BtwColors.inkSoft)),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ProLoginScreen()),
+                    ),
+                    icon: const Icon(Icons.medical_services_outlined,
+                        size: 17, color: BtwColors.moss),
+                    label: Text(s.proEntry,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: BtwColors.moss)),
                   ),
                   const SizedBox(height: 2),
                   Center(

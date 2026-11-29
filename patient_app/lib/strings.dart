@@ -400,6 +400,57 @@ class S {
   String get micOff => _(
       'Microphone access is off. You can type instead, or allow it in settings.',
       'L\'accès au micro est désactivé. Tu peux écrire à la place, ou l\'autoriser dans les réglages.');
+  // ---- Professional side (therapists, physios, coaches…) ----
+  String get proEntry => _('Are you a professional? Sign in to your dashboard',
+      'Vous travaillez avec des clients? Connectez-vous à votre tableau de bord');
+  String get proSignInTitle => _('Professional sign-in', 'Connexion professionnelle');
+  String get proSignInLead => _(
+      'Use the email and password of your Between account (the one you made on betweenpsych.com).',
+      'Utilisez le courriel et le mot de passe de votre compte Between (celui créé sur betweenpsych.com).');
+  String get proNoAccount => _('No account yet? Create one on betweenpsych.com.',
+      'Pas encore de compte? Créez-en un sur betweenpsych.com.');
+  String get proCode => _('Code from your authenticator app', 'Code de votre application d\'authentification');
+  String get proCodeLead => _('Two-step sign-in is on for this account. Enter the 6-digit code.',
+      'La connexion en deux étapes est activée pour ce compte. Entrez le code à 6 chiffres.');
+  String get proVerify => _('Verify', 'Vérifier');
+  String get proCaseload => _('Your caseload', 'Vos suivis');
+  String proHello(String n) => _(n.isEmpty ? 'Welcome back' : 'Hi $n', n.isEmpty ? 'Bon retour' : 'Bonjour $n');
+  String get proSearch => _('Search by name', 'Rechercher par nom');
+  String get proNeedsYou => _('Needs you', 'A besoin de vous');
+  String get proNew => _('New check-ins', 'Nouveaux suivis');
+  String get proAll => _('Everyone', 'Tout le monde');
+  String get proLeft => _('No longer seeing', 'Suivi terminé');
+  String get proEmpty => _('No one on your caseload yet. Add someone: a first name is all you need.',
+      'Personne dans vos suivis pour l\'instant. Ajoutez une personne : un prénom suffit.');
+  String get proNoMatch => _('No one matches that name.', 'Personne ne correspond à ce nom.');
+  String get proAdd => _('Add someone', 'Ajouter une personne');
+  String get proAddHint => _('First name or initials', 'Prénom ou initiales');
+  String get proAddBtn => _('Add', 'Ajouter');
+  String proAdded(String n) => _('$n is on your caseload', '$n fait partie de vos suivis');
+  String get proInviteLead => _('Share this one-time code. They enter it in the Between app or on the website to join.',
+      'Partagez ce code à usage unique. La personne l\'entre dans l\'app Between ou sur le site pour se joindre.');
+  String get proCopyCode => _('Copy code', 'Copier le code');
+  String get proCopied => _('Copied', 'Copié');
+  String get proInvited => _('Invited, not joined yet', 'Invitation envoyée, pas encore jointe');
+  String get proNoCheckIns => _('No check-ins yet', 'Aucun suivi pour l\'instant');
+  String proLast(String when) => _('Last check-in $when', 'Dernier suivi $when');
+  String proNewN(int n) => _(n == 1 ? '1 new' : '$n new', n == 1 ? '1 nouveau' : '$n nouveaux');
+  String proMood(int m) => _('Mood $m/10', 'Humeur $m/10');
+  String get proFlagged => _('Flagged for a possible safety concern', 'Signalé pour une préoccupation possible de sécurité');
+  String get proVoice => _('Voice memo', 'Note vocale');
+  String get proNoteTitle => _('Your private note', 'Votre note privée');
+  String get proNoteHint => _('What matters for this person, what to follow up on', 'Ce qui compte pour cette personne, quoi suivre');
+  String get proSaveNote => _('Save note', 'Enregistrer la note');
+  String get proNoteSaved => _('Note saved', 'Note enregistrée');
+  String get proNextSession => _('Next session', 'Prochaine séance');
+  String get proMoreOnWeb => _('Session recording, notes, reports and import/export are on the website.',
+      'L\'enregistrement de séance, les notes, les rapports et l\'import/export sont sur le site.');
+  String get proOpenWebsite => _('Open the full dashboard', 'Ouvrir le tableau de bord complet');
+  String get proSignOut => _('Sign out', 'Se déconnecter');
+  String get proRefresh => _('Refresh', 'Actualiser');
+  String get proToday => _('today', 'aujourd\'hui');
+  String get proYesterday => _('yesterday', 'hier');
+  String proDaysAgo(int d) => _('$d days ago', 'il y a $d jours');
   String get recordingKeptOnLeave => _(
       'Your recording was kept when you left the app. Send it when you\'re ready, or record more.',
       'Votre enregistrement a été conservé quand vous avez quitté l\'application. Envoyez-le quand vous voulez, ou enregistrez-en plus.');

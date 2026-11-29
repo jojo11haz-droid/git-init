@@ -3,9 +3,12 @@ import 'package:flutter/rendering.dart';
 import 'package:provider/provider.dart';
 
 import 'app_state.dart';
+import 'pro_state.dart';
+import 'strings.dart' show langCode;
 import 'screens/consent_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/pro_home_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme.dart';
 
@@ -14,9 +17,16 @@ void main() {
   // Build the semantics tree from launch: screen-reader users get a working
   // app immediately (and UI tests can drive it through ARIA).
   SemanticsBinding.instance.ensureSemantics();
+  final app = AppState()..restore();
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AppState()..restore(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: app),
+        // A professional signed in on this phone sees their caseload instead.
+        ChangeNotifierProvider(
+            create: (_) =>
+                ProState(langOf: () => langCode(app.lang))..restore()),
+      ],
       child: const BetweenPatientApp(),
     ),
   );
@@ -47,11 +57,13 @@ class _Gate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    if (state.restoring) {
+    final pro = context.watch<ProState>();
+    if (state.restoring || pro.restoring) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator(color: BtwColors.moss)),
       );
     }
+    if (pro.signedIn && !state.signedIn) return const ProHomeScreen();
     if (!state.signedIn) return const WelcomeScreen();
     if (!state.patient!.hasRecordedConsent) return const ConsentScreen();
     if (state.showOnboarding) return const OnboardingScreen();

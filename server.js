@@ -1133,9 +1133,17 @@ function noteLang(req, row, save) {
   }
 }
 
+// The mobile app can't keep a browser cookie, so it sends the same session
+// token in a header instead (it gets it from login when it says it's the app).
+function sessionTokenOf(req) {
+  const h = String(req.get('X-Btw-Session') || '').trim();
+  return (h && /^[A-Za-z0-9_-]{20,200}$/.test(h)) ? h : readSessionCookie(req);
+}
+const isAppClient = req => String(req.get('X-Btw-Client') || '').toLowerCase() === 'app';
+
 async function requireAuth(req, res, next) {
   try {
-    const token = readSessionCookie(req);
+    const token = sessionTokenOf(req);
     if (token) {
       const clinician = await getClinicianBySession(hashSessionToken(token));
       if (clinician) {
@@ -1155,6 +1163,7 @@ async function startSession(res, req, clinicianId) {
   const token = generateSessionToken();
   await createSession(hashSessionToken(token), clinicianId, SESSION_TTL_DAYS);
   res.setHeader('Set-Cookie', sessionCookieHeader(token, req));
+  return token;
 }
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
@@ -1604,9 +1613,9 @@ app.post('/api/auth/login', requireDb, loginIpLimiter, loginEmailLimiter, async 
       return res.json({ mfaRequired: true, mfaToken });
     }
 
-    await startSession(res, req, clinician.id);
+    const sessionToken = await startSession(res, req, clinician.id);
     const { password_hash, mfa_secret, ...publicClinician } = clinician;
-    res.json({ clinician: publicClinician, billingEnabled: stripeConfigured(), freeAccess: isFreeAccess(publicClinician.email), owner: isSiteOwner(publicClinician.email), brandPremium: clinicianIsPremium(publicClinician) });
+    res.json({ ...(isAppClient(req) ? { sessionToken } : {}), clinician: publicClinician, billingEnabled: stripeConfigured(), freeAccess: isFreeAccess(publicClinician.email), owner: isSiteOwner(publicClinician.email), brandPremium: clinicianIsPremium(publicClinician) });
   } catch (err) {
     console.error('Error in login:', err);
     res.status(500).json({ error: 'Could not sign in.' });
@@ -1629,9 +1638,9 @@ app.post('/api/auth/login/mfa', requireDb, mfaCodeLimiter, async (req, res) => {
       return res.status(401).json({ error: 'That code isn\'t right. Check your authenticator app.' });
     }
     await deleteMfaChallenge(challenge.token_hash);
-    await startSession(res, req, challenge.clinician_id);
+    const sessionToken = await startSession(res, req, challenge.clinician_id);
     const clinician = await getClinicianById(challenge.clinician_id);
-    res.json({ clinician, billingEnabled: stripeConfigured(), freeAccess: isFreeAccess(clinician.email), owner: isSiteOwner(clinician.email), brandPremium: clinicianIsPremium(clinician) });
+    res.json({ ...(isAppClient(req) ? { sessionToken } : {}), clinician, billingEnabled: stripeConfigured(), freeAccess: isFreeAccess(clinician.email), owner: isSiteOwner(clinician.email), brandPremium: clinicianIsPremium(clinician) });
   } catch (err) {
     console.error('Error in MFA login:', err);
     res.status(500).json({ error: 'Could not sign in.' });
@@ -1687,7 +1696,7 @@ app.post('/api/auth/mfa/disable', requireDb, requireAuth, mfaCodeLimiter, async 
 
 app.post('/api/auth/logout', requireDb, async (req, res) => {
   try {
-    const token = readSessionCookie(req);
+    const token = sessionTokenOf(req);
     if (token) await deleteSession(hashSessionToken(token));
     res.setHeader('Set-Cookie', sessionCookieHeader('', req, { clear: true }));
     res.json({ ok: true });
