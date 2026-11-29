@@ -2076,6 +2076,24 @@
   .btw-mk-chips.aichoose .btw-mk-chip:not(.on){opacity:.5;}
   .btw-mk-avatar{width:24px;height:24px;border-radius:50%;background:var(--moss);color:#fff;font-family:var(--font-mono);font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
   .btw-mk-name{font-size:12.5px;font-weight:600;flex:1;}
+  .btw-mk-export{margin:0 0 10px;font-size:12.5px;}
+  .btw-mk-needs{border:1px solid var(--clay);border-radius:12px;padding:9px 12px;margin:0 0 10px;background:linear-gradient(180deg,#FDF4F2 0%,var(--panel,#fff) 100%);text-align:left;}
+  .btw-mk-needs .h{display:flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:14px;color:var(--ink);margin-bottom:3px;}
+  .btw-mk-needs .r{font-size:12.5px;color:var(--ink-soft);}
+  .btw-mk-needs .r b{color:var(--ink);}
+  .btw-mk-filter{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:3px;margin:0 0 9px;}
+  .btw-mk-filter button{flex:1;border:0;background:none;border-radius:8px;padding:5px 4px;font:inherit;font-size:11px;font-weight:600;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2;}
+  .btw-mk-filter button.on{background:var(--moss);color:#fff;}
+  .btw-mk-filter i,.btw-mk-st{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 auto;}
+  .btw-mk-filter i.high,.btw-mk-st.high{background:#D9534F;} .btw-mk-filter i.mid,.btw-mk-st.mid{background:#E08A2E;} .btw-mk-filter i.good,.btw-mk-st.good{background:#3FA35B;}
+  .btw-mk-st{margin-right:6px;vertical-align:1px;}
+  .btw-mk-who{display:flex;flex-direction:column;flex:1;min-width:0;text-align:left;}
+  .btw-mk-who .btw-mk-name{flex:none;}
+  .btw-mk-sub{font-family:var(--font-mono,monospace);font-size:10.5px;color:var(--ink-soft);margin-top:1px;}
+  .btw-mk-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+  .btw-mk-tools .btw-emr-btn{font-size:12px;padding:6px 10px;}
+  .btw-mk-tools .btw-emr-btn.on{background:var(--moss-light);border-color:var(--moss);}
+  .btw-mk-toolhint{margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 11px;text-align:left;}
   .btw-mk-badge{background:var(--moss);color:#fff;border-radius:8px;padding:2px 8px;font-size:11px;}
   .btw-mk-flagdot{width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;}
   .btw-mk-insights{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px;}
@@ -4417,13 +4435,16 @@
               <div class="btw-shot-body">
                 <div class="btw-shot-label">Caseload</div>
                 <div class="btw-mk-caption" id="btwMkCaseHint">Tap a client to see their read.</div>
+                <button type="button" class="btw-docs-btn btw-mk-export" data-mktool="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg><span>Export patient list</span></button>
+                <div class="btw-mk-needs" id="btwMkNeeds"><div class="h"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg><span>Needs you today</span></div><div class="r"><b>Amy</b> <span id="btwMkNeedsWhy">Mood dipping 3 days</span></div></div>
                 <div class="btw-patient-search btw-mk-search">
                   <svg class="btw-patient-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                   <input id="btwMkSearch" type="search" autocomplete="off" placeholder="Search patients" aria-label="Search patients">
                 </div>
-                <div class="btw-mk-row flag active" data-pt="amy"><span class="btw-mk-flagdot"></span><span class="btw-mk-avatar">A</span><span class="btw-mk-name">Amy</span><span class="btw-mk-badge">2 new</span></div>
-                <div class="btw-mk-row" data-pt="ben"><span class="btw-mk-avatar">B</span><span class="btw-mk-name">Ben</span><span class="btw-mk-badge">1 new</span></div>
-                <div class="btw-mk-row" data-pt="cara"><span class="btw-mk-avatar">C</span><span class="btw-mk-name">Cara</span><span style="font-size:11px;color:var(--ink-soft);">quiet</span></div>
+                <div class="btw-mk-filter" id="btwMkFilter" role="group"><button type="button" class="on" data-mkf="all"></button><button type="button" data-mkf="mid"><i class="mid"></i><span></span></button><button type="button" data-mkf="good"><i class="good"></i><span></span></button><button type="button" data-mkf="high"><i class="high"></i><span></span></button></div>
+                <div class="btw-mk-row flag active" data-pt="amy" data-st="high"><span class="btw-mk-avatar">A</span><span class="btw-mk-who"><span class="btw-mk-name"><i class="btw-mk-st high"></i>Amy</span><span class="btw-mk-sub" data-sub="amy"></span></span><span class="btw-mk-badge">2 new</span></div>
+                <div class="btw-mk-row" data-pt="ben" data-st="mid"><span class="btw-mk-avatar">B</span><span class="btw-mk-who"><span class="btw-mk-name"><i class="btw-mk-st mid"></i>Ben</span><span class="btw-mk-sub" data-sub="ben"></span></span><span class="btw-mk-badge">1 new</span></div>
+                <div class="btw-mk-row" data-pt="cara" data-st="good"><span class="btw-mk-avatar">C</span><span class="btw-mk-who"><span class="btw-mk-name"><i class="btw-mk-st good"></i>Cara</span><span class="btw-mk-sub" data-sub="cara"></span></span></div>
                 <div class="btw-mk-summary">
                   <div class="l" id="btwMkSummaryLabel">AI summary · Amy</div>
                   <p id="btwMkSummary">Rough week. Work stress kept her up several nights. One bright spot: she reconnected with an old friend on the weekend. No safety concerns flagged.</p>
@@ -4441,10 +4462,13 @@
                   </div>
                 </div>
                 <div class="btw-mk-statslink">View advanced stats <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></div>
-                <button type="button" id="btwMkCopyEmr" class="btw-emr-btn" style="margin-top:12px;">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                  <span>Copy summary for EMR</span>
-                </button>
+                <div class="btw-mk-tools">
+                  <button type="button" class="btw-emr-btn" data-mktool="note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"></path></svg><span>AI draft note</span></button>
+                  <button type="button" class="btw-emr-btn" data-mktool="rec"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg><span>Record session</span></button>
+                  <button type="button" class="btw-emr-btn" data-mktool="msg"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2a8.5 8.5 0 1 1 16.1-4.3z"></path></svg><span>Message</span></button>
+                  <button type="button" id="btwMkCopyEmr" class="btw-emr-btn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span>Copy to chart</span></button>
+                </div>
+                <div class="btw-mk-toolhint" id="btwMkToolHint" hidden></div>
               </div>
             </div>
             <div class="btw-shot-cap">What you see: your whole caseload at a glance, with each client's trends ready before the session.</div>
@@ -12115,8 +12139,57 @@
         else if(!ok){ window.prompt(FR() ? 'Copiez ce résumé, puis collez-le dans votre DME :' : 'Copy this summary, then paste it into your EMR:', note); }
       });
     }
-    window.__btwTherapistRefresh = render; // re-localize on language switch
-    render();
+    // Mirrors the live dashboard: a "last check-in · mood" line under each
+    // name, the status filter, and the per-client tools row.
+    const SUB = {
+      amy: { en:'2h ago · mood low', fr:'il y a 2 h · humeur basse', pen:'2h ago · pain 6/10', pfr:'il y a 2 h · douleur 6/10' },
+      ben: { en:'yesterday · mood okay', fr:'hier · humeur correcte', pen:'yesterday · pain 3/10', pfr:'hier · douleur 3/10' },
+      cara:{ en:'9 days ago', fr:'il y a 9 jours', pen:'9 days ago', pfr:'il y a 9 jours' }
+    };
+    let mkFilter = 'all', mkTool = null;
+    const filterBox = document.getElementById('btwMkFilter');
+    const toolHint = document.getElementById('btwMkToolHint');
+    function firstName(){ return ({ amy:'Amy', ben:'Ben', cara:'Cara' })[cur] || 'Amy'; }
+    function toolText(k){
+      const n = firstName(), tt = (typeof t === 'function') ? t : function(x){ return x; };
+      const T = {
+        note: L({ en:'Between drafts the chart note (SOAP, DAP or your format) from ' + n + '’s check-ins and anything you dictate. You check it, then copy it to the chart.', fr:'Between rédige la note au dossier (SOAP, DAP ou votre format) à partir des suivis de ' + n + ' et de ce que vous dictez. Vous la vérifiez, puis la copiez au dossier.' }),
+        rec: L({ en:'With a consent form you both sign, record the session and Between writes the note. On a phone it picks back up if the screen locks.', fr:'Avec un formulaire de consentement signé par vous deux, enregistrez la séance et Between rédige la note. Sur un téléphone, l’enregistrement reprend si l’écran se verrouille.' }),
+        msg: L({ en:'Write to ' + n + ' and their replies come back here, on the website or in the Between app. They get an email saying so, never the message itself.', fr:'Écrivez à ' + n + ' et ses réponses reviennent ici, sur le site ou dans l’app Between. La personne reçoit un courriel l’avisant, jamais le message lui-même.' }),
+        export: L({ en:'Everyone on one spreadsheet, anytime. Bring people in the same way: a list or schedule from your booking software (CSV or calendar file), a PDF or a photo.', fr:'Tout le monde dans un seul tableur, en tout temps. Faites entrer des personnes de la même façon : une liste ou un horaire de votre logiciel de rendez-vous (CSV ou calendrier), un PDF ou une photo.' })
+      };
+      return tt(T[k] || '');
+    }
+    function decorate(){
+      const pm = (typeof curAudience !== 'undefined') && (curAudience === 'physio' || curAudience === 'kinesiology' || curAudience === 'osteo' || curAudience === 'occupational');
+      document.querySelectorAll('.btw-mk-sub[data-sub]').forEach(function(el){ const o = SUB[el.getAttribute('data-sub')]; if(o) el.textContent = FR() ? (pm ? o.pfr : o.fr) : (pm ? o.pen : o.en); });
+      const why = document.getElementById('btwMkNeedsWhy');
+      if(why) why.textContent = pm ? L({ en:'Pain climbing 3 days', fr:'Douleur en hausse depuis 3 jours' }) : L({ en:'Mood dipping 3 days', fr:'Humeur en baisse depuis 3 jours' });
+      if(filterBox){
+        const tt = (typeof t === 'function') ? t : function(x){ return x; };
+        const LB = { all: L({ en:'All', fr:'Tous' }), mid: tt('Doing okay'), good: tt('Doing well'), high: tt('Needs attention now') };
+        filterBox.querySelectorAll('button').forEach(function(b){
+          const k = b.getAttribute('data-mkf'), sp = b.querySelector('span');
+          if(sp) sp.textContent = LB[k]; else b.textContent = LB[k];
+          b.classList.toggle('on', k === mkFilter);
+        });
+      }
+      rows.forEach(function(r){ r.style.display = (mkFilter === 'all' || r.getAttribute('data-st') === mkFilter) ? '' : 'none'; });
+      if(toolHint){ toolHint.hidden = !mkTool; if(mkTool) toolHint.textContent = toolText(mkTool); }
+      document.querySelectorAll('[data-mktool]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-mktool') === mkTool); });
+    }
+    if(filterBox) filterBox.addEventListener('click', function(e){
+      const b = e.target.closest('[data-mkf]'); if(!b) return;
+      mkFilter = b.getAttribute('data-mkf');
+      if(search) search.value = '';
+      decorate();
+    });
+    document.querySelectorAll('[data-mktool]').forEach(function(b){
+      b.addEventListener('click', function(){ const k = b.getAttribute('data-mktool'); mkTool = (mkTool === k) ? null : k; decorate(); });
+    });
+    rows.forEach(r => r.addEventListener('click', decorate));
+    window.__btwTherapistRefresh = function(){ render(); decorate(); }; // re-localize on language switch
+    render(); decorate();
   })();
 
   // Lateral (side-profile) body used by the Left and Right tabs. One geometry,
@@ -22102,11 +22175,14 @@
         { sel:null, title:t('Welcome to Between'), body:t('A quick tour of your dashboard, about a minute. You can skip anytime.') },
         { sel:'#btwNeeds', title:t('Needs you today'), body:t('Only the patients who need you, with the reason: a safety flag, scores getting worse, or gone quiet. Tick the box to get this list by email each morning.') },
         { sel:'#btwPatientList', title:t('Your caseload'), body:t('Everyone you support shows here, grouped by how they are doing: green is on track, amber is doing okay, red needs attention now.') + ' ' + t('A “Replied” tag means they answered your message.') },
+        { isNew:true, sel:'#btwPatientSearch', title:(fr ? 'Trouvez quelqu’un en un instant' : 'Find someone fast'), body:(fr ? 'Tapez un prénom pour filtrer la liste. Les boutons à côté ne montrent que les personnes à contacter, qui vont bien, etc.' : 'Type a name to filter the list. The buttons beside it show just the people who need attention, who are doing well, and so on.') },
+        { isNew:true, sel:'#btwCaseExportRow', title:(fr ? 'Vos données, en entrée et en sortie' : 'Your data, in and out'), body:(fr ? 'Le bouton d’export télécharge tout le monde dans un tableur. Pour faire entrer des personnes, utilisez « Ajouter » ou le menu, sous « Importer et exporter » : une liste ou un horaire de votre logiciel de rendez-vous (CSV ou calendrier), un PDF ou une photo.' : 'The export button downloads everyone as a spreadsheet. To bring people in, use Add, or Import & export in the menu: a list or schedule from your booking software (CSV or calendar file), a PDF or a photo.') },
         { sel:'#btwCaseDigest', title:(fr ? 'Votre semaine en un coup d’œil' : 'Your week at a glance'), body:(fr ? 'Un clic pour un court aperçu de tout le monde et des personnes à voir en premier.' : 'One tap for a short read on everyone and who to see first.') },
         { sel:'#btwAddPatient', title:addTitle, body:t('They get a private invite link and check in by text, voice or a few guided questions. Nothing pings you. It just waits for your next session.') },
         { sel:'#btwClinNote', title:(fr ? 'Comment la personne fait ses suivis, et vos notes' : 'How they check in, and your notes'), body:(fr ? 'Dans « Réglages des suivis », choisissez les questions guidées seulement, ou laissez la personne écrire ou envoyer un message vocal. Vos notes ici sont privées : elle ne les voit jamais.' : 'Under “Check-in settings”, choose guided questions only, or let them write or send a voice memo. Your notes here are private: they never see them.') },
         { sel:'#btwNextSessionBar', title:(fr ? 'Prochaine séance et impression' : 'Next session and printing'), body:(fr ? 'Notez la date de la prochaine séance. « Imprimer » donne sa progression sur papier ou en PDF pour votre dossier.' : 'Note the date of their next session. Print gives you their progress on paper or as a PDF for your file.') },
         { sel:'#btwCopyEmrBar', title:t('Your tools for each patient'), body:(fr ? 'Ébauche IA rédige la note au dossier à partir des suivis; tapez ou dictez-y vos constats. Message lui écrit directement. « Plus d’outils » ajoute : copier le résumé pour votre dossier, enregistrer la séance et rapport / lettre.' : 'AI draft note writes the chart note from their check-ins; type or dictate your findings into it. Message writes to them directly. “More tools” adds: copy a summary for your file, record a session, and report / letter.') },
+        { isNew:true, sel:'#btwScribeBtn', title:(fr ? 'Enregistrer la séance' : 'Record the session'), body:(fr ? 'Avec un formulaire de consentement signé par vous deux, enregistrez la séance et Between rédige la note au dossier. Vous pouvez changer d’onglet; sur un téléphone, l’enregistrement reprend si l’écran se verrouille.' : 'With a consent form you both sign, record the session and Between writes the chart note. You can switch tabs; on a phone it picks back up if the screen locks.') },
         { sel:'#btwEncourageBtn', title:t('Messages, both ways'), body:t('Send them a short note, with items from their program attached. Their replies come back to the same thread, and you get an email with nothing private in it.') },
         { sel:'#btwHep', title:progTitle, body: isEx ? t('Build their program with AI suggestions based on their check-ins, each with a dose and a clear rule for discomfort. They tick it off when they check in.')
             : (fr ? 'Bâtissez son programme avec des suggestions de l’IA tirées de ses suivis, avec la fréquence de chaque élément. La personne les coche quand elle fait son suivi.' : 'Build their program with AI suggestions based on their check-ins, with how often to do each one. They tick them off when they check in.') },
@@ -22115,6 +22191,7 @@
         { sel:'#btwAccTrends', title:t('Trends at a glance'), body: pm ? t('Pain and theme trends build here as check-ins come in, so you walk in already knowing their week.') : t('Mood and theme trends build here as check-ins come in, so you walk in already knowing their week.') },
         { sel:'#btwAccTimeline', title:t('The timeline'), body:t('Every check-in lands here as a short, dated summary you can read in seconds.') },
         { sel:'#btwSaved', title:t('Time saved'), body:t('Every note, brief and program Between drafts for you adds up here.') },
+        { isNew:true, sel:null, title:(fr ? 'Aussi dans l’app' : 'In the app too'), body:(fr ? 'Dans l’app Between, touchez « Vous travaillez avec des clients? » pour voir vos suivis, lire les suivis et écrire à vos clients depuis votre téléphone.' : 'In the Between app, tap “Are you a professional?” to see your caseload, read check-ins and message clients from your phone.') },
         { sel:null, title:t('You are all set'), body:(hasPeople ? '' : t('Add your first person to start receiving check-ins.') + ' ') + t('You can replay this tour anytime: tap “Walk me through it” on your dashboard.') }
       ];
     }
@@ -22304,15 +22381,19 @@
         { sel:'.btw-mk-zoom', pre:'knee', keepIf:'#btwMkBody', room:0.66, title:L('A close-up of the joint','Un gros plan de l’articulation'), body:L('Tap a knee, shoulder, ankle or hand and it zooms in, so they point to the exact spot: the inner side of the left knee, not just “my knee”. That exact spot is what you see.','Touchez un genou, une épaule, une cheville ou une main et ça zoome : il pointe l’endroit exact, le côté interne du genou gauche, pas seulement « mon genou ». C’est cet endroit précis que vous voyez.') },
         { sel:'#btwMkInput', title:L('In their own words','Dans ses propres mots'), body:L('A few words or a voice memo, the whole check-in takes under a minute, whenever something comes up.','Quelques mots ou un mémo vocal, le suivi complet prend moins d’une minute, dès que quelque chose survient.') },
         { sel:'#btwMkSend', title:L('They send it','Il l’envoie'), body:L('No appointment, no one waiting. It just lands in your dashboard for the next session.','Sans rendez-vous, sans personne à l’autre bout. Cela arrive dans votre tableau de bord pour la prochaine séance.') },
+        { sel:'#btwMkNeeds', title:L('Needs you today','À voir aujourd’hui'), body:L('Only the people who need you, with the reason: a safety flag, scores getting worse, or gone quiet.','Seulement les personnes qui ont besoin de vous, avec la raison : un signalement, des scores qui se dégradent ou un silence.') },
+        { sel:'#btwMkFilter', title:L('Sorted by how they’re doing','Classé selon leur état'), body:L('Green is on track, amber is doing okay, red needs attention now. Tap one to see just those people, or search by name.','Vert : ça va bien, orange : ça va, rouge : à contacter dès que possible. Touchez-en un pour ne voir que ces personnes, ou cherchez par nom.') },
         { sel:'.btw-mk-row.flag', title:L('Your caseload','Votre liste'), body:L('Everyone shows here. Anyone flagged or with new check-ins rises to the top, so a big list is one glance.','Tout le monde est ici. Les personnes signalées ou avec de nouveaux suivis remontent en haut : une grande liste se lit d’un coup d’œil.') },
         { sel:'#btwMkSummary', title:L('The week, in two lines','La semaine, en deux lignes'), body:L('Between turns their check-ins into a short summary. You read it in seconds instead of scrubbing raw notes.','Between transforme ses suivis en un court résumé. Vous le lisez en quelques secondes au lieu de parcourir des notes brutes.') },
         { sel:'.btw-mk-insights', title:L('Direction, and what’s driving it','La tendance, et ce qui l’explique'), body: pm ? L('See whether pain is easing or climbing, and the theme that tracks with the harder days.','Voyez si la douleur baisse ou monte, et le thème qui accompagne les journées plus difficiles.') : L('See whether mood is improving or dipping, and the theme that tracks with the harder days.','Voyez si l’humeur s’améliore ou baisse, et le thème qui accompagne les journées plus difficiles.') },
         { sel:'#btwMkTrendSvg', title:L('The trend','La tendance'), body:L('Each check-in adds a point, so a rough stretch, or a real recovery, is something you can actually see.','Chaque suivi ajoute un point : une mauvaise passe, ou un vrai rétablissement, devient visible.') },
+        { sel:'.btw-mk-tools', title:L('Your tools for each person','Vos outils pour chaque personne'), body:L('Draft the chart note, record the session, or message them. Tap any of these buttons to see what it does.','Rédigez la note au dossier, enregistrez la séance ou écrivez-lui. Touchez un bouton pour voir ce qu’il fait.') },
+        { sel:'.btw-mk-export', title:L('Your data, in and out','Vos données, en entrée et en sortie'), body:L('Bring people in from your booking software (a list, a schedule or a calendar file) and export everyone to a spreadsheet anytime.','Faites entrer des personnes depuis votre logiciel de rendez-vous (une liste, un horaire ou un fichier de calendrier) et exportez tout le monde dans un tableur en tout temps.') },
         { sel:'.btw-mk-statslink', title:L('Go deeper when you want','Allez plus loin au besoin'), body:L('Open advanced stats for month-by-month mood, streaks and the themes behind the harder weeks.','Ouvrez les stats avancées pour l’humeur mois par mois, les séries et les thèmes des semaines difficiles.') },
         { sel:null, title:L('That’s the loop','C’est la boucle'), body:L('Your ' + noun + ' checks in in seconds; you walk in already knowing their week. Try the cards yourself, they’re live.','Votre ' + noun + ' fait un suivi en quelques secondes ; vous arrivez en sachant déjà sa semaine. Essayez les cartes. Elles sont actives.') }
       ];
     }
-    function end(){ active = false; if(raf){ cancelAnimationFrame(raf); raf = null; } card.classList.remove('btw-tour-moving'); overlay.classList.remove('show'); resetZoom(); curTarget = null; if(actTimer){ clearTimeout(actTimer); actTimer = null; } try{ localStorage.setItem('btw_tour_v2','done'); }catch(e){} }
+    function end(){ active = false; if(raf){ cancelAnimationFrame(raf); raf = null; } card.classList.remove('btw-tour-moving'); overlay.classList.remove('show'); resetZoom(); curTarget = null; if(actTimer){ clearTimeout(actTimer); actTimer = null; } try{ localStorage.setItem('btw_tour_v2','done'); localStorage.setItem('btw_whatsnew_2611','done'); }catch(e){} }
 
     btnNext.addEventListener('click', function(){ if(idx >= steps.length-1) end(); else go(idx+1); });
     btnBack.addEventListener('click', function(){ go(idx-1); });
@@ -22361,9 +22442,23 @@
       if(!signedIn) return;
       if(state.me && typeof needsVerification === 'function' && needsVerification()) return;
       if(!viewProduct || !viewProduct.classList.contains('active')) return;
-      let done = false; try{ done = localStorage.getItem('btw_tour_v2') === 'done'; }catch(e){}
-      if(done) return;
-      start();
+      let done = false, seenNew = false;
+      try{ done = localStorage.getItem('btw_tour_v2') === 'done'; seenNew = localStorage.getItem('btw_whatsnew_2611') === 'done'; }catch(e){}
+      if(!done){ start(); return; }
+      // Already took the tour: show only what's new since, once.
+      if(!seenNew && state.me && typeof isTherapist === 'function' && isTherapist()){
+        const fr = curLang === 'fr';
+        const run = function(){
+          if(active) return;
+          const intro = { sel:null, title:(fr ? 'Quoi de neuf' : 'What’s new'), body:(fr ? 'Quelques nouveautés depuis votre dernière visite, en 20 secondes.' : 'A few new things since you last looked, in 20 seconds.') };
+          const shown = shownSteps(buildSteps().filter(function(st){ return st.isNew; }));
+          if(shown.length) startSteps([intro].concat(shown));
+          else { try{ localStorage.setItem('btw_whatsnew_2611','done'); }catch(e){} }
+        };
+        // Open someone so the per-client tools (Record session) can be shown.
+        if(!state.selectedPatientId && (state.patients || []).length){ state.selectedPatientId = state.patients[0].id; try { renderAll(); } catch(e){} setTimeout(run, 700); }
+        else run();
+      }
     };
   })();
 
