@@ -1110,6 +1110,7 @@ class _HomeScreenState extends State<HomeScreen>
                   const Wordmark(size: 24),
                   const Spacer(),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     key: _kProgress,
                     tooltip: s.myProgress,
                     icon: const Icon(Icons.insights_rounded,
@@ -1119,6 +1120,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     key: _kHistory,
                     tooltip: s.myHistory,
                     icon: const Icon(Icons.history_rounded,
@@ -1128,6 +1130,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     tooltip: s.documentsTooltip,
                     icon: const Icon(Icons.folder_outlined,
                         color: BtwColors.inkSoft),
@@ -1137,6 +1140,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     key: _kHelp,
                     tooltip: s.guideTooltip,
                     icon: const Icon(Icons.help_outline_rounded,
@@ -1146,6 +1150,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     tooltip: s.myDataSettings,
                     icon: const Icon(Icons.tune_rounded,
                         color: BtwColors.inkSoft),
