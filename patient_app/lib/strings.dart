@@ -513,6 +513,12 @@ class S {
   String get proTourDoneBody => _('Pull down on the list anytime to refresh. Nothing pings you: check-ins wait for you.',
       'Tirez la liste vers le bas pour l\'actualiser. Rien ne vous dérange : les suivis vous attendent.');
   String get proSignOut => _('Sign out', 'Se déconnecter');
+  String get proSettings => _('Settings', 'Paramètres');
+  String get proSettingsAccount => _('Your account', 'Votre compte');
+  String get proSettingsLanguage => _('Language', 'Langue');
+  String get proSettingsWebHint => _(
+      'Billing, two-step sign-in, your team and import or export are on the website.',
+      'La facturation, la connexion en deux étapes, votre équipe et l\'import ou l\'export sont sur le site.');
   String get proFieldMenu =>
       _('Viewing Between for…', 'Vous consultez Between pour…');
   String get proFieldOwn => _('My own account', 'Mon propre compte');

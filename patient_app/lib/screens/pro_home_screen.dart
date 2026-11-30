@@ -8,6 +8,7 @@ import '../pro_state.dart';
 import '../strings.dart';
 import '../theme.dart';
 import 'coach_tour.dart';
+import 'pro_settings_screen.dart';
 import 'welcome_screen.dart' show openWebsite;
 
 String _ago(S s, DateTime? d) {
@@ -23,6 +24,51 @@ String _ago(S s, DateTime? d) {
 
 String _day(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Owner only: preview another field, as the website's "Viewing Between for…".
+Future<void> pickProField(BuildContext context) async {
+  final s = context.read<AppState>().s;
+  final pro = context.read<ProState>();
+  final picked = await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: ConstrainedBox(
+        constraints:
+            BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(s.proFieldMenu,
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(s.proFieldHint,
+                  style: const TextStyle(
+                      fontSize: 13, height: 1.4, color: BtwColors.inkSoft)),
+            ),
+            for (final k in ['', ...ProState.fieldKeys])
+              ListTile(
+                title: Text(k.isEmpty ? s.proFieldOwn : s.proFieldName(k)),
+                trailing: (pro.fieldAs ?? '') == k
+                    ? const Icon(Icons.check_rounded, color: BtwColors.moss)
+                    : null,
+                onTap: () => Navigator.of(ctx).pop(k),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (picked == null || !context.mounted) return;
+  await pro.setFieldAs(picked.isEmpty ? null : picked);
+}
 
 /// A professional's caseload: who needs them, who has new check-ins, everyone.
 class ProHomeScreen extends StatefulWidget {
@@ -89,49 +135,13 @@ class _ProHomeScreenState extends State<ProHomeScreen>
     super.dispose();
   }
 
-  /// Owner only: preview another field, as the website's "Viewing Between for…".
-  Future<void> _pickField() async {
-    final s = context.read<AppState>().s;
-    final pro = context.read<ProState>();
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: ConstrainedBox(
-          constraints:
-              BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                child: Text(s.proFieldMenu,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w700)),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(s.proFieldHint,
-                    style: const TextStyle(
-                        fontSize: 13, height: 1.4, color: BtwColors.inkSoft)),
-              ),
-              for (final k in ['', ...ProState.fieldKeys])
-                ListTile(
-                  title: Text(k.isEmpty ? s.proFieldOwn : s.proFieldName(k)),
-                  trailing: (pro.fieldAs ?? '') == k
-                      ? const Icon(Icons.check_rounded, color: BtwColors.moss)
-                      : null,
-                  onTap: () => Navigator.of(ctx).pop(k),
-                ),
-            ],
-          ),
-        ),
-      ),
+  Future<void> _pickField() => pickProField(context);
+
+  Future<void> _openSettings() async {
+    final r = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const ProSettingsScreen()),
     );
-    if (picked == null || !mounted) return;
-    await pro.setFieldAs(picked.isEmpty ? null : picked);
+    if (r == 'tour' && mounted) _startTour();
   }
 
   Future<void> _add() async {
@@ -235,15 +245,22 @@ class _ProHomeScreenState extends State<ProHomeScreen>
         title: Text(s.proCaseload),
         actions: [
           const Center(child: LanguageToggle()),
+          IconButton(
+            tooltip: s.proSettings,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: _openSettings,
+          ),
           PopupMenuButton<String>(
             key: _kMenu,
             onSelected: (v) {
+              if (v == 'settings') _openSettings();
               if (v == 'field') _pickField();
               if (v == 'tour') _startTour();
               if (v == 'web') openWebsite();
               if (v == 'out') context.read<ProState>().logout();
             },
             itemBuilder: (_) => [
+              PopupMenuItem(value: 'settings', child: Text(s.proSettings)),
               if (pro.owner)
                 PopupMenuItem(value: 'field', child: Text(s.proFieldMenu)),
               PopupMenuItem(value: 'tour', child: Text(s.proTourMenuItem)),
