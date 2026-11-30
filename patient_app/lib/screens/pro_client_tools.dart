@@ -36,8 +36,10 @@ class ProClientTools extends StatelessWidget {
     final s = context.watch<AppState>().s;
     final id = client.id;
     final name = client.name;
+    // Three tiles per row, filling the width, so labels wrap whole words.
+    final tileW = (MediaQuery.of(context).size.width - 36 - 16) / 3;
     Widget tile(IconData icon, String label, Widget Function() page) => SizedBox(
-          width: 104,
+          width: tileW,
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => Navigator.of(context)
@@ -56,7 +58,7 @@ class ProClientTools extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5, height: 1.2)),
+                    style: const TextStyle(fontSize: 12, height: 1.2)),
               ]),
             ),
           ),
@@ -70,7 +72,7 @@ class ProClientTools extends StatelessWidget {
           tile(Icons.auto_awesome_rounded, s.tSignature, () => ProSignatureScreen(clientId: id, name: name)),
           tile(Icons.description_outlined, s.tNote, () => ProNoteScreen(clientId: id, name: name)),
           tile(Icons.mail_outline_rounded, s.tReport, () => ProReportScreen(clientId: id, name: name)),
-          tile(Icons.fitness_center_rounded, s.tProgram, () => ProProgramScreen(clientId: id, name: name)),
+          tile(Icons.fitness_center_rounded, s.tProgramShort, () => ProProgramScreen(clientId: id, name: name)),
           tile(Icons.quiz_outlined, s.tPlanQuestions, () => ProPlanQuestionsScreen(client: client)),
           tile(Icons.forum_outlined, s.tTopics, () => ProTopicsScreen(clientId: id, name: name)),
           tile(Icons.folder_outlined, s.tDocuments, () => ProDocumentsScreen(clientId: id, name: name)),
@@ -757,7 +759,7 @@ class _ProPlanQuestionsScreenState extends State<ProPlanQuestionsScreen> {
           OutlinedButton.icon(
             onPressed: _busy ? null : _suggest,
             icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-            label: Text(_busy ? s.tWorking : s.tSuggest),
+            label: Text(_busy ? s.tWorking : s.tSuggestFromPlan),
           ),
         ]),
       ),
@@ -788,7 +790,7 @@ class _ProPlanQuestionsScreenState extends State<ProPlanQuestionsScreen> {
             ]),
           Align(
             alignment: Alignment.centerRight,
-            child: FilledButton(onPressed: _save, child: Text(s.tSave)),
+            child: FilledButton(onPressed: _save, child: Text(s.tSaveQuestions)),
           ),
         ]),
       ),
@@ -1155,9 +1157,9 @@ class ProTrendsCard extends StatelessWidget {
           : gap <= 7
               ? '${nf(perWeek).replaceAll(RegExp(r'[.,]0$'), '')}×/${s.tWeek}'
               : '~${gap.round()} ${s.tDaysApart}';
-      cards.add(card(s.tRhythm, rhythm, ''));
+      cards.add(card(s.tRhythm, rhythm, '${s.tLastW} ${s.tAgo(timed.last)}'));
     } else if (timed.isNotEmpty) {
-      cards.add(card(s.tLastCheckIn, '${timed.length} ${s.tOnFile}', ''));
+      cards.add(card(s.tLastCheckIn, s.tAgo(timed.last), '${timed.length} ${s.tOnFile}'));
     }
     if (top3.isNotEmpty) {
       final rest = top3.skip(1).map((e) => s.tagLabel(e.key)).join(' · ');

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -225,6 +224,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
           title: Text(s.tAddFromList),
           content: TextField(
             controller: ctrl,
+            autofocus: true,
             minLines: 5,
             maxLines: 12,
             textCapitalization: TextCapitalization.words,
@@ -718,7 +718,7 @@ class _InviteDialog extends StatelessWidget {
           TextButton(
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
-              await Clipboard.setData(ClipboardData(text: code));
+              await proCopy(code);
               messenger.showSnackBar(SnackBar(content: Text(s.proCodeCopied)));
             },
             child: Text(s.proCopyCode),
@@ -727,7 +727,7 @@ class _InviteDialog extends StatelessWidget {
           TextButton(
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
-              await Clipboard.setData(ClipboardData(text: s.inviteMessage(code)));
+              await proCopy(s.inviteMessage(code));
               messenger.showSnackBar(SnackBar(content: Text(s.proCodeCopied)));
             },
             child: Text(s.tCopyInvite),
@@ -865,7 +865,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
         return;
       }
       final text = s.emrSummary(c.name, items, pro.painMode, s.tagLabel);
-      await Clipboard.setData(ClipboardData(text: text));
+      await proCopy(text);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.tCopied)));
       return;
     }
@@ -1032,8 +1032,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
                         TextButton(
                           onPressed: () async {
                             final messenger = ScaffoldMessenger.of(context);
-                            await Clipboard.setData(
-                                ClipboardData(text: c.inviteCode!));
+                            await proCopy(c.inviteCode!);
                             messenger.showSnackBar(
                                 SnackBar(content: Text(s.proCodeCopied)));
                           },
@@ -1045,8 +1044,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
                         child: TextButton.icon(
                           onPressed: () async {
                             final messenger = ScaffoldMessenger.of(context);
-                            await Clipboard.setData(ClipboardData(
-                                text: s.inviteMessage(c.inviteCode!)));
+                            await proCopy(s.inviteMessage(c.inviteCode!));
                             messenger.showSnackBar(
                                 SnackBar(content: Text(s.proCodeCopied)));
                           },

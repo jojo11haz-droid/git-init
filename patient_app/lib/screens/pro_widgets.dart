@@ -95,6 +95,17 @@ Future<void> proPrintText(BuildContext context, String title, String body) async
   }
 }
 
+/// Copy text, never crashing if the system refuses the clipboard. Returns
+/// whether it worked.
+Future<bool> proCopy(String text) async {
+  try {
+    await Clipboard.setData(ClipboardData(text: text));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// A white rounded card, as on the website's dashboard panels.
 class ProCard extends StatelessWidget {
   const ProCard({super.key, this.title, required this.child, this.trailing});
@@ -188,8 +199,9 @@ class ProCopyButton extends StatelessWidget {
           ? null
           : () async {
               final messenger = ScaffoldMessenger.of(context);
-              await Clipboard.setData(ClipboardData(text: text));
-              messenger.showSnackBar(SnackBar(content: Text(s.tCopied)));
+              if (await proCopy(text)) {
+                messenger.showSnackBar(SnackBar(content: Text(s.tCopied)));
+              }
             },
       icon: const Icon(Icons.copy_rounded, size: 18),
       label: Text(s.tCopy),

@@ -345,6 +345,8 @@ class AppState extends ChangeNotifier {
   bool tourSeen = false;
   bool startTourRequested = false;
   Future<void> markTourSeen() async {
+    // A preview (the owner looking at this side) changes nothing on the device.
+    if (preview) return;
     tourSeen = true;
     try {
       await _storage.write(key: _tourKey, value: '1');

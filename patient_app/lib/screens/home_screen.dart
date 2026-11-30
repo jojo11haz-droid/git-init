@@ -142,7 +142,7 @@ class _HomeScreenState extends State<HomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final st = context.read<AppState>();
-      if (!st.tourDone && !st.showOnboarding) _startTour();
+      if (!st.tourDone && !st.showOnboarding && !st.preview) _startTour();
     });
   }
 
@@ -1035,7 +1035,9 @@ class _HomeScreenState extends State<HomeScreen>
       }
       final result = await app.sendCheckIn(
             text: text.isEmpty ? null : text,
-            mood: _moodEstimate ? null : _mood.round(),
+            // Only a score they actually set: the mood section is optional
+            // and folded away, so an untouched slider sends no score.
+            mood: (_moodEstimate || !_detailsOpen) ? null : _mood.round(),
             tags: _topicAuto ? const <String>[] : _tags.toList(),
             audioUploadId: audioUploadId,
             photoUploadId: photoUploadId,

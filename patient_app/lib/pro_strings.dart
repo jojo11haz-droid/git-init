@@ -421,6 +421,19 @@ extension ProStrings on S {
   String get tPremiumOnly => _t('The clinic name, logo and colour show with Premium. Your welcome note is free.',
       'Le nom de la clinique, le logo et la couleur s’affichent avec Premium. Le mot d’accueil est gratuit.');
 
+  String get tSuggestFromPlan => _t('Suggest from the plan', 'Suggérer à partir du plan');
+  String get tSaveQuestions => _t('Save questions', 'Enregistrer les questions');
+  String get tProgramShort => _t('Program', 'Programme');
+
+  /// "today", "yesterday" or "3 days ago", as the website's agoLabel.
+  String tAgo(DateTime t) {
+    final now = DateTime.now();
+    final d = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
+    if (d <= 0) return _t('today', "aujourd'hui");
+    if (d == 1) return _t('yesterday', 'hier');
+    return _t('$d days ago', 'il y a $d jours');
+  }
+
   String get tInClinicToday => _t('In clinic today', "En clinique aujourd'hui");
   String tPeopleCount(int n) => isFr ? '$n ${n == 1 ? 'personne' : 'personnes'}' : '$n ${n == 1 ? 'person' : 'people'}';
 
