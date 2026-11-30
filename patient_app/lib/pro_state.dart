@@ -81,6 +81,50 @@ class ProState extends ChangeNotifier {
 
   static const _sessionKey = 'between_pro_session';
   static const _tourKey = 'between_pro_tour_seen';
+  static const _fieldKey = 'between_pro_field';
+
+  /// The site owner's account (the website's "Viewing Between for…" switch).
+  bool owner = false;
+
+  /// The field the owner is previewing, or null for their own account.
+  /// Keys match the server's FIELD_AS.
+  String? fieldAs;
+
+  static const fieldKeys = [
+    'therapy', 'physio', 'kinesiology', 'osteo', 'occupational', 'neuropsych',
+    'speech', 'nutrition', 'sports', 'fitness', 'schools', 'recovery',
+  ];
+
+  Future<void> setFieldAs(String? f) async {
+    if (!owner) return;
+    fieldAs = fieldKeys.contains(f) ? f : null;
+    _api.field = fieldAs;
+    try {
+      if (fieldAs == null) {
+        await _storage.delete(key: _fieldKey);
+      } else {
+        await _storage.write(key: _fieldKey, value: fieldAs);
+      }
+    } catch (_) {/* best effort */}
+    notifyListeners();
+    await loadClients();
+  }
+
+  Future<void> _applyOwner(Object? flag) async {
+    owner = flag == true;
+    if (!owner) {
+      fieldAs = null;
+      _api.field = null;
+      return;
+    }
+    try {
+      final f = await _storage.read(key: _fieldKey);
+      fieldAs = fieldKeys.contains(f) ? f : null;
+    } catch (_) {
+      fieldAs = null;
+    }
+    _api.field = fieldAs;
+  }
 
   /// The professional walkthrough shows once on this phone (replayable from the menu).
   bool tourSeen = true;
@@ -109,8 +153,9 @@ class ProState extends ChangeNotifier {
   String get myName => (me?['name'] as String?) ?? '';
 
   /// Physio-style fields score pain (higher = worse), as on the website.
+  /// When the owner previews a field, that field decides.
   bool get painMode => const ['physio', 'kinesiology', 'osteo', 'occupational']
-      .contains(me?['discipline']);
+      .contains(fieldAs ?? me?['discipline']);
 
   /// Set after a correct password when the account has two-step sign-in on.
   String? mfaToken;
@@ -129,6 +174,7 @@ class ProState extends ChangeNotifier {
         _api.session = tok;
         final data = await _api.get('/api/auth/me');
         me = (data['clinician'] as Map).cast<String, dynamic>();
+        await _applyOwner(data['owner']);
       }
     } on ApiException catch (e) {
       if (e.status == 401) await _clear();
@@ -146,6 +192,7 @@ class ProState extends ChangeNotifier {
     _api.session = tok;
     await _storage.write(key: _sessionKey, value: tok);
     me = (data['clinician'] as Map).cast<String, dynamic>();
+    await _applyOwner(data['owner']);
     mfaToken = null;
     notifyListeners();
     await loadClients();
@@ -183,6 +230,9 @@ class ProState extends ChangeNotifier {
     await _clear();
     me = null;
     clients = [];
+    owner = false;
+    fieldAs = null;
+    _api.field = null;
     notifyListeners();
   }
 

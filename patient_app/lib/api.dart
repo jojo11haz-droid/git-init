@@ -43,6 +43,10 @@ class ApiClient {
   /// the app keeps no browser cookie). Only set by ProState.
   String? session;
 
+  /// The site owner previewing another field from the professional side
+  /// (X-Btw-Field). The server honours it for the owner's account only.
+  String? field;
+
   /// The app's current language code ('en' or 'fr'), read on every call. In
   /// French the server is told so (X-Btw-Lang) and answers errors in French.
   String Function()? langOf;
@@ -52,6 +56,7 @@ class ApiClient {
         if (json) 'Content-Type': 'application/json',
         if (token != null) 'Authorization': 'Bearer $token',
         if (session != null) 'X-Btw-Session': session!,
+        if (session != null && field != null) 'X-Btw-Field': field!,
         'X-Btw-Client': 'app',
         if (_fr) 'X-Btw-Lang': 'fr',
       };

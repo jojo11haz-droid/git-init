@@ -89,6 +89,51 @@ class _ProHomeScreenState extends State<ProHomeScreen>
     super.dispose();
   }
 
+  /// Owner only: preview another field, as the website's "Viewing Between for…".
+  Future<void> _pickField() async {
+    final s = context.read<AppState>().s;
+    final pro = context.read<ProState>();
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Text(s.proFieldMenu,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700)),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(s.proFieldHint,
+                    style: const TextStyle(
+                        fontSize: 13, height: 1.4, color: BtwColors.inkSoft)),
+              ),
+              for (final k in ['', ...ProState.fieldKeys])
+                ListTile(
+                  title: Text(k.isEmpty ? s.proFieldOwn : s.proFieldName(k)),
+                  trailing: (pro.fieldAs ?? '') == k
+                      ? const Icon(Icons.check_rounded, color: BtwColors.moss)
+                      : null,
+                  onTap: () => Navigator.of(ctx).pop(k),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await pro.setFieldAs(picked.isEmpty ? null : picked);
+  }
+
   Future<void> _add() async {
     final s = context.read<AppState>().s;
     final pro = context.read<ProState>();
@@ -193,11 +238,14 @@ class _ProHomeScreenState extends State<ProHomeScreen>
           PopupMenuButton<String>(
             key: _kMenu,
             onSelected: (v) {
+              if (v == 'field') _pickField();
               if (v == 'tour') _startTour();
               if (v == 'web') openWebsite();
               if (v == 'out') context.read<ProState>().logout();
             },
             itemBuilder: (_) => [
+              if (pro.owner)
+                PopupMenuItem(value: 'field', child: Text(s.proFieldMenu)),
               PopupMenuItem(value: 'tour', child: Text(s.proTourMenuItem)),
               PopupMenuItem(value: 'web', child: Text(s.proOpenWebsite)),
               PopupMenuItem(value: 'out', child: Text(s.proSignOut)),
@@ -240,6 +288,17 @@ class _ProHomeScreenState extends State<ProHomeScreen>
                         flaggedFirst),
                     style: const TextStyle(
                         fontSize: 14, height: 1.45, color: BtwColors.inkSoft)),
+              ],
+              if (pro.owner && pro.fieldAs != null) ...[
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ActionChip(
+                    avatar: const Icon(Icons.visibility_outlined, size: 18),
+                    label: Text(s.proViewingAs(s.proFieldName(pro.fieldAs!))),
+                    onPressed: _pickField,
+                  ),
+                ),
               ],
               const SizedBox(height: 14),
               if (pro.clients.length > 1) ...[

@@ -513,6 +513,33 @@ class S {
   String get proTourDoneBody => _('Pull down on the list anytime to refresh. Nothing pings you: check-ins wait for you.',
       'Tirez la liste vers le bas pour l\'actualiser. Rien ne vous dérange : les suivis vous attendent.');
   String get proSignOut => _('Sign out', 'Se déconnecter');
+  String get proFieldMenu =>
+      _('Viewing Between for…', 'Vous consultez Between pour…');
+  String get proFieldOwn => _('My own account', 'Mon propre compte');
+  String get proFieldHint => _(
+      'Owner only. Your caseload stays the same; the field changes the scale and the website\'s AI tools.',
+      'Propriétaire seulement. Vos suivis restent les mêmes; le domaine change l\'échelle et les outils d\'IA du site.');
+  String proViewingAs(String f) =>
+      _('Viewing as: $f', 'Aperçu : $f');
+  String proFieldName(String k) {
+    const en = {
+      'therapy': 'Psychotherapy', 'physio': 'Physiotherapy',
+      'kinesiology': 'Kinesiology', 'osteo': 'Osteopathy',
+      'occupational': 'Occupational therapy', 'neuropsych': 'Neuropsychology',
+      'speech': 'Speech therapy', 'nutrition': 'Nutrition',
+      'sports': 'Sports teams', 'fitness': 'Personal training',
+      'schools': 'Schools', 'recovery': 'Recovery programs',
+    };
+    const fr = {
+      'therapy': 'Psychothérapie', 'physio': 'Physiothérapie',
+      'kinesiology': 'Kinésiologie', 'osteo': 'Ostéopathie',
+      'occupational': 'Ergothérapie', 'neuropsych': 'Neuropsychologie',
+      'speech': 'Orthophonie', 'nutrition': 'Nutrition',
+      'sports': 'Équipes sportives', 'fitness': 'Entraînement personnel',
+      'schools': 'Écoles', 'recovery': 'Programmes de rétablissement',
+    };
+    return (isFr ? fr : en)[k] ?? k;
+  }
   String get proRefresh => _('Refresh', 'Actualiser');
   String get proToday => _('today', 'aujourd\'hui');
   String get proYesterday => _('yesterday', 'hier');
