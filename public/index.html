@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-<title>Between | Between-session check-ins for therapy</title>
-<meta name="description" content="Clients send a quick note between sessions, AI summarizes it and psychotherapists see the pattern before the next session. Private, consent-first and not a crisis service.">
+<title>Between | Check-ins between sessions, for every kind of practice</title>
+<meta name="description" content="People send a quick check-in between sessions, AI summarizes it and you see the pattern before you meet again. For therapists, physios, coaches, schools, teams and individuals. Private, consent-first and not a crisis service.">
 <link rel="canonical" href="https://betweenpsych.com/">
 <link rel="alternate" hreflang="en" href="https://betweenpsych.com/">
 <link rel="alternate" hreflang="fr" href="https://betweenpsych.com/fr">
@@ -19,16 +19,16 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Between">
 <meta property="og:locale" content="en_CA">
-<meta property="og:title" content="Between | Between-session check-ins for therapy">
-<meta property="og:description" content="Clients send a quick note between sessions, AI summarizes it and psychotherapists see the pattern before the next session.">
+<meta property="og:title" content="Between | Check-ins between sessions, for every kind of practice">
+<meta property="og:description" content="People send a quick check-in between sessions, AI summarizes it and you see the pattern before you meet again. For therapists, physios, coaches, schools, teams and individuals.">
 <meta property="og:url" content="https://betweenpsych.com/">
 <meta property="og:image" content="https://betweenpsych.com/og/therapy.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Between | Between-session check-ins for therapy">
+<meta property="og:image:alt" content="Between | Check-ins between sessions, for every kind of practice">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Between | Between-session check-ins for therapy">
-<meta name="twitter:description" content="Clients send a quick note between sessions, AI summarizes it and psychotherapists see the pattern before the next session.">
+<meta name="twitter:title" content="Between | Check-ins between sessions, for every kind of practice">
+<meta name="twitter:description" content="People send a quick check-in between sessions, AI summarizes it and you see the pattern before you meet again. For therapists, physios, coaches, schools, teams and individuals.">
 <meta name="twitter:image" content="https://betweenpsych.com/og/therapy.png">
 
 <!-- Structured data for search engines and AI answer engines: who we are, the
@@ -10991,6 +10991,7 @@
   // copy the crawler sees; the server is the source of truth on first load.)
   const SITE_ORIGIN = 'https://betweenpsych.com';
   const FIELD_HEAD = {
+    home: { title: 'Between | Check-ins between sessions, for every kind of practice', desc: 'People send a quick check-in between sessions, AI summarizes it and you see the pattern before you meet again. For therapists, physios, coaches, schools, teams and individuals. Private, consent-first and not a crisis service.' },
     therapy: { title: 'Between | Between-session check-ins for therapy', desc: 'Clients send a quick note between sessions, AI summarizes it and psychotherapists see the pattern before the next session. Private, consent-first and not a crisis service.' },
     individual: { title: 'Between | Private check-ins for yourself', desc: 'Keep your own check-ins between the days that matter. Between gathers them into a mood trend and the themes that keep returning, so a rough stretch is something you can see. Private to you and not a crisis service.' },
     physio: { title: 'Between | Between-visit pain check-ins for physiotherapy', desc: 'Patients report where it hurts on a body map between visits. Between summarizes it and physiotherapists see the pain trend before the next appointment. Private and consent-first.' },
@@ -11007,6 +11008,7 @@
   };
   // French copy, served at /fr/… (must match FIELD_META_FR in server.js).
   const FIELD_HEAD_FR = {
+    home: { title: 'Between | Suivis entre les séances, pour chaque type de pratique', desc: 'Les personnes suivies envoient un court suivi entre les séances, l’IA le résume et vous voyez la tendance avant la prochaine rencontre. Pour la psychothérapie, la physiothérapie, l’entraînement, les écoles, les équipes et pour vous-même. Privé, basé sur le consentement et pas un service de crise.' },
     therapy: { title: 'Between | Suivis entre les séances pour la psychothérapie', desc: 'Les clients envoient une courte note entre les séances, l’IA la résume et les psychothérapeutes voient la tendance avant la prochaine séance. Privé, basé sur le consentement et pas un service de crise.' },
     individual: { title: 'Between | Suivis privés pour vous-même', desc: 'Faites vos propres suivis entre les journées qui comptent. Between les rassemble en une tendance d’humeur et en thèmes qui reviennent, pour qu’une période difficile devienne visible. Visible par vous seulement et pas un service de crise.' },
     physio: { title: 'Between | Suivis de la douleur entre les visites en physiothérapie', desc: 'Les patients indiquent où ils ont mal sur une carte du corps entre les visites. Between le résume et les physiothérapeutes voient l’évolution de la douleur avant le prochain rendez-vous. Privé et basé sur le consentement.' },
@@ -11042,7 +11044,9 @@
   function applyFieldHead(){
     try { refreshFieldCopy(); } catch(e){}
     const fr = curLang === 'fr';
-    const m = (fr ? (FIELD_HEAD_FR[curAudience] || FIELD_HEAD_FR.therapy) : (FIELD_HEAD[curAudience] || FIELD_HEAD.therapy));
+    // The chooser home (no field picked yet) speaks to every field, not just therapy.
+    const key = (typeof _homeGated !== 'undefined' && _homeGated) ? 'home' : curAudience;
+    const m = (fr ? (FIELD_HEAD_FR[key] || FIELD_HEAD_FR.therapy) : (FIELD_HEAD[key] || FIELD_HEAD.therapy));
     // Link-preview card: public/og/<path>.png ("/" uses therapy.png).
     const img = SITE_ORIGIN + '/og/' + ((AUD_TO_PATH[curAudience] || '/').slice(1) || 'therapy') + '.png';
     // This page's English and French URLs (therapy is the home page).
@@ -11075,7 +11079,7 @@
     // On the chooser landing, strip the header chrome (nav tabs, field pill) so
     // the page is just "Who's it for?" — it all comes back once a field is picked.
     try { document.body.classList.toggle('btw-gated-landing', _homeGated); } catch(e){}
-    try { refreshFieldCopy(); } catch(e){}
+    try { applyFieldHead(); } catch(e){}
     if(_homeGated){
       document.querySelectorAll('.btw-chooser-card').forEach(b=>b.classList.remove('active'));
       document.querySelectorAll('.btw-aud-btn').forEach(b=>b.classList.remove('active'));
