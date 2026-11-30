@@ -10,6 +10,7 @@ import { sanitizeBrand, effectiveBrand, sanitizePrefs, sniffImage } from '../bra
 import { sanitizeExerciseStatus, sanitizeAppName } from '../clinical.js';
 import { normalizePhone } from '../sms.js';
 import { sanitizeStat, cleanSource } from '../sitestats.js';
+import { encryptLink, decryptLink, normaliseLink, checkLink, readEvents, matchEvents } from '../calfeed.js';
 
 let failures = 0;
 function eq(actual, expected, msg) {
@@ -273,6 +274,37 @@ console.log('French error messages');
   eq(/^Since last visit/.test(s.head), true, 'header names the last visit');
   const none = visitStats({ checkIns: [], since: null, pain: false, lang: 'fr', now });
   eq([none.head, none.count], ['4 dernières semaines', 0], 'no visit yet → last 4 weeks (French)');
+}
+
+
+console.log('calfeed — calendar link sync');
+{
+  eq(normaliseLink('webcal://cal.example.com/feed.ics'), 'https://cal.example.com/feed.ics', 'webcal:// becomes https://');
+  let threw = ''; try { normaliseLink('http://cal.example.com/feed.ics'); } catch (e) { threw = e.message; }
+  eq(/calendar link/.test(threw), true, 'plain http is refused');
+  threw = ''; try { normaliseLink('https://user:pw@cal.example.com/x'); } catch (e) { threw = e.message; }
+  eq(/can’t be used/.test(threw), true, 'links with a password are refused');
+  for (const bad of ['https://127.0.0.1/x.ics', 'https://10.1.2.3/x.ics', 'https://192.168.0.5/x.ics', 'https://169.254.169.254/latest', 'https://[::1]/x', 'https://localhost/x.ics']) {
+    let msg = ''; try { await checkLink(bad); } catch (e) { msg = e.message; }
+    eq(/can’t be used/.test(msg), true, 'private address refused: ' + bad);
+  }
+  const enc = encryptLink('https://cal.example.com/secret-123');
+  eq([enc.startsWith('v1:'), enc.includes('secret-123'), decryptLink(enc)], [true, false, 'https://cal.example.com/secret-123'], 'link is stored encrypted and reads back');
+  eq(decryptLink('v1:garbage'), null, 'a damaged value reads as nothing');
+  const ics = ['BEGIN:VCALENDAR',
+    'BEGIN:VEVENT', 'DTSTART:20261202T150000Z', 'SUMMARY:Peggy S. - Follow-up', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART;TZID=America/Vancouver:20261203T090000', 'SUMMARY:Suivi\\, Léo', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART;VALUE=DATE:20261204', 'SUMMARY:Wei Chen', 'STATUS:CANCELLED', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART:20261205T030000Z', 'SUMMARY:Late Peggy visit', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART:20270301T150000Z', 'SUMMARY:Peggy far away', 'END:VEVENT',
+    'BEGIN:VEVENT', 'DTSTART:20261202T160000Z', 'SUMMARY:Lunch break', 'END:VEVENT',
+    'END:VCALENDAR'].join('\r\n');
+  const evs = readEvents(ics, { fromDay: '2026-12-01', toDay: '2026-12-15' });
+  eq(evs.map(e => e.day + ' ' + e.summary), ['2026-12-02 Peggy S. - Follow-up', '2026-12-03 Suivi, Léo', '2026-12-04 Late Peggy visit', '2026-12-02 Lunch break'],
+    'dates in the clinic’s zone (03:00 UTC is the evening before), cancelled and out-of-range left out');
+  const m = matchEvents(evs, [{ id: 'a', display_name: 'Peggy' }, { id: 'b', display_name: 'Leo' }, { id: 'c', display_name: 'Wei' }, { id: 'd', display_name: 'Old', left_at: '2026-01-01' }]);
+  eq(m.matches.map(x => x.patient.id + ' ' + x.day), ['a 2026-12-02', 'b 2026-12-03'], 'earliest visit per person, matched by first name (accents ignored)');
+  eq(m.unmatched, 1, 'a title that names no one is counted, not matched');
 }
 
 if (failures) { console.error(`\nUnit tests: ${failures} failing.`); process.exit(1); }
