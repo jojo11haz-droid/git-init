@@ -1025,3 +1025,122 @@ class _ProEncouragementScreenState extends State<ProEncouragementScreen> {
     );
   }
 }
+
+/// The website's trend cards on a client's page: the score's direction and
+/// range, the check-in rhythm and the recurring themes (computeInsights).
+class ProTrendsCard extends StatelessWidget {
+  const ProTrendsCard({super.key, required this.checkIns, required this.pain, required this.tagField});
+  final List<ProCheckIn> checkIns;
+  final bool pain;
+  final String? tagField;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    if (checkIns.isEmpty) return const SizedBox.shrink();
+    String nf(num v) {
+      final t = v.toStringAsFixed(1);
+      return s.isFr ? t.replaceAll('.', ',') : t;
+    }
+
+    final rated = checkIns.where((c) => c.mood != null).toList()
+      ..sort((a, b) => a.at.compareTo(b.at));
+    double? avg, delta;
+    int? low, high, latest;
+    if (rated.isNotEmpty) {
+      final scores = rated.map((c) => c.mood!).toList();
+      avg = scores.reduce((a, b) => a + b) / scores.length;
+      low = scores.reduce((a, b) => a < b ? a : b);
+      high = scores.reduce((a, b) => a > b ? a : b);
+      latest = scores.last;
+      if (scores.length >= 4) {
+        final half = scores.length ~/ 2;
+        final ea = scores.sublist(0, half);
+        final ra = scores.sublist(scores.length - half);
+        delta = ra.reduce((a, b) => a + b) / ra.length - ea.reduce((a, b) => a + b) / ea.length;
+      } else if (scores.length >= 3) {
+        delta = (scores.last - scores.first).toDouble();
+      }
+    }
+    final timed = checkIns.map((c) => c.at).toList()..sort();
+    double? spanDays, perWeek, gap;
+    if (timed.length >= 2) {
+      spanDays = timed.last.difference(timed.first).inMinutes / 1440;
+      if (spanDays > 0) {
+        perWeek = (timed.length - 1) / (spanDays / 7);
+        gap = spanDays / (timed.length - 1);
+      }
+    }
+    final counts = <String, int>{};
+    for (final c in checkIns) {
+      for (final t in CheckIn(c.raw, tagField: tagField).tags) {
+        counts[t] = (counts[t] ?? 0) + 1;
+      }
+    }
+    final top = counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final top3 = top.take(3).toList();
+
+    Widget card(String label, String value, String sub, {Color? color}) => Container(
+          width: 150,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: BtwColors.cream,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: BtwColors.line),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: const TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
+            const SizedBox(height: 4),
+            Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color ?? BtwColors.ink)),
+            if (sub.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(sub, style: const TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
+            ],
+          ]),
+        );
+
+    final cards = <Widget>[];
+    if (avg != null) {
+      if (delta == null) {
+        cards.add(card(s.tAverage(pain), '${s.scoreWord(avg, pain)} (${nf(avg)}/10)', s.tAvgSoFar));
+      } else {
+        final better = pain ? delta < -0.5 : delta > 0.5;
+        final worse = pain ? delta > 0.5 : delta < -0.5;
+        final signed = '${delta > 0 ? '+' : ''}${nf(delta)} ${s.tVsEarlier}';
+        if (better) {
+          cards.add(card(s.tDirection(pain), pain ? '↓ ${s.tEasing}' : '↑ ${s.tImprovingW}', signed, color: BtwColors.moss));
+        } else if (worse) {
+          cards.add(card(s.tDirection(pain), pain ? '↑ ${s.tWorsening}' : '↓ ${s.tDecliningW}', signed, color: BtwColors.clay));
+        } else {
+          cards.add(card(s.tDirection(pain), s.tSteadyW, '${s.tAvgLabel(pain)} ${s.scoreWord(avg, pain)} (${nf(avg)}/10)'));
+        }
+      }
+    }
+    if (low != null && high != null && latest != null) {
+      final wl = s.scoreWord(low, pain), wh = s.scoreWord(high, pain);
+      cards.add(card(s.tRange(pain), '${wl == wh ? wl : '$wl ${s.isFr ? 'à' : 'to'} $wh'} ($low–$high/10)',
+          '${s.tMostRecent}${s.isFr ? ' : ' : ': '}${s.scoreWord(latest, pain)} ($latest/10)'));
+    }
+    if (spanDays != null && spanDays >= 3 && gap != null && perWeek != null) {
+      final rhythm = gap < 1
+          ? s.tSeveralADay
+          : gap <= 7
+              ? '${nf(perWeek).replaceAll(RegExp(r'[.,]0$'), '')}×/${s.tWeek}'
+              : '~${gap.round()} ${s.tDaysApart}';
+      cards.add(card(s.tRhythm, rhythm, ''));
+    } else if (timed.isNotEmpty) {
+      cards.add(card(s.tLastCheckIn, '${timed.length} ${s.tOnFile}', ''));
+    }
+    if (top3.isNotEmpty) {
+      final rest = top3.skip(1).map((e) => s.tagLabel(e.key)).join(' · ');
+      cards.add(card(s.tRecurring, '${s.tagLabel(top3.first.key)} (${top3.first.value}×)',
+          rest.isEmpty ? '' : '${s.tAlso}${s.isFr ? ' : ' : ': '}$rest'));
+    }
+    if (cards.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      ProLabel(s.tTrends),
+      Wrap(spacing: 8, runSpacing: 8, children: cards),
+      const SizedBox(height: 10),
+    ]);
+  }
+}

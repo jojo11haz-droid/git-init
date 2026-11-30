@@ -664,6 +664,48 @@ class _ProClientScreenState extends State<ProClientScreen> {
     }
   }
 
+  /// Record (or withdraw) the client's consent to AI summaries, as the
+  /// website's "Patient consent" dialog does.
+  Future<void> _consent(ProClient c) async {
+    final s = context.read<AppState>().s;
+    final on = c.raw['ai_consent_enabled'] == true;
+    var agreed = false;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(s.tConsentTitle),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(s.tConsentBody, style: const TextStyle(height: 1.45)),
+              if (!on)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: agreed,
+                  onChanged: (v) => setD(() => agreed = v == true),
+                  title: Text(s.tConsentConfirm, style: const TextStyle(fontSize: 13)),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.tCancel)),
+            TextButton(
+              onPressed: (on || agreed) ? () => Navigator.of(ctx).pop(true) : null,
+              child: Text(on ? s.tDisableAi : s.tEnableAi),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final d = await proRun(context,
+        () => proApi(context).post('/api/patients/${c.id}/consent', {'enabled': !on}),
+        done: s.tSaved);
+    if (d is Map && mounted) {
+      setState(() => c.raw['ai_consent_enabled'] = d['ai_consent_enabled'] == true);
+    }
+  }
+
   Future<void> _option(String v, ProClient c) async {
     final s = context.read<AppState>().s;
     final api = proApi(context);
@@ -870,6 +912,22 @@ class _ProClientScreenState extends State<ProClientScreen> {
                       ),
                   ]),
                 ),
+              if (!c.left)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ActionChip(
+                    avatar: Icon(
+                        c.raw['ai_consent_enabled'] == true
+                            ? Icons.auto_awesome_rounded
+                            : Icons.auto_awesome_outlined,
+                        size: 16,
+                        color: BtwColors.moss),
+                    label: Text(c.raw['ai_consent_enabled'] == true ? s.tAiOn : s.tAiOff,
+                        style: const TextStyle(fontSize: 12.5)),
+                    onPressed: () => _consent(c),
+                  ),
+                ),
+              const SizedBox(height: 6),
               ProClientTools(client: c),
               const SizedBox(height: 14),
               Text(s.proNoteTitle,
@@ -905,11 +963,16 @@ class _ProClientScreenState extends State<ProClientScreen> {
               else if (items.isEmpty)
                 Text(s.proNoCheckIns,
                     style: const TextStyle(color: BtwColors.inkSoft))
-              else
+              else ...[
+                ProTrendsCard(
+                    checkIns: items,
+                    pain: context.watch<ProState>().painMode,
+                    tagField: context.watch<ProState>().field),
                 ...items.map((ci) => _CheckInTile(
                     ci: ci,
                     clientId: c.id,
                     onDeleted: () => setState(() => _items?.remove(ci)))),
+              ],
             ],
           ),
         ),

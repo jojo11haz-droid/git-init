@@ -256,6 +256,60 @@ extension ProStrings on S {
     return '$n ${e[isFr ? 1 : 0][n == 1 ? 0 : 1]}';
   }
 
+  String get tAiOn => _t('AI summaries: on', 'Résumés IA : activés');
+  String get tAiOff => _t('AI summaries: off', 'Résumés IA : désactivés');
+  String get tConsentTitle => _t('Patient consent', 'Consentement de la personne');
+  String get tConsentBody => _t(
+      'Their check-ins are shared with you as short summaries. With AI summaries on, an AI model analyzes what they send to write the summary and find patterns over time (mood, themes, timing). They can turn it off anytime and still send check-ins.',
+      "Ses suivis vous sont transmis sous forme de courts résumés. Avec les résumés IA activés, un modèle d'IA analyse ce que la personne envoie pour rédiger le résumé et repérer des tendances (humeur, thèmes, moments). Elle peut les désactiver en tout temps et continuer d'envoyer ses suivis.");
+  String get tConsentConfirm => _t(
+      'I confirm this patient has been shown the above, understands how their check-ins are used and processed and has consented to AI analysis (they can withdraw this anytime).',
+      "Je confirme que cette personne a vu ce qui précède, comprend comment ses suivis sont utilisés et traités, et a consenti à l'analyse par IA (elle peut se rétracter en tout temps).");
+  String get tEnableAi => _t('Enable AI summaries', 'Activer les résumés IA');
+  String get tDisableAi => _t('Turn off AI summaries', 'Désactiver les résumés IA');
+
+  // ---- Trends (the website's insight cards on a client's page) ----
+  String scoreWord(num n, bool pain) {
+    if (pain) {
+      if (n <= 2) return _t('Minimal', 'Minimale');
+      if (n <= 4) return _t('Mild', 'Légère');
+      if (n <= 6) return _t('Moderate', 'Modérée');
+      if (n <= 8) return _t('High pain', 'Élevée');
+      return _t('Severe', 'Sévère');
+    }
+    if (n <= 2) return _t('Very low', 'Très bas');
+    if (n <= 4) return _t('Low', 'Bas');
+    if (n <= 6) return _t('Okay', 'Correct');
+    if (n <= 8) return _t('Good', 'Bon');
+    return _t('Great', 'Excellent');
+  }
+
+  String get tTrends => _t('Trends', 'Tendances');
+  String tAvgLabel(bool pain) => pain ? _t('avg pain', 'douleur moy.') : _t('avg mood', 'humeur moy.');
+  String tAverage(bool pain) => pain ? _t('Average pain', 'Douleur moyenne') : _t('Average mood', 'Humeur moyenne');
+  String tDirection(bool pain) => pain ? _t('Pain trend', 'Tendance de la douleur') : _t('Mood direction', "Direction de l'humeur");
+  String tRange(bool pain) => pain ? _t('Pain range', 'Amplitude de la douleur') : _t('Mood range', "Amplitude de l'humeur");
+  String get tAvgSoFar => _t('avg so far, more check-ins reveal the trend', "moyenne jusqu'ici, d'autres suivis révéleront la tendance");
+  String get tVsEarlier => _t('vs earlier check-ins', 'vs suivis précédents');
+  String get tEasing => _t('easing', 'en baisse');
+  String get tImprovingW => _t('improving', 'en progrès');
+  String get tWorsening => _t('worsening', 'en hausse');
+  String get tDecliningW => _t('declining', 'en baisse');
+  String get tSteadyW => _t('holding steady', 'stable');
+  String get tMostRecent => _t('most recent', 'le plus récent');
+  String get tRhythm => _t('Check-in rhythm', 'Rythme des suivis');
+  String get tSeveralADay => _t('several a day', 'plusieurs par jour');
+  String get tWeek => _t('week', 'sem.');
+  String get tDaysApart => _t('days apart', "jours d'intervalle");
+  String get tLastW => _t('last', 'dernier');
+  String get tLastCheckIn => _t('Last check-in', 'Dernier suivi');
+  String get tOnFile => _t('on file', 'au dossier');
+  String get tRecurring => _t('Recurring themes', 'Thèmes récurrents');
+  String get tAlso => _t('also', 'aussi');
+  String tCheckInsN(int n) => n == 1 ? _t('check-in', 'suivi') : _t('check-ins', 'suivis');
+  String get tSinceLastSession => _t('since last session', 'depuis la dernière séance');
+  String get tMostCommonTheme => _t('most common theme:', 'thème le plus fréquent :');
+
   String get tInClinicToday => _t('In clinic today', "En clinique aujourd'hui");
   String tPeopleCount(int n) => isFr ? '$n ${n == 1 ? 'personne' : 'personnes'}' : '$n ${n == 1 ? 'person' : 'people'}';
 
