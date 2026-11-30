@@ -237,19 +237,27 @@ extension ProStrings on S {
   String get tTimeSaved => _t('Time saved', 'Temps gagné');
   String get tTimeSavedEmpty => _t('Time saved will show here', "Le temps gagné s'affichera ici");
   String tLast30(String label) => _t('$label in the last 30 days', '$label dans les 30 derniers jours');
-  String tTimeKind(String k) {
-    const en = {
-      'prep': 'Session prep', 'note': 'Progress notes', 'report': 'Reports',
-      'digest': 'Caseload digests', 'encourage': 'Messages', 'program_item': 'Program items',
-      'program_review': 'Program reviews', 'scribe': 'Session notes', 'import': 'Imports',
+  /// The website's "time saved" words (SAVED_WORDS), singular or plural.
+  String tTimeKind(String k, int n) {
+    const w = {
+      'note': [['chart note', 'chart notes'], ['note de dossier', 'notes de dossier']],
+      'scribe': [['session written up', 'sessions written up'], ['séance rédigée', 'séances rédigées']],
+      'prep': [['session brief', 'session briefs'], ['résumé de séance', 'résumés de séance']],
+      'encourage': [['message drafted', 'messages drafted'], ['message rédigé', 'messages rédigés']],
+      'digest': [['caseload summary', 'caseload summaries'], ['résumé de clientèle', 'résumés de clientèle']],
+      'needs_email': [['morning triage email', 'morning triage emails'], ['courriel de tri du matin', 'courriels de tri du matin']],
+      'program_item': [['program item written', 'program items written'], ['élément de programme rédigé', 'éléments de programme rédigés']],
+      'summary': [['check-in summarized', 'check-ins summarized'], ['suivi résumé', 'suivis résumés']],
+      'report': [['report drafted', 'reports drafted'], ['rapport rédigé', 'rapports rédigés']],
+      'program_review': [['program review', 'program reviews'], ['révision de programme', 'révisions de programme']],
     };
-    const fr = {
-      'prep': 'Préparations de séance', 'note': 'Notes de suivi', 'report': 'Rapports',
-      'digest': 'Synthèses', 'encourage': 'Messages', 'program_item': 'Éléments de programme',
-      'program_review': 'Revues de programme', 'scribe': 'Notes de séance', 'import': 'Importations',
-    };
-    return (isFr ? fr : en)[k] ?? k;
+    final e = w[k];
+    if (e == null) return '$n × $k';
+    return '$n ${e[isFr ? 1 : 0][n == 1 ? 0 : 1]}';
   }
+
+  String get tInClinicToday => _t('In clinic today', "En clinique aujourd'hui");
+  String tPeopleCount(int n) => isFr ? '$n ${n == 1 ? 'personne' : 'personnes'}' : '$n ${n == 1 ? 'person' : 'people'}';
 
   // ---- Settings ----
   String get tWelcomeCard => _t('Welcome card', 'Carte de bienvenue');

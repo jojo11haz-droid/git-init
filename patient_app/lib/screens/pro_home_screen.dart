@@ -328,6 +328,45 @@ class _ProHomeScreenState extends State<ProHomeScreen>
                     style: const TextStyle(
                         fontSize: 14, height: 1.45, color: BtwColors.inkSoft)),
               ],
+              // The website's "In clinic today": who has a session today,
+              // most in need first.
+              ...() {
+                final now = DateTime.now();
+                final todays = active.where((c) {
+                  final n = c.nextSession;
+                  return n != null && n.year == now.year && n.month == now.month && n.day == now.day;
+                }).toList();
+                if (todays.isEmpty) return const <Widget>[];
+                const rank = {'high': 0, 'mid': 1, 'good': 2, 'none': 3};
+                todays.sort((a, b) {
+                  final r = (rank[a.status(pain)] ?? 3).compareTo(rank[b.status(pain)] ?? 3);
+                  return r != 0 ? r : a.name.compareTo(b.name);
+                });
+                return <Widget>[
+                  const SizedBox(height: 12),
+                  ProCard(
+                    title: s.tInClinicToday,
+                    trailing: Text(s.tPeopleCount(todays.length),
+                        style: const TextStyle(color: BtwColors.inkSoft, fontSize: 12.5)),
+                    child: Column(children: [
+                      for (final c in todays)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: _Dot(c.status(pain)),
+                          title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text(c.needsAttention
+                              ? s.proFlagged
+                              : (c.newCount > 0
+                                  ? s.proNewN(c.newCount)
+                                  : (c.lastCheckIn != null ? s.proLast(_ago(s, c.lastCheckIn)) : s.proNoCheckIns))),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => ProClientScreen(clientId: c.id))),
+                        ),
+                    ]),
+                  ),
+                ];
+              }(),
               if (pro.owner && pro.fieldAs != null) ...[
                 const SizedBox(height: 10),
                 Align(

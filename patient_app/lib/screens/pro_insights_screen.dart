@@ -215,7 +215,7 @@ class _ProInsightsScreenState extends State<ProInsightsScreen> {
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Row(children: [
-                            Expanded(child: Text('${s.tTimeKind('${it['kind']}')} × ${it['count']}')),
+                            Expanded(child: Text(s.tTimeKind('${it['kind']}', (it['count'] as num?)?.toInt() ?? 0))),
                             Text('${it['minutes']} min', style: const TextStyle(color: BtwColors.inkSoft)),
                           ]),
                         ),
