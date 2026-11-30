@@ -340,7 +340,7 @@ class S {
   // Home / check-in
   String get myHistory => _('My history', 'Mon historique');
   String get myDataSettings => _('My data & settings', 'Mes données et paramètres');
-  String hi(String name) => _('Hi $name.', 'Salut $name.');
+  String hi(String name) => _('Hi $name.', 'Bonjour $name.');
   // Check-in habit chip: days with a check-in in the last 7 (not a streak).
   String streakUnit(int s) => _('of the last 7 days', 'des 7 derniers jours');
   String streakNote(int s) {

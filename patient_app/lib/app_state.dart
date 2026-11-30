@@ -530,6 +530,7 @@ class AppState extends ChangeNotifier {
       'inviteCode': inviteCode,
       'email': email,
       'password': password,
+      'guardianAck': true, // confirmed on the invite screen
     });
     showOnboarding = true; // brand-new account → show the intro once
     await _storeSession((data as Map).cast<String, dynamic>());

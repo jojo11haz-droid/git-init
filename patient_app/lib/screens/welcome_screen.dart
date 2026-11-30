@@ -411,6 +411,9 @@ class _InviteScreenState extends State<InviteScreen> {
   final _password = TextEditingController();
   String? _error;
   bool _busy = false;
+  // The same age confirmation as the website's invite form (the server
+  // requires it to create the account).
+  bool _ageOk = false;
 
   Future<void> _submit() async {
     final s = context.read<AppState>().s;
@@ -422,6 +425,10 @@ class _InviteScreenState extends State<InviteScreen> {
     }
     if (_password.text.length < 10) {
       setState(() => _error = s.passwordTooShort);
+      return;
+    }
+    if (!_ageOk) {
+      setState(() => _error = s.pleaseConfirmAge);
       return;
     }
     setState(() {
@@ -480,6 +487,17 @@ class _InviteScreenState extends State<InviteScreen> {
                 hintText: s.atLeast10,
               ),
               onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 10),
+            CheckboxListTile(
+              value: _ageOk,
+              onChanged: (v) => setState(() => _ageOk = v ?? false),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              activeColor: BtwColors.moss,
+              title: Text(s.ageConfirm,
+                  style: const TextStyle(
+                      fontSize: 13.5, height: 1.4, color: BtwColors.inkSoft)),
             ),
             if (_error != null) ...[
               const SizedBox(height: 14),
