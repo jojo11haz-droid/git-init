@@ -403,6 +403,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ),
+            // Plans are for people on their own (or who brought their own
+            // account): a client their professional invited is covered.
+            if (!patient.hasClinician || patient.ownAccount) ...[
             const SizedBox(height: 12),
             _Section(
               child: ListTile(
@@ -429,6 +432,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     : null,
               ),
             ),
+            ],
             // A solo individual styles their own page (an invited client
             // gets their professional's branding instead).
             if (!patient.hasClinician) ...[
