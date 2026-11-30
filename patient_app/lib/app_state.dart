@@ -402,6 +402,10 @@ class AppState extends ChangeNotifier {
 
   bool get signedIn => patient != null;
 
+  /// The site owner's own account (the server says so): unlocks the testing
+  /// aids in settings, as on the website.
+  bool isOwner = false;
+
   /// The site owner is previewing the patient or individual side (from the
   /// professional app's owner tools). Nothing is saved or sent.
   bool get preview => _api.previewPatient != null;
@@ -474,6 +478,7 @@ class AppState extends ChangeNotifier {
         _api.token = token;
         final data = await _api.get('/api/patient/me');
         patient = Patient((data['patient'] as Map).cast<String, dynamic>());
+        isOwner = data['owner'] == true;
       }
     } on ApiException catch (e) {
       if (e.status == 401) await _clearToken();
@@ -494,6 +499,7 @@ class AppState extends ChangeNotifier {
     _api.token = data['token'] as String;
     await _storage.write(key: _tokenKey, value: _api.token);
     patient = Patient((data['patient'] as Map).cast<String, dynamic>());
+    isOwner = data['owner'] == true;
     notifyListeners();
     // Enrich with the full profile (clinician discipline/type, etc.), which
     // login/accept-invite/signup responses don't all carry — so the check-in
@@ -571,6 +577,7 @@ class AppState extends ChangeNotifier {
       // Best effort — the local token is cleared regardless.
     }
     await _clearToken();
+    isOwner = false;
     patient = null;
     notifyListeners();
   }

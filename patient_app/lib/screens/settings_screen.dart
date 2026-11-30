@@ -600,6 +600,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: _busy ? null : _requestDeletion,
               ),
             ),
+            // Testing aids (preview a field's check-in, view the welcome
+            // screen): the site owner's account only, as on the website.
+            if (state.isOwner) ...[
             const SizedBox(height: 12),
             _Section(
               child: Column(
@@ -658,6 +661,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ),
+            ],
             // Their own account: connect to a professional, or disconnect.
             // Hidden for a client their professional invited.
             if (!patient.connected || patient.ownAccount) ...[
