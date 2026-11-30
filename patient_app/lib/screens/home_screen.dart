@@ -15,6 +15,7 @@ import '../api.dart' show resolveApiUri;
 import '../app_state.dart';
 import '../body_map.dart';
 import '../discipline.dart';
+import '../message_ideas.dart';
 import '../recording_bytes.dart';
 import '../reminders.dart';
 import '../strings.dart';
@@ -451,6 +452,17 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  /// Whether the newest message in the thread is the professional's (so
+  /// "Thanks!" leads the ideas).
+  bool _newestFromPro() {
+    ClinicianMessage? newest;
+    for (final m in _messages) {
+      final a = m.createdAt, b = newest?.createdAt;
+      if (newest == null || (a != null && (b == null || a.isAfter(b)))) newest = m;
+    }
+    return newest != null && !newest.fromClient;
+  }
+
   /// A sheet to write to their professional: a reply to one of their
   /// messages, or (with [m] null) a new message, threaded under the latest one.
   Future<void> _openReply(ClinicianMessage? m, S s) async {
@@ -467,6 +479,11 @@ class _HomeScreenState extends State<HomeScreen>
         s: s,
         title: m == null ? s.messagePro(name) : s.replyTitle,
         hint: m == null ? s.messageHint : s.replyHint,
+        ideas: clientMessageIdeas(
+          fr: s.isFr,
+          kind: ideaKind(app.patient?.clinicianAccountType, app.patient?.clinicianDiscipline),
+          lastFromPro: _newestFromPro(),
+        ),
       ),
     );
     if (result == null || !mounted) return;
@@ -1862,12 +1879,14 @@ class _ReplySheet extends StatefulWidget {
       required this.replyTo,
       required this.s,
       required this.title,
-      required this.hint});
+      required this.hint,
+      this.ideas = const []});
   final AppState app;
   final String? replyTo;
   final S s;
   final String title;
   final String hint;
+  final List<MessageIdea> ideas;
 
   @override
   State<_ReplySheet> createState() => _ReplySheetState();
@@ -1932,6 +1951,12 @@ class _ReplySheetState extends State<_ReplySheet> {
                   borderRadius: BorderRadius.circular(12)),
             ),
           ),
+          MessageIdeasRow(
+            label: s.msgIdeas,
+            ideas: widget.ideas,
+            onPick: (it) => setState(() => applyMessageIdea(_ctrl, it)),
+          ),
+          const SizedBox(height: 4),
           Text(s.replyNote,
               style: const TextStyle(
                   fontSize: 12.5, height: 1.4, color: BtwColors.inkSoft)),

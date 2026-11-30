@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
@@ -841,9 +842,58 @@ class ProTopicsScreen extends StatelessWidget {
   }
 }
 
-class ProDocumentsScreen extends StatelessWidget {
+class ProDocumentsScreen extends StatefulWidget {
   const ProDocumentsScreen({super.key, required this.clientId, required this.name});
   final String clientId, name;
+
+  @override
+  State<ProDocumentsScreen> createState() => _ProDocumentsScreenState();
+}
+
+class _ProDocumentsScreenState extends State<ProDocumentsScreen> {
+  String get clientId => widget.clientId;
+  String get name => widget.name;
+  bool _uploading = false;
+
+  /// The website's "Upload a document": a photo of a form, referral or note,
+  /// stored on the client and reviewed by Between (with their AI consent).
+  Future<void> _upload(BuildContext ctx, Future<void> Function() reload) async {
+    final s = context.read<AppState>().s;
+    final src = await showModalBottomSheet<ImageSource>(
+      context: ctx,
+      builder: (sheet) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.camera_alt_outlined),
+            title: Text(s.tTakePhoto),
+            onTap: () => Navigator.of(sheet).pop(ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(s.tChoosePhoto),
+            onTap: () => Navigator.of(sheet).pop(ImageSource.gallery),
+          ),
+        ]),
+      ),
+    );
+    if (src == null || !mounted) return;
+    final file = await ImagePicker().pickImage(source: src, maxWidth: 2400, imageQuality: 85);
+    if (file == null || !mounted) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    final now = DateTime.now();
+    final fname = 'Document ${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}.jpg';
+    setState(() => _uploading = true);
+    await proRun(context, () async {
+      final api = proApi(context);
+      final prep = _map(await api.post('/api/patients/$clientId/documents/upload-url'));
+      return api.postBytes('${prep['uploadUrl']}', bytes, 'image/jpeg',
+          method: 'PUT', headers: {'X-Filename': Uri.encodeComponent(fname)});
+    });
+    if (!mounted) return;
+    setState(() => _uploading = false);
+    await reload();
+  }
 
   Future<void> _open(BuildContext context, Map<String, dynamic> d) async {
     final bytes = await proRun<Uint8List>(
@@ -880,6 +930,14 @@ class ProDocumentsScreen extends StatelessWidget {
         title: '${s.tDocuments} · $name',
         onRefresh: reload,
         children: [
+          Text(s.tDocHelp, style: const TextStyle(fontSize: 13, height: 1.45, color: BtwColors.inkSoft)),
+          const SizedBox(height: 10),
+          FilledButton.tonalIcon(
+            onPressed: _uploading ? null : () => _upload(ctx, reload),
+            icon: const Icon(Icons.add_a_photo_outlined),
+            label: Text(_uploading ? s.tDocReviewing : s.tAddDocPhoto),
+          ),
+          const SizedBox(height: 12),
           if (docs.isEmpty) Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft)),
           for (final d in docs)
             ProCard(

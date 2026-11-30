@@ -760,6 +760,7 @@ class S {
   String get seen => _('Seen', 'Lu');
   String get ok => _('OK', 'OK');
   String get sendReply => _('Send', 'Envoyer');
+  String get msgIdeas => _('Ideas', 'Idées');
   String get replyHint => _('Write your reply', 'Écrivez votre réponse');
   String get replyTitle => _('Reply to your professional', 'Répondre à la personne qui vous suit');
   // Writing to their professional first (not only answering).

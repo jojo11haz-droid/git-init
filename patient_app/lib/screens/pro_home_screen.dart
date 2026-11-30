@@ -8,6 +8,7 @@ import '../pro_state.dart';
 import '../strings.dart';
 import '../theme.dart';
 import '../body_map.dart' show painSummary;
+import '../message_ideas.dart';
 import 'checkin_detail_screen.dart';
 import 'coach_tour.dart';
 import 'pro_settings_screen.dart';
@@ -1407,6 +1408,31 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
     }
   }
 
+  /// Ideas for what to write, ordered by what fits this client right now
+  /// (same rules as the website).
+  List<MessageIdea> _ideas(S s) {
+    final c = widget.client;
+    final pain = context.read<ProState>().painMode;
+    final last = c.lastCheckIn;
+    final days = last == null ? 1 << 30 : DateTime.now().difference(last).inHours / 24;
+    final mood = c.lastMood;
+    final hard = mood != null && days <= 10 && (pain ? mood >= 7 : mood <= 3);
+    ProMessage? newest;
+    for (final m in _items ?? const <ProMessage>[]) {
+      if (newest == null || m.at.isAfter(newest.at)) newest = m;
+    }
+    return proMessageIdeas(
+      fr: s.isFr,
+      kind: ideaKindForField(S.proField),
+      name: c.name,
+      nextSession: c.nextSession,
+      lastFromThem: newest != null && newest.fromClient,
+      hard: hard,
+      quiet: c.joined && days > 7,
+      consistent: !hard && days <= 3,
+    );
+  }
+
   Future<void> _send() async {
     final body = _text.text.trim();
     if (body.isEmpty || _sending) return;
@@ -1504,6 +1530,17 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
                     ),
                 ]),
               ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: MessageIdeasRow(
+                label: s.msgIdeas,
+                ideas: _ideas(s),
+                onPick: (it) => setState(() {
+                  _undo ??= _text.text;
+                  applyMessageIdea(_text, it);
+                }),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
               child: Row(

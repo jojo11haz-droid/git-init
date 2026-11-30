@@ -318,6 +318,11 @@ extension ProStrings on S {
   String get tListHint => _t('One name per line', 'Un nom par ligne');
   String get tTakePhoto => _t('Take a photo', 'Prendre une photo');
   String get tChoosePhoto => _t('Choose a photo', 'Choisir une photo');
+  String get tAddDocPhoto => _t('Add a document (photo)', 'Ajouter un document (photo)');
+  String get tDocReviewing => _t('Uploading and reviewing…', 'Téléversement et lecture…');
+  String get tDocHelp => _t(
+      'Forms, referrals or notes for this client. Between reviews each one and gives you a starting summary. PDFs can be added on the website.',
+      'Formulaires, références ou notes pour cette personne. Between lit chaque document et vous en donne un premier résumé. Les PDF peuvent être ajoutés sur le site web.');
   String get tContinue => _t('Continue', 'Continuer');
   String get tNoNamesFound => _t('No names found in that photo. Try a clearer one, or type them.',
       'Aucun nom trouvé sur cette photo. Essayez une photo plus nette, ou écrivez-les.');
