@@ -47,6 +47,7 @@ class ProCheckIn {
       DateTime.tryParse(raw['submitted_at'] as String? ?? '')?.toLocal() ??
       DateTime.now();
   int? get mood => (raw['mood_score'] as num?)?.toInt();
+  bool get moodInferred => raw['mood_inferred'] == true;
   bool get risk => raw['risk_flag'] == true;
   String get id => '${raw['id']}';
   bool get hasVoice => raw['audio_upload_id'] != null;

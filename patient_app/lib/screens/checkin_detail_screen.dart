@@ -6,18 +6,22 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../body_map.dart';
 import '../theme.dart';
+import '../voice_player.dart';
 
 /// A single past check-in in full: summary, your own words, mood, tags, the
 /// pain map and the sore-area photo. Opened by tapping a row in history.
 class CheckInDetailScreen extends StatelessWidget {
   const CheckInDetailScreen(
-      {super.key, required this.checkIn, this.loadPhoto, this.pain = false});
+      {super.key, required this.checkIn, this.loadPhoto, this.loadAudio, this.pain = false});
 
   final CheckIn checkIn;
 
   /// The professional side loads the photo through their own route; the
   /// patient's own history uses theirs (the default).
   final Future<Uint8List> Function()? loadPhoto;
+
+  /// Same for the voice memo.
+  final Future<Uint8List> Function()? loadAudio;
 
   /// Pain-scored fields (physio and similar) read the score as pain.
   final bool pain;
@@ -51,7 +55,7 @@ class CheckInDetailScreen extends StatelessWidget {
                       color: BtwColors.mossLight,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text(pain ? s.proPain(c.mood!) : s.mood(c.mood!),
+                    child: Text((pain ? s.proPain(c.mood!) : s.mood(c.mood!)) + s.est(c.moodInferred),
                         style: const TextStyle(
                             fontSize: 12.5, color: BtwColors.moss)),
                   ),
@@ -90,6 +94,13 @@ class CheckInDetailScreen extends StatelessWidget {
                 Text(s.voiceMemo,
                     style: const TextStyle(fontSize: 13, color: BtwColors.moss)),
               ]),
+              VoiceMemoPlayer(
+                load: loadAudio ??
+                    () => context.read<AppState>().fetchCheckInAudio(c.id),
+                playLabel: s.playVoice,
+                pauseLabel: s.pauseVoice,
+                cantPlay: s.cantPlayVoice,
+              ),
             ],
             if (c.tags.isNotEmpty) ...[
               const SizedBox(height: 16),

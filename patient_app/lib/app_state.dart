@@ -894,6 +894,10 @@ class AppState extends ChangeNotifier {
   Future<Uint8List> fetchCheckInPhoto(String id) =>
       _api.getBytes('/api/patient/check-ins/$id/photo');
 
+  /// The patient's own voice memo for a check-in (authed bytes).
+  Future<Uint8List> fetchCheckInAudio(String id) =>
+      _api.getBytes('/api/patient/check-ins/$id/audio');
+
   /// Grace-period undo for a just-sent check-in.
   Future<void> undoCheckIn(String id) => _api.delete('/api/patient/check-ins/$id');
 

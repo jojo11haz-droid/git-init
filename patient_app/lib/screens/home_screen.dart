@@ -92,6 +92,9 @@ class _HomeScreenState extends State<HomeScreen>
   List<TextEditingController> _answerCtrls = [];
   // "Can't decide?" options — let Between read mood/topic from the check-in.
   bool _moodEstimate = false; // true = let Between estimate the mood / pain
+  // Nothing is recorded until they move the slider (same as the website): an
+  // untouched slider sends no score, so a 5 is never invented for them.
+  bool _moodTouched = false;
   bool _painScale = false; // set each build from the discipline profile
   bool _topicAuto = false; // true = let Between pick the theme
 
@@ -1054,7 +1057,7 @@ class _HomeScreenState extends State<HomeScreen>
             text: text.isEmpty ? null : text,
             // Only a score they actually set: the mood section is optional
             // and folded away, so an untouched slider sends no score.
-            mood: (_moodEstimate || !_detailsOpen) ? null : _mood.round(),
+            mood: (_moodEstimate || !_detailsOpen || !_moodTouched) ? null : _mood.round(),
             tags: _topicAuto ? const <String>[] : _tags.toList(),
             audioUploadId: audioUploadId,
             photoUploadId: photoUploadId,
@@ -1082,6 +1085,7 @@ class _HomeScreenState extends State<HomeScreen>
         _planAns.clear();
         _photoBytes = null;
         _mood = 5;
+        _moodTouched = false;
         _moodEstimate = false;
         _topicAuto = false;
         _detailsOpen = false;
@@ -1660,9 +1664,20 @@ class _HomeScreenState extends State<HomeScreen>
                                   min: 1,
                                   max: 10,
                                   divisions: 9,
-                                  activeColor: BtwColors.moss,
+                                  activeColor: _moodTouched
+                                      ? BtwColors.moss
+                                      : BtwColors.line,
+                                  thumbColor: _moodTouched
+                                      ? BtwColors.moss
+                                      : BtwColors.inkSoft,
                                   label: _mood.round().toString(),
-                                  onChanged: (v) => setState(() => _mood = v),
+                                  semanticFormatterCallback: (v) => _moodTouched
+                                      ? '${v.round()}/10'
+                                      : s.moodNotSet,
+                                  onChanged: (v) => setState(() {
+                                    _mood = v;
+                                    _moodTouched = true;
+                                  }),
                                 ),
                               ),
                               Text(painScale ? s.severe : s.high,
@@ -1670,6 +1685,12 @@ class _HomeScreenState extends State<HomeScreen>
                                       fontSize: 12, color: BtwColors.inkSoft)),
                             ],
                           ),
+                        if (!_moodEstimate && !_moodTouched)
+                          Text(aiOn ? s.moodNotSetAi : s.moodNotSetHint,
+                              style: const TextStyle(
+                                  fontSize: 12.5,
+                                  height: 1.4,
+                                  color: BtwColors.inkSoft)),
                         const SizedBox(height: 8),
                         Text(s.anythingFits,
                             style: const TextStyle(

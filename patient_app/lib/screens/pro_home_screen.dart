@@ -9,6 +9,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../body_map.dart' show painSummary;
 import '../message_ideas.dart';
+import '../voice_player.dart';
 import 'checkin_detail_screen.dart';
 import 'coach_tour.dart';
 import 'pro_settings_screen.dart';
@@ -1202,6 +1203,8 @@ class _CheckInTile extends StatelessWidget {
                 pain: pain,
                 loadPhoto: () => proApi(context)
                     .getBytes('/api/patients/$clientId/check-ins/${ci.id}/photo'),
+                loadAudio: () => proApi(context)
+                    .getBytes('/api/patients/$clientId/check-ins/${ci.id}/audio'),
               ))),
       child: Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -1222,7 +1225,7 @@ class _CheckInTile extends StatelessWidget {
                     fontSize: 12.5, color: BtwColors.inkSoft)),
             const Spacer(),
             if (ci.mood != null)
-              Text(pain ? s.proPain(ci.mood!) : s.proMood(ci.mood!),
+              Text((pain ? s.proPain(ci.mood!) : s.proMood(ci.mood!)) + s.est(ci.moodInferred),
                   style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -1262,8 +1265,13 @@ class _CheckInTile extends StatelessWidget {
           ],
           if (ci.hasVoice) ...[
             const SizedBox(height: 4),
-            Text(s.tVoiceOnWeb,
-                style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+            VoiceMemoPlayer(
+              load: () => proApi(context)
+                  .getBytes('/api/patients/$clientId/check-ins/${ci.id}/audio'),
+              playLabel: s.playVoice,
+              pauseLabel: s.pauseVoice,
+              cantPlay: s.cantPlayVoice,
+            ),
           ],
           if (ci.hasPhoto) ...[
             const SizedBox(height: 6),

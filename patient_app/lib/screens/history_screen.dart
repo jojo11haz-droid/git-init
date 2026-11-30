@@ -131,7 +131,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 color: BtwColors.mossLight,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Text(s.mood(c.mood!),
+                              child: Text(s.mood(c.mood!) + s.est(c.moodInferred),
                                   style: const TextStyle(
                                       fontSize: 12, color: BtwColors.moss)),
                             ),

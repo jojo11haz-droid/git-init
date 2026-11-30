@@ -480,6 +480,8 @@ class S {
   String proLast(String when) => _('Last check-in $when', 'Dernier suivi $when');
   String proNewN(int n) => _(n == 1 ? '1 new' : '$n new', n == 1 ? '1 nouveau' : '$n nouveaux');
   String proMood(int m) => _('Mood $m/10', 'Humeur $m/10');
+  /// After a score Between estimated (the person didn't set it), as on the website.
+  String est(bool inferred) => inferred ? _(' · AI est.', ' · est. IA') : '';
   String get proFlagged => _('Flagged for a possible safety concern', 'Signalé pour une préoccupation possible de sécurité');
   String get proVoice => _('Voice memo', 'Note vocale');
   String get proNoteTitle => _('Your private note', 'Votre note privée');
@@ -613,6 +615,13 @@ class S {
       'Dites un mot sur ce qui s\'est passé : enregistrez, écrivez ou touchez une étiquette.');
   String get addMoodTags => _('Add mood & tags (optional)', 'Ajouter humeur et étiquettes (facultatif)');
   String get moodRightNow => _('Mood right now', 'Humeur en ce moment');
+  String get moodNotSet => _('Not set', 'Pas choisi');
+  String get moodNotSetAi => _(
+      'Not set: slide to pick a level, or leave it and Between will estimate it from what you wrote.',
+      'Pas choisi : glissez pour choisir un niveau, ou laissez Between l’estimer à partir de ce que vous avez écrit.');
+  String get moodNotSetHint => _(
+      'Not set: slide to pick a level, or leave it blank.',
+      'Pas choisi : glissez pour choisir un niveau, ou laissez vide.');
   String get illSetIt => _('I\'ll set it', 'Je l\'indique');
   String get letBetweenEstimate =>
       _('Let Between estimate', 'Laisser Between estimer');
@@ -1206,6 +1215,11 @@ class S {
       : _('Flagged. Your ${_providerEn[providerKey] ?? 'provider'} will see this summary is marked as not accurate.',
           'Signalé. Votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} verra que ce résumé est marqué comme non exact.');
   String get voiceMemo => _('Voice memo', 'Note vocale');
+  String get playVoice => _('Play voice memo', 'Écouter la note vocale');
+  String get pauseVoice => _('Pause', 'Pause');
+  String get cantPlayVoice => _(
+      "This clip can't play on this device. Play it on the website.",
+      'Cet extrait ne peut pas être lu sur cet appareil. Écoutez-le sur le site web.');
 
   // Settings
   String aiSummariesDesc(String? providerKey) => providerKey == null

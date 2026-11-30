@@ -184,8 +184,6 @@ extension ProStrings on S {
   String get tSent => _t('Sent', 'Envoyé');
   String get tPolish => _t('Improve wording', 'Améliorer la formulation');
   String get tViewPhoto => _t('View photo', 'Voir la photo');
-  String get tVoiceOnWeb => _t('Voice clip: play it on the website.',
-      'Clip vocal : écoutez-le sur le site.');
   String get tDeleteCheckIn => _t('Delete this check-in', 'Supprimer ce suivi');
   String get tDeleteCheckInBody => _t(
       'It is removed from your view and the client’s history. This can’t be undone.',
