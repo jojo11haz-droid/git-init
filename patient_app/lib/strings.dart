@@ -126,7 +126,7 @@ class S {
   String get featPrivacyBody => _(
       'Your entries are yours. AI analysis is opt-in, and you can export or delete your data anytime.',
       'Vos entrées vous appartiennent. L\'analyse par IA est optionnelle, et vous pouvez exporter ou supprimer vos données à tout moment.');
-  String get featRemindersTitle => _('Gentle reminders', 'Rappels discrets');
+  String get featRemindersTitle => _('Gentle reminders', 'Rappels en douceur');
   String get featRemindersBody => _(
       'An optional nudge on your own schedule. Nothing nagging, just a quiet prompt to check in.',
       'Un rappel optionnel selon votre horaire. Rien d\'insistant, juste une invitation discrète à faire le point.');
@@ -186,9 +186,9 @@ class S {
   String get planFreeTier => _('Free', 'Gratuit');
   String get planFreeName => _('Use it on your own', 'Utilisez-le par vous-même');
   String get planPersonalTier => _('Personal', 'Personnel');
-  String get planPersonalName => _('Check in for yourself', 'Faites vos propres suivis');
+  String get planPersonalName => _('Check in for yourself', 'Faites un suivi pour vous');
   String get planPremiumTier => _('Premium', 'Premium');
-  String get planPremiumName => _('Journaling with more depth', 'Un journal plus en profondeur');
+  String get planPremiumName => _('Journaling with more depth', 'Un journal plus approfondi');
   String get perMonthCad => _('CAD / month', 'CAD / mois');
   String get trial3 => _('3-day free trial', 'Essai gratuit de 3 jours');
   String get annualNote => _(
@@ -256,7 +256,7 @@ class S {
   String get soloIntro => _(
       'Use Between on your own to check in on how you\'re doing and watch your own patterns over time. It\'s free to start.',
       'Utilisez Between par vous-même pour faire le point et suivre vos tendances au fil du temps. C\'est gratuit pour commencer.');
-  String get yourName => _('Your name', 'Ton nom');
+  String get yourName => _('Your name', 'Votre nom');
   String get ageConfirm => _(
       'I\'m 18 or older, or a parent or guardian agrees to my using Between.',
       'J\'ai 18 ans ou plus, ou un parent ou tuteur accepte que j\'utilise Between.');
@@ -302,19 +302,19 @@ class S {
       _('Please fill in all three fields.', 'Remplissez les trois champs, s\'il vous plaît.');
   String get passwordTooShort => _(
       'Your password needs to be at least 10 characters.',
-      'Ton mot de passe doit contenir au moins 10 caractères.');
+      'Votre mot de passe doit contenir au moins 10 caractères.');
   String get settingUp => _('Setting up…', 'Création…');
 
   // Consent
   String consentTitle(String name) => _(
       'Before you start, $name, here\'s how Between uses your check-ins.',
-      'Avant de commencer, $name, comment Between utilise vos nouvelles.');
+      'Avant de commencer, $name, comment Between utilise vos suivis.');
   // providerKey: who reads the check-ins (null = on their own).
   String consentBullet1(String? providerKey) => providerKey == null
       ? _('Your check-ins stay private to you. No one else sees them.',
-          'Tes nouvelles restent privées. Personne d\'autre ne les voit.')
+          'Vos suivis restent privés. Personne d\'autre ne les voit.')
       : _('Your check-ins are shared with your ${_providerEn[providerKey] ?? 'provider'} as short summaries, not always the raw recording.',
-          'Vos nouvelles sont partagées avec votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} sous forme de courts résumés, pas toujours l\'enregistrement brut.');
+          'Vos suivis sont partagés avec votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} sous forme de courts résumés, pas toujours l\'enregistrement brut.');
   String get consentBullet2 => _(
       'If you turn on AI summaries below, an AI model analyzes what you send to write the summary and to find patterns over time (mood, themes, timing). Under Quebec\'s privacy law (Law 25), this counts as "profiling" of your health information.',
       'Si vous activez les résumés par IA ci-dessous, un modèle d\'IA analyse ce que vous envoyez pour rédiger le résumé et repérer des tendances dans le temps (humeur, thèmes, moments). Selon la loi québécoise sur la vie privée (loi 25), cela constitue du « profilage » de vos renseignements de santé.');
@@ -322,24 +322,24 @@ class S {
       ? _('You can leave it off and still check in. Your entries are saved exactly as you wrote them, with no AI analysis.',
           'Vous pouvez le laisser désactivé et faire quand même vos suivis. Ils sont enregistrés exactement comme vous les avez écrits, sans analyse par IA.')
       : _('You can leave it off and still send check-ins. They\'ll go to your ${_providerEn[providerKey] ?? 'provider'} exactly as you wrote them, with no AI analysis.',
-          'Vous pouvez le laisser désactivé et envoyer quand même vos nouvelles. Elles iront à votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} exactement comme vous les avez écrites, sans analyse par IA.');
+          'Vous pouvez le laisser désactivé et envoyer quand même vos suivis. Ils iront à votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} exactement comme vous les avez écrites, sans analyse par IA.');
   String get consentBullet4 => _(
       'You can see everything the app has on file about you at any time, change this choice, and ask for your history to be deleted.',
       'Vous pouvez voir en tout temps tout ce que l\'application conserve à votre sujet, changer ce choix et demander la suppression de votre historique.');
   String get aiSummariesTrends => _('AI summaries & trends', 'Résumés par IA et tendances');
   String get offByDefault =>
-      _('Off by default. Your choice, changeable anytime.', 'Désactivé par défaut. Ton choix, modifiable en tout temps.');
+      _('Off by default. Your choice, changeable anytime.', 'Désactivé par défaut. Votre choix, modifiable en tout temps.');
   String get consentCrisis => _(
       'Between is not a crisis or emergency service. If you\'re in immediate danger or thinking about suicide, call or text 988 (Suicide Crisis Helpline) or call 911. Don\'t wait on this app.',
       'Between n\'est pas un service de crise ou d\'urgence. Si vous êtes en danger immédiat ou pensez au suicide, appelez ou textez le 988 (Ligne d\'aide en cas de crise suicidaire) ou composez le 911. N\'attendez pas après cette application.');
   String get consentAgree => _(
       'I understand how my check-ins are used and processed, and I consent to that use as described above.',
-      'Je comprends comment mes nouvelles sont utilisées et traitées, et je consens à cette utilisation telle que décrite ci-dessus.');
+      'Je comprends comment mes suivis sont utilisés et traités, et je consens à cette utilisation telle que décrite ci-dessus.');
   String get saving => _('Saving…', 'Enregistrement…');
 
   // Home / check-in
   String get myHistory => _('My history', 'Mon historique');
-  String get myDataSettings => _('My data & settings', 'Mes données et réglages');
+  String get myDataSettings => _('My data & settings', 'Mes données et paramètres');
   String hi(String name) => _('Hi $name.', 'Salut $name.');
   // Check-in habit chip: days with a check-in in the last 7 (not a streak).
   String streakUnit(int s) => _('of the last 7 days', 'des 7 derniers jours');
@@ -419,7 +419,7 @@ class S {
       'Ou enregistrez une note vocale. Ce qui est le plus simple pour vous.');
   String get micOff => _(
       'Microphone access is off. You can type instead, or allow it in settings.',
-      'L\'accès au micro est désactivé. Tu peux écrire à la place, ou l\'autoriser dans les réglages.');
+      'L\'accès au micro est désactivé. Vous pouvez écrire à la place, ou l\'autoriser dans les réglages.');
   // ---- Professional side (therapists, physios, coaches…) ----
   String get proEntry => _('Are you a professional? Sign in to your dashboard',
       'Vous travaillez avec des clients? Connectez-vous à votre tableau de bord');
@@ -491,14 +491,14 @@ class S {
       'L\'enregistrement de séance, la facturation et l\'import/export sont sur le site.');
   String get proOpenWebsite => _('Open the full dashboard', 'Ouvrir le tableau de bord complet');
   String get proMessages => _('Messages', 'Messages');
-  String get proMessage => _('Message', 'Écrire');
+  String get proMessage => _('Message', 'Message');
   String get proMessageHint => _('Write a message…', 'Écrivez un message…');
   String get proSend => _('Send', 'Envoyer');
   String get proNoMessages => _('No messages yet. When you write, they get an email saying so, never the message itself.',
       'Aucun message pour l\'instant. La personne reçoit un courriel l\'avisant, jamais le message lui-même.');
   String get proNotJoinedMsg => _('They haven\'t joined yet: they\'ll see your message once they do.',
       'Cette personne ne s\'est pas encore jointe : elle verra votre message à son arrivée.');
-  String get proSeen => _('Seen', 'Vu');
+  String get proSeen => _('Seen', 'Lu');
   String get proNotCrisis => _('Messages are not for emergencies. Between is not a crisis service.',
       'Les messages ne servent pas aux urgences. Between n\'est pas un service de crise.');
   String get proNeedsNow => _('Needs attention now', 'À contacter dès que possible');
@@ -613,9 +613,9 @@ class S {
       'Dites un mot sur ce qui s\'est passé : enregistrez, écrivez ou touchez une étiquette.');
   String get addMoodTags => _('Add mood & tags (optional)', 'Ajouter humeur et étiquettes (facultatif)');
   String get moodRightNow => _('Mood right now', 'Humeur en ce moment');
-  String get illSetIt => _('I\'ll set it', 'Je la règle');
+  String get illSetIt => _('I\'ll set it', 'Je l\'indique');
   String get letBetweenEstimate =>
-      _('Let Between estimate', 'Between l\'estime');
+      _('Let Between estimate', 'Laisser Between estimer');
   String get betweenWillReadMood => _(
       'Between will read your mood from your check-in.',
       'Between estimera votre humeur à partir de votre suivi.');
@@ -846,30 +846,30 @@ class S {
   String earlierMessages(int n) =>
       _('Earlier messages ($n)', 'Messages précédents ($n)');
   String get showOnlyLatest =>
-      _('Show only the latest', 'Afficher seulement le dernier');
+      _('Show only the latest', 'Afficher seulement le plus récent');
   String get messageLabel => _('Message', 'Message');
   // Pain scale (physio, kinesiology, osteopathy, OT) — mirrors the website.
   String get painRightNow => _('Pain right now', 'Douleur en ce moment');
-  String get noPain => _('No pain', 'Aucune douleur');
+  String get noPain => _('No pain', 'Aucune');
   String get severe => _('Severe', 'Sévère');
   String get betweenWillReadPain => _(
       'Between will use the worst spot on your body map, or estimate your pain from what you write.',
       'Between utilisera la zone la plus douloureuse de votre carte, ou estimera votre douleur à partir de ce que vous écrivez.');
   String get illPick => _('I\'ll pick', 'Je choisis');
-  String get notSureYet => _('Not sure yet', 'Pas encore sûr');
+  String get notSureYet => _('Not sure', 'Je ne sais pas');
   String get betweenWillPickTopic => _(
       'No problem: Between will pick the theme from your check-in.',
       'Pas de souci : Between choisira le thème à partir de votre suivi.');
   String get whereHurts =>
       _('Where does it hurt or feel sore?', 'Où avez-vous mal ou des courbatures?');
   String get addSorePhoto =>
-      _('Add a photo of the sore area', 'Ajouter une photo de la zone douloureuse');
+      _('Add a photo of the sore area', 'Ajoutez une photo de la zone douloureuse');
   String get photoAttached => _('Photo attached', 'Photo jointe');
   String get takePhoto => _('Take a photo', 'Prendre une photo');
   String get chooseFromLibrary =>
       _('Choose from library', 'Choisir dans la galerie');
   String get writeOrSpeak => _('Write or speak', 'Écrire ou parler');
-  String get answerQuestions => _('Answer questions', 'Répondre aux questions');
+  String get answerQuestions => _('Answer questions', 'Répondre à des questions');
   String get yourAnswerHint => _('Your answer…', 'Votre réponse…');
   String get low => _('Low', 'Bas');
   String get high => _('High', 'Élevé');
@@ -979,7 +979,7 @@ class S {
       ? _('Your check-in was saved, but please don\'t wait on anyone if you\'re in danger right now.',
           'Votre suivi a été enregistré, mais n\'attendez après personne si vous êtes en danger maintenant.')
       : _('Your check-in was sent and your ${_providerEn[providerKey] ?? 'provider'} has been notified, but please don\'t wait on anyone if you\'re in danger right now.',
-          'Vos nouvelles ont été envoyées et votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} a été avisé, mais n\'attendez après personne si vous êtes en danger maintenant.');
+          'Votre suivi a été envoyé et votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} en a été informé, mais n\'attendez après personne si vous êtes en danger maintenant.');
   String get undo => _('Didn\'t mean to send it? Undo (15 min)', 'Envoyé par erreur? Annuler (15 min)');
   // My progress / recovery-over-time view
   String get myProgress => _('My progress', 'Mes progrès');
@@ -1005,7 +1005,7 @@ class S {
       'No sore spots in your latest check-in, nice work.',
       'Aucune zone sensible dans votre dernier suivi, beau travail.');
   String get trendCleared => _('cleared', 'disparue');
-  String get trendEasing => _('easing', 'en amélioration');
+  String get trendEasing => _('easing', 'en baisse');
   String get trendSteady => _('about the same', 'stable');
   String get trendFlaring => _('flaring', 'en hausse');
   String get wasLabel => _('was', 'était');
@@ -1013,7 +1013,7 @@ class S {
   // Check-in detail
   String get checkInDetail => _('Check-in', 'Suivi');
   String get yourWords => _('Your words', 'Vos mots');
-  String get painMapLabel => _('Pain map', 'Carte de la douleur');
+  String get painMapLabel => _('Pain map', 'Carte de douleur');
   String get photoLabel => _('Photo', 'Photo');
   String get photoUnavailable =>
       _('Photo unavailable.', 'Photo indisponible.');
@@ -1076,7 +1076,7 @@ class S {
   String get coachComposerBody => _(
       'Write a line, record a voice note, or answer a few questions, the moment something comes up.',
       'Écrivez un mot, enregistrez une note vocale, ou répondez à quelques questions, dès que quelque chose survient.');
-  String get coachProgressTitle => _('Your progress', 'Vos progrès');
+  String get coachProgressTitle => _('Your progress', 'Votre progression');
   String get coachProgressBody => _(
       'Tap here anytime to see your trends and recovery over time. You can print it, or save it as a PDF to bring to an appointment.',
       'Touchez ici à tout moment pour voir vos tendances et votre rétablissement au fil du temps. Vous pouvez l’imprimer, ou l’enregistrer en PDF pour l’apporter à un rendez-vous.');
@@ -1144,25 +1144,25 @@ class S {
       _('Check-in removed. Nothing was kept.', 'Nouvelle supprimée. Rien n\'a été conservé.');
 
   // History
-  String get myCheckIns => _('My check-ins', 'Mes nouvelles');
-  String get noCheckIns => _('No check-ins yet.', 'Aucune nouvelle pour l\'instant.');
+  String get myCheckIns => _('My check-ins', 'Mes suivis');
+  String get noCheckIns => _('No check-ins yet.', 'Aucun suivi pour l\'instant.');
   String mood(Object v) => _('mood $v/10', 'humeur $v/10');
-  String get aiSummary => _('AI summary', 'Résumé par IA');
+  String get aiSummary => _('AI summary', 'Résumé IA');
   String get notAccurate => _('This isn\'t accurate', 'Ce n\'est pas exact');
   String get flaggedInaccurate =>
       _('Flagged as not accurate', 'Signalé comme non exact');
   String flaggedSnack(String? providerKey) => providerKey == null
       ? _('Flagged as not accurate.', 'Signalé comme non exact.')
       : _('Flagged. Your ${_providerEn[providerKey] ?? 'provider'} will see this summary is marked as not accurate.',
-          'Signalé. Ton ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} verra que ce résumé est marqué comme non exact.');
+          'Signalé. Votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} verra que ce résumé est marqué comme non exact.');
   String get voiceMemo => _('Voice memo', 'Note vocale');
 
   // Settings
   String aiSummariesDesc(String? providerKey) => providerKey == null
       ? _('When on, an AI model summarizes your check-ins and finds patterns for you. When off, they\'re saved exactly as you wrote them.',
-          'Quand c\'est activé, un modèle d\'IA résume vos nouvelles et repère des tendances pour vous. Quand c\'est désactivé, elles sont enregistrées exactement comme vous les avez écrites.')
+          'Quand c\'est activé, un modèle d\'IA résume vos suivis et repère des tendances pour vous. Quand c\'est désactivé, ils sont enregistrés exactement comme vous les avez écrites.')
       : _('When on, an AI model summarizes your check-ins for your ${_providerEn[providerKey] ?? 'provider'}. When off, they see exactly what you wrote.',
-          'Quand c\'est activé, un modèle d\'IA résume vos nouvelles pour votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'}. Quand c\'est désactivé, cette personne voit exactement ce que vous avez écrit.');
+          'Quand c\'est activé, un modèle d\'IA résume vos suivis pour votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'}. Quand c\'est désactivé, cette personne voit exactement ce que vous avez écrit.');
   String get visitWebsite => _('betweenpsych.com', 'betweenpsych.com');
   String get previewCategory =>
       _('Preview a category', 'Aperçu d\'une catégorie');
@@ -1171,7 +1171,7 @@ class S {
       'Voyez à quoi ressemble le suivi pour chaque profession. Juste pour essayer. Ça ne change pas votre compte.');
   String get previewDefault =>
       _('My account (default)', 'Mon compte (par défaut)');
-  String get groupOnYourOwn => _('On your own', 'Par vous-même');
+  String get groupOnYourOwn => _('On your own', 'Pour vous-même');
   String get groupWithProfessional =>
       _('With a professional', 'Avec une professionnelle ou un professionnel');
   String get viewHomepage => _('View the welcome screen', 'Voir l\'écran d\'accueil');
@@ -1189,42 +1189,42 @@ class S {
   String get turnOnAiTitle => _('Turn on AI summaries?', 'Activer les résumés par IA?');
   String turnOnAiBody(String? providerKey) => providerKey == null
       ? _('An AI model will analyze your check-ins to write summaries and find patterns over time. This counts as profiling of your health information, and you can turn it off again at any time.',
-          'Un modèle d\'IA analysera vos nouvelles pour rédiger des résumés et repérer des tendances dans le temps. Cela constitue du profilage de vos renseignements de santé, et vous pouvez le désactiver en tout temps.')
+          'Un modèle d\'IA analysera vos suivis pour rédiger des résumés et repérer des tendances dans le temps. Cela constitue du profilage de vos renseignements de santé, et vous pouvez le désactiver en tout temps.')
       : _('An AI model will analyze your check-ins to write summaries for your ${_providerEn[providerKey] ?? 'provider'} and find patterns over time. This counts as profiling of your health information, and you can turn it off again at any time.',
-          'Un modèle d\'IA analysera vos nouvelles pour rédiger des résumés destinés à votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} et repérer des tendances dans le temps. Cela constitue du profilage de vos renseignements de santé, et vous pouvez le désactiver en tout temps.');
+          'Un modèle d\'IA analysera vos suivis pour rédiger des résumés destinés à votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} et repérer des tendances dans le temps. Cela constitue du profilage de vos renseignements de santé, et vous pouvez le désactiver en tout temps.');
   String get notNow => _('Not now', 'Pas maintenant');
   String get iConsent => _('I consent', 'Je consens');
   String get whatsOnFile => _('What\'s on file about me', 'Ce qui est conservé à mon sujet');
   String whatsOnFileDesc(String? providerKey) => providerKey == null
-      ? _('Every check-in and summary on file.', 'Chaque nouvelle et résumé conservé.')
+      ? _('Every check-in and summary on file.', 'Chaque suivi et résumé conservé.')
       : _('Every check-in and summary your ${_providerEn[providerKey] ?? 'provider'} can see.',
-          'Chaque nouvelle et résumé que votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} peut voir.');
+          'Chaque suivi et résumé que votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} peut voir.');
   String get requestDeletion => _('Request deletion of my history', 'Demander la suppression de mon historique');
   String get requestDeletionDesc => _(
       'Removes all your check-ins and summaries. Your right, anytime.',
-      'Supprimez toutes vos nouvelles et résumés. C\'est votre droit, en tout temps.');
+      'Supprimez tous vos suivis et résumés. C\'est votre droit, en tout temps.');
   String get downloadMyData => _('Download my data', 'Télécharger mes données');
   String get downloadMyDataDesc => _(
       'Get a full copy of your data to paste into a note or email.',
       'Obtenez une copie complète de vos données à coller dans une note ou un courriel.');
   String get dataCopied => _(
       'Your data is copied to the clipboard. Paste it somewhere safe to keep it.',
-      'Tes données sont copiées dans le presse-papiers. Colle-les quelque part pour les conserver.');
+      'Vos données sont copiées dans le presse-papiers. Collez-les quelque part pour les conserver.');
   String get dataExportFailed => _(
       'Could not prepare your data. Please try again.',
       'Impossible de préparer vos données. Veuillez réessayer.');
   String get deleteHistoryTitle =>
-      _('Delete my check-in history?', 'Supprimer mon historique de nouvelles?');
+      _('Delete my check-in history?', 'Supprimer mon historique de suivis?');
   String deleteHistoryBody(String? providerKey) => providerKey == null
       ? _('This removes all of your check-ins and summaries from the app. This can\'t be undone.',
-          'Cela supprime toutes vos nouvelles et résumés de l\'application. Cette action est irréversible.')
+          'Cela supprime tous vos suivis et résumés de l\'application. Cette action est irréversible.')
       : _('This removes all of your check-ins and summaries from your ${_providerEn[providerKey] ?? 'provider'}\'s view and from the app. This can\'t be undone.',
-          'Cela supprime toutes vos nouvelles et résumés de la vue de votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} et de l\'application. Cette action est irréversible.');
+          'Cela supprime tous vos suivis et résumés de la vue de votre ${_providerFr[providerKey] ?? 'intervenant ou intervenante'} et de l\'application. Cette action est irréversible.');
   String get keepIt => _('Keep it', 'Garder');
   String get deleteEverything => _('Delete everything', 'Tout supprimer');
   String get historyDeleted => _(
       'Your check-in history has been deleted.',
-      'Ton historique de nouvelles a été supprimé.');
+      'Votre historique de suivis a été supprimé.');
   String get logOut => _('Log out', 'Déconnexion');
   // Delete my account (required by the App Store; same on the website).
   String get deleteAccount => _('Delete my account', 'Supprimer mon compte');
@@ -1247,7 +1247,7 @@ class S {
       _('Connect with my professional', 'Me relier à la personne qui me suit');
   String get connectProDesc => _(
       'Seeing a professional who uses Between? Ask them to add you, then enter the invite code they send. Your account, goals and notes stay yours.',
-      'Une personne qui utilise Between vous suit? Demandez-lui de vous ajouter, puis entrez le code d\'invitation reçu. Votre compte, vos objectifs et vos notes restent à vous.');
+      'Vous êtes suivi ou suivie par quelqu\'un qui utilise Between? Demandez-lui de vous ajouter, puis entrez le code d\'invitation reçu. Votre compte, vos objectifs et vos notes restent à vous.');
   String get inviteCodeHint => _('Invite code', 'Code d\'invitation');
   String get shareEarlier => _('Also share my earlier check-ins with them',
       'Partager aussi mes suivis précédents avec cette personne');
@@ -1259,10 +1259,10 @@ class S {
       'Arrêter mon abonnement personnel à la fin de la période (le forfait de la personne qui vous suit couvre vos suivis)');
   String get connectButton => _('Connect', 'Me relier');
   String get enterInviteCode => _('Enter the invite code from your professional.',
-      'Entrez le code d\'invitation de votre professionnel.');
+      'Entrez le code d\'invitation de la personne qui vous suit.');
   String get connectedDone => _(
       'You are connected. Your professional will see your check-ins from now on.',
-      'C\'est fait. Votre professionnel verra vos suivis à partir de maintenant.');
+      'C\'est fait. La personne qui vous suit verra vos suivis à partir de maintenant.');
   String get planStopsAtPeriodEnd => _(
       'Your personal subscription stops at the end of this period.',
       'Votre abonnement personnel s\'arrête à la fin de la période.');
@@ -1273,13 +1273,13 @@ class S {
       'Ce que vous avez envoyé avant le $date reste privé.');
   String get historyShared => _(
       'They can see your check-ins, including the earlier ones you shared.',
-      'Votre professionnel voit vos suivis, y compris les précédents que vous avez partagés.');
+      'La personne qui vous suit voit vos suivis, y compris les précédents que vous avez partagés.');
   String get disconnectPro =>
       _('Disconnect from my professional', 'Retirer le lien avec la personne qui me suit');
   String disconnectBody(String name) => _(
       'Disconnect from $name? They lose access to your account right away, and what they added (program, messages, plan questions) is removed. Your check-ins, goals and notes stay with you.',
       'Vous déconnecter de $name? Cette personne perd l\'accès à votre compte immédiatement, et ce qu\'elle a ajouté (programme, messages, questions du plan) est retiré. Vos suivis, objectifs et notes restent à vous.');
-  String get disconnectButton => _('Disconnect', 'Me déconnecter');
+  String get disconnectButton => _('Disconnect', 'Déconnecter');
   String get disconnectedDone => _(
       'You are disconnected. Your account is yours alone again.',
       'C\'est fait : le lien est retiré. Votre compte n\'appartient de nouveau qu\'à vous.');
@@ -1289,7 +1289,7 @@ class S {
       _('Delete my account', 'Supprimer mon compte');
   String get accountDeleted => _(
       'Your account has been deleted.',
-      'Ton compte a été supprimé.');
+      'Votre compte a été supprimé.');
 
   // Tags: shown translated, but the value sent to the server stays the English
   // key so the therapist dashboard (English) stays consistent.

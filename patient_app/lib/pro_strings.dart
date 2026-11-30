@@ -55,7 +55,7 @@ extension ProStrings on S {
       case 'insurer':
         return _t('Report for an insurer', 'Rapport pour un assureur');
       case 'school':
-        return _t('Letter to a school or workplace', "Lettre à une école ou un milieu de travail");
+        return _t('Letter to a school or workplace', 'Lettre à une école ou un employeur');
       default:
         return _t('Progress report', 'Rapport d’évolution');
     }
@@ -229,7 +229,7 @@ extension ProStrings on S {
   String get tDigest => _t('Caseload digest', 'Synthèse des suivis');
   String get tDigestPriorities => _t('Who to see first', 'Qui voir en premier');
   String get tOutcomes => _t('Outcomes', 'Résultats');
-  String get tImproving => _t('Improving', 'En amélioration');
+  String get tImproving => _t('Improving', 'En progrès');
   String get tSteady => _t('Steady', 'Stable');
   String get tDeclining => _t('Declining', 'En baisse');
   String get tTracking => _t('Still tracking', 'Suivi en cours');
@@ -397,13 +397,13 @@ extension ProStrings on S {
       'What your clients see at the top of their app. The clinic name shows with Premium.',
       'Ce que vos clients voient en haut de leur application. Le nom de la clinique s’affiche avec Premium.');
   String get tClinicName => _t('Clinic name', 'Nom de la clinique');
-  String get tWelcomeNote => _t('Welcome note', 'Mot de bienvenue');
+  String get tWelcomeNote => _t('Welcome note', 'Mot d’accueil');
   String get tCalendar => _t('Calendar link', 'Lien de calendrier');
   String get tCalendarLead => _t(
       'Paste the private calendar (iCal) link from your booking software. Between fills in each client’s next session.',
       'Collez le lien de calendrier privé (iCal) de votre logiciel de rendez-vous. Between remplit la prochaine séance de chaque client.');
   String get tCalendarConnect => _t('Connect calendar', 'Connecter le calendrier');
-  String get tCalendarSync => _t('Refresh now', 'Actualiser maintenant');
+  String get tCalendarSync => _t('Refresh now', 'Actualiser');
   String get tCalendarDisconnect => _t('Disconnect', 'Déconnecter');
   String tCalendarStatus(String host, int? matched, int? events) => _t(
       'Connected to $host${matched != null ? ' · $matched of ${events ?? 0} upcoming matched' : ''}',
