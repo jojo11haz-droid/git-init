@@ -3643,14 +3643,14 @@
   }
 </style>
 <script>
-  // Apply the saved light/dark choice before first paint (no flash). With no
-  // saved choice the CSS follows the device via prefers-color-scheme.
-  // The choice is also kept in a cookie shared by betweenpsych.com and
-  // www.betweenpsych.com (their localStorage is separate), so both agree.
+  // The site follows the device's light/dark setting (and changes with it).
+  // A choice the header toggle used to save would override the device, so
+  // clear it; the toggle now only changes the current visit.
   try{
-    var _m=document.cookie.match(/(?:^|;\s*)btw_theme=(dark|light)/), _t=_m?_m[1]:null;
-    if(!_t){ _t=localStorage.getItem('btw_theme'); }
-    if(_t==='dark'||_t==='light') document.documentElement.setAttribute('data-theme',_t);
+    localStorage.removeItem('btw_theme');
+    var _x='btw_theme=; path=/; max-age=0; SameSite=Lax';
+    document.cookie=_x;
+    if(/(^|\.)betweenpsych\.com$/.test(location.hostname)) document.cookie=_x+'; domain=.betweenpsych.com';
   }catch(e){}
 </script>
 </head>
@@ -23816,7 +23816,7 @@
 </script>
 <script>
   // Light / dark theme toggle. Reflects the current effective theme in the
-  // button icon, flips on click, and remembers the choice.
+  // button icon and flips it for this visit; the device's setting leads.
   (function(){
     var btn=document.getElementById('btwThemeBtn'); if(!btn) return;
     // The sun/moon icons are both in the button's markup; CSS shows the right
@@ -23828,12 +23828,8 @@
     }
     btn.addEventListener('click', function(){
       var next = isDark()?'light':'dark';
+      // For this visit only: the site follows the device again next time.
       document.documentElement.setAttribute('data-theme', next);
-      try{ localStorage.setItem('btw_theme', next); }catch(e){}
-      try{
-        var dom = /(^|\.)betweenpsych\.com$/.test(location.hostname) ? '; domain=.betweenpsych.com' : '';
-        document.cookie = 'btw_theme=' + next + '; path=/; max-age=31536000; SameSite=Lax' + dom + (location.protocol === 'https:' ? '; Secure' : '');
-      }catch(e){}
     });
   })();
 
