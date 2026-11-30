@@ -400,6 +400,47 @@ class AppState extends ChangeNotifier {
 
   bool get signedIn => patient != null;
 
+  /// The site owner is previewing the patient or individual side (from the
+  /// professional app's owner tools). Nothing is saved or sent.
+  bool get preview => _api.previewPatient != null;
+  bool previewIndividual = false;
+
+  /// Open the patient side as a preview account, the website's
+  /// makePreviewPatient: an individual has no professional; a client gets the
+  /// professional's field ([clinicianAccountType], [clinicianDiscipline]).
+  void startPreview({
+    required bool individual,
+    required String name,
+    String? email,
+    String? clinicianAccountType,
+    String? clinicianDiscipline,
+  }) {
+    final raw = <String, dynamic>{
+      'id': '__preview__',
+      'display_name': '$name (preview)',
+      'email': email ?? '',
+      'plan': 'patient_monthly',
+      'subscription_status': 'active',
+      'is_premium': true,
+      'ai_consent_enabled': true,
+      'consent_recorded_at': DateTime.now().toIso8601String(),
+      'clinician_account_type': individual ? null : clinicianAccountType,
+      'clinician_discipline': individual ? null : clinicianDiscipline,
+      'clinician_name': individual ? null : name,
+      'check_in_mode_lock': 'any',
+    };
+    previewIndividual = individual;
+    _api.previewPatient = raw;
+    patient = Patient(raw);
+    notifyListeners();
+  }
+
+  void stopPreview() {
+    _api.previewPatient = null;
+    patient = null;
+    notifyListeners();
+  }
+
   Future<void> setLang(AppLang value) async {
     if (lang == value) return;
     lang = value;
@@ -517,6 +558,10 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    if (preview) {
+      stopPreview();
+      return;
+    }
     try {
       await _api.post('/api/patient/logout');
     } catch (_) {

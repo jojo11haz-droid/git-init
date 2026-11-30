@@ -180,8 +180,11 @@ class ProSignatureScreen extends StatelessWidget {
 
 /// A text the AI drafted, editable, with copy.
 class _DraftBox extends StatelessWidget {
-  const _DraftBox({required this.controller});
+  const _DraftBox({required this.controller, required this.title});
   final TextEditingController controller;
+
+  /// The PDF's title (e.g. "Progress note · Sam").
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +193,14 @@ class _DraftBox extends StatelessWidget {
       title: s.tAiDraft,
       trailing: ValueListenableBuilder<TextEditingValue>(
         valueListenable: controller,
-        builder: (_, v, __) => ProCopyButton(v.text),
+        builder: (_, v, __) => Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(
+            tooltip: s.tPdf,
+            icon: const Icon(Icons.picture_as_pdf_outlined, color: BtwColors.moss),
+            onPressed: v.text.isEmpty ? null : () => proPrintText(context, title, v.text),
+          ),
+          ProCopyButton(v.text),
+        ]),
       ),
       child: TextField(
         controller: controller,
@@ -213,21 +223,33 @@ class ProNoteScreen extends StatefulWidget {
 
 class _ProNoteScreenState extends State<ProNoteScreen> {
   final _findings = TextEditingController();
+  final _assessment = TextEditingController();
+  final _plan = TextEditingController();
   final _note = TextEditingController();
   bool _busy = false, _needsData = false;
 
   @override
   void dispose() {
     _findings.dispose();
+    _assessment.dispose();
+    _plan.dispose();
     _note.dispose();
     super.dispose();
   }
 
   Future<void> _draft() async {
     setState(() => _busy = true);
+    // The website's dictation sections: each part goes into the notes under
+    // its heading ("Assessment: …"), and the note is written from all of it.
+    final s = context.read<AppState>().s;
+    final parts = [
+      if (_findings.text.trim().isNotEmpty) '${s.tFindings}: ${_findings.text.trim()}',
+      if (_assessment.text.trim().isNotEmpty) '${s.tAssessment}: ${_assessment.text.trim()}',
+      if (_plan.text.trim().isNotEmpty) '${s.tPlanSec}: ${_plan.text.trim()}',
+    ];
     final d = await proRun(context, () async => _map(await proApi(context).post(
         '/api/patients/${widget.clientId}/note',
-        {'findings': _findings.text.trim(), 'lang': _lang(context)})));
+        {'findings': parts.join('\n'), 'lang': _lang(context)})));
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -245,13 +267,17 @@ class _ProNoteScreenState extends State<ProNoteScreen> {
       ProCard(
         title: s.tNoteFindings,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          TextField(
-            controller: _findings,
-            minLines: 3,
-            maxLines: 8,
-            maxLength: 4000,
-            decoration: InputDecoration(hintText: s.tNoteFindingsHint),
-          ),
+          Text(s.tNoteFindingsHint, style: const TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
+          const SizedBox(height: 6),
+          for (final f in [(_findings, s.tFindings), (_assessment, s.tAssessment), (_plan, s.tPlanSec)])
+            TextField(
+              controller: f.$1,
+              minLines: 2,
+              maxLines: 6,
+              maxLength: 1500,
+              decoration: InputDecoration(labelText: f.$2),
+            ),
+          Text(s.tDictateHint, style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton(
@@ -262,7 +288,7 @@ class _ProNoteScreenState extends State<ProNoteScreen> {
         ]),
       ),
       if (_needsData) ProCard(child: Text(s.tNeedsData)),
-      if (_note.text.isNotEmpty) _DraftBox(controller: _note),
+      if (_note.text.isNotEmpty) _DraftBox(controller: _note, title: '${s.tNote} · ${widget.name}'),
     ]);
   }
 }
@@ -336,7 +362,8 @@ class _ProReportScreenState extends State<ProReportScreen> {
         ]),
       ),
       if (_needsData) ProCard(child: Text(s.tNeedsData)),
-      if (_report.text.isNotEmpty) _DraftBox(controller: _report),
+      if (_report.text.isNotEmpty)
+        _DraftBox(controller: _report, title: '${s.tReportKindName(_kind)} · ${widget.name}'),
     ]);
   }
 }

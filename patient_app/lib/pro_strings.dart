@@ -1,3 +1,4 @@
+import 'pro_state.dart';
 import 'strings.dart';
 
 /// Strings for the professional side's tools (client tools, caseload
@@ -310,6 +311,83 @@ extension ProStrings on S {
   String get tSinceLastSession => _t('since last session', 'depuis la dernière séance');
   String get tMostCommonTheme => _t('most common theme:', 'thème le plus fréquent :');
 
+  String get tAddFromPhoto => _t('Add from a photo of a list', "Ajouter à partir d'une photo de liste");
+  String get tAddFromPhotoSub => _t('A printed schedule or a handwritten list. Only first names are kept.',
+      'Un horaire imprimé ou une liste écrite à la main. Seuls les prénoms sont conservés.');
+  String get tAddFromList => _t('Paste or type a list of names', 'Coller ou écrire une liste de noms');
+  String get tListHint => _t('One name per line', 'Un nom par ligne');
+  String get tTakePhoto => _t('Take a photo', 'Prendre une photo');
+  String get tChoosePhoto => _t('Choose a photo', 'Choisir une photo');
+  String get tContinue => _t('Continue', 'Continuer');
+  String get tNoNamesFound => _t('No names found in that photo. Try a clearer one, or type them.',
+      'Aucun nom trouvé sur cette photo. Essayez une photo plus nette, ou écrivez-les.');
+  String tReviewNames(int n) => _t('$n names found', '$n noms trouvés');
+  String get tReviewNamesLead => _t('Untick anyone you don’t want to add. Each gets their own invite code.',
+      'Décochez les personnes à ne pas ajouter. Chacune reçoit son propre code d’invitation.');
+  String tAddedN(int n) => _t(n == 1 ? '1 person added' : '$n people added', n == 1 ? '1 personne ajoutée' : '$n personnes ajoutées');
+  String tAddedCapped(int n) => _t('$n added: your plan’s limit was reached.', '$n ajoutées : la limite de votre forfait est atteinte.');
+
+  String get tFindings => _t('Findings', 'Constats');
+  String get tAssessment => _t('Assessment', 'Évaluation');
+  String get tPlanSec => _t('Plan', 'Plan');
+  String get tDictateHint => _t('Tip: tap the microphone on your keyboard to dictate.',
+      'Astuce : touchez le micro de votre clavier pour dicter.');
+  String get tPdf => _t('Save as PDF or print', 'Enregistrer en PDF ou imprimer');
+
+  String get tCopyEmr => _t('Copy summary for EMR', 'Copier le résumé pour votre dossier');
+  String get tDraftAi => _t('Draft with AI', "Rédiger avec l'IA");
+  String get tUndo => _t('Undo', 'Annuler');
+
+  /// The website's buildEmrSummary: a plain-text summary to paste into an EMR.
+  String emrSummary(String name, List<ProCheckIn> items, bool pain, String Function(String) tag) {
+    String d(DateTime t) {
+      const en = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const fr = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+      return isFr ? '${t.day} ${fr[t.month - 1]} ${t.year}' : '${en[t.month - 1]} ${t.day}, ${t.year}';
+    }
+
+    String nf(num v) => isFr ? v.toStringAsFixed(1).replaceAll('.', ',') : v.toStringAsFixed(1);
+    final list = items.toList()..sort((a, b) => a.at.compareTo(b.at));
+    final n = list.length;
+    final rated = list.where((c) => c.mood != null).toList();
+    final avg = rated.isEmpty ? null : rated.map((c) => c.mood!).reduce((a, b) => a + b) / rated.length;
+    final counts = <String, int>{};
+    for (final c in list) {
+      for (final t in c.tags) {
+        counts[t] = (counts[t] ?? 0) + 1;
+      }
+    }
+    final top = (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+        .take(3)
+        .map((e) => '${tag(e.key)} (${e.value}×)')
+        .toList();
+    final risk = list.where((c) => c.risk).length;
+    final lbl = tAvgLabel(pain);
+    final lines = <String>[
+      _t('Between | between-session check-in summary', 'Between | résumé des suivis entre les séances'),
+      '${_t('Patient:', 'Patient :')} $name',
+      if (n > 0) '${_t('Period:', 'Période :')} ${d(list.first.at)}–${d(list.last.at)} ($n ${tCheckInsN(n)})',
+      if (avg != null) '${lbl[0].toUpperCase()}${lbl.substring(1)}: ${scoreWord(avg, pain)} (${nf(avg)}/10)',
+      if (top.isNotEmpty) '${_t('Top themes:', 'Thèmes principaux :')} ${top.join(', ')}',
+      if (risk > 0) '${_t('Flagged:', 'Signalé :')} $risk ${tCheckInsN(risk)} ${_t('with a possible safety concern', 'avec une possible préoccupation de sécurité')}',
+      '',
+      _t('Recent check-ins:', 'Suivis récents :'),
+      for (final c in list.reversed.take(5))
+        () {
+          final score = c.mood != null ? ' · ${pain ? _t('pain', 'douleur') : _t('mood', 'humeur')} ${c.mood}/10' : '';
+          final flag = c.risk ? ' · ${_t('flagged', 'signalé(s)')}' : '';
+          var sum = c.summary.replaceAll(RegExp(r'\s+'), ' ').trim();
+          if (sum.length > 220) sum = '${sum.substring(0, 217)}…';
+          final tags = c.tags.isEmpty ? '' : ' [${c.tags.map(tag).join(', ')}]';
+          return '- ${d(c.at)}$score$flag: $sum$tags';
+        }(),
+      '',
+      _t('Generated by Between (betweenpsych.com). Shared with patient consent. Not a clinical or crisis record.',
+          "Généré par Between (betweenpsych.com). Partagé avec le consentement de la personne. N'est pas un dossier clinique ou de crise."),
+    ];
+    return lines.join('\n');
+  }
+
   String get tInClinicToday => _t('In clinic today', "En clinique aujourd'hui");
   String tPeopleCount(int n) => isFr ? '$n ${n == 1 ? 'personne' : 'personnes'}' : '$n ${n == 1 ? 'person' : 'people'}';
 
@@ -356,6 +434,10 @@ extension ProStrings on S {
 
   // ---- Owner tools ----
   String get tAdmin => _t('Owner tools', 'Outils de propriétaire');
+  String get tPreviewPatient => _t('Preview the patient view', 'Aperçu de la vue patient');
+  String get tPreviewIndividual => _t('Preview the individual view', 'Aperçu de la vue individuelle');
+  String get tPreviewLead => _t('Preview the patient side of the product. Nothing there is saved or sent.',
+      'Aperçu du côté patient du produit. Rien n’y est enregistré ni envoyé.');
   String get tOverview => _t('Overview', 'Aperçu');
   String get tLicence => _t('Licence review', 'Vérification des permis');
   String get tVerify => _t('Verify', 'Vérifier');

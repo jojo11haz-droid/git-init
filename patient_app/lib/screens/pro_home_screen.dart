@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../api.dart';
@@ -153,6 +154,144 @@ class _ProHomeScreenState extends State<ProHomeScreen>
     if (r == 'tour' && mounted) _startTour();
   }
 
+  /// How to add: one person, a photo of a list, or a pasted list (the
+  /// website's "Add patients from a photo or list").
+  Future<void> _addMenu() async {
+    final s = context.read<AppState>().s;
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.person_add_alt_1_rounded),
+            title: Text(s.proAdd),
+            onTap: () => Navigator.of(ctx).pop('one'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: Text(s.tAddFromPhoto),
+            subtitle: Text(s.tAddFromPhotoSub),
+            onTap: () => Navigator.of(ctx).pop('photo'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.list_alt_rounded),
+            title: Text(s.tAddFromList),
+            onTap: () => Navigator.of(ctx).pop('list'),
+          ),
+        ]),
+      ),
+    );
+    if (!mounted || v == null) return;
+    if (v == 'one') return _add();
+    List<String> names = [];
+    if (v == 'photo') {
+      final src = await showModalBottomSheet<ImageSource>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(s.tTakePhoto),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(s.tChoosePhoto),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+            ),
+          ]),
+        ),
+      );
+      if (src == null || !mounted) return;
+      final file = await ImagePicker().pickImage(source: src, maxWidth: 2000, imageQuality: 85);
+      if (file == null || !mounted) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
+      final d = await proRun(context,
+          () => proApi(context).postBytes('/api/patients/scan-file', bytes, 'image/jpeg'));
+      if (d is Map && d['names'] is List) {
+        names = (d['names'] as List).map((e) => '$e').where((e) => e.trim().isNotEmpty).toList();
+      }
+      if (d != null && names.isEmpty && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.tNoNamesFound)));
+        return;
+      }
+    } else {
+      final ctrl = TextEditingController();
+      final text = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s.tAddFromList),
+          content: TextField(
+            controller: ctrl,
+            minLines: 5,
+            maxLines: 12,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(hintText: s.tListHint),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.cancel)),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(ctrl.text), child: Text(s.tContinue)),
+          ],
+        ),
+      );
+      ctrl.dispose();
+      if (text == null) return;
+      names = text
+          .split(RegExp(r'[\n,;]+'))
+          .map((e) => e.trim().split(RegExp(r'\s+')).first)
+          .where((e) => e.isNotEmpty)
+          .toSet()
+          .toList();
+    }
+    if (names.isEmpty || !mounted) return;
+    await _reviewNames(names);
+  }
+
+  /// Check the names (first names only, as on the website), then add them all.
+  Future<void> _reviewNames(List<String> found) async {
+    final s = context.read<AppState>().s;
+    final pro = context.read<ProState>();
+    final keep = {for (final n in found) n: true};
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(s.tReviewNames(found.length)),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(shrinkWrap: true, children: [
+              Text(s.tReviewNamesLead, style: const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+              for (final n in found)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: keep[n],
+                  title: Text(n),
+                  onChanged: (v) => setD(() => keep[n] = v == true),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.cancel)),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(s.proAddBtn)),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final names = keep.entries.where((e) => e.value).map((e) => e.key).toList();
+    if (names.isEmpty) return;
+    final d = await proRun(context, () => proApi(context).post('/api/patients/import', {'names': names}));
+    if (d is Map) {
+      await pro.loadClients();
+      if (!mounted) return;
+      final n = (d['createdCount'] as num?)?.toInt() ?? 0;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(d['capped'] == true ? s.tAddedCapped(n) : s.tAddedN(n))));
+    }
+  }
+
   Future<void> _add() async {
     final s = context.read<AppState>().s;
     final pro = context.read<ProState>();
@@ -294,7 +433,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: _kAdd,
-        onPressed: _add,
+        onPressed: _addMenu,
         backgroundColor: BtwColors.moss,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -710,6 +849,17 @@ class _ProClientScreenState extends State<ProClientScreen> {
     final s = context.read<AppState>().s;
     final api = proApi(context);
     final pro = context.read<ProState>();
+    if (v == 'emr') {
+      final items = _items ?? const <ProCheckIn>[];
+      if (items.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.proNoCheckIns)));
+        return;
+      }
+      final text = s.emrSummary(c.name, items, pro.painMode, s.tagLabel);
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.tCopied)));
+      return;
+    }
     if (v == 'web') {
       await showDialog<void>(
         context: context,
@@ -808,6 +958,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
           tooltip: s.tClientOptions,
           onSelected: (v) => _option(v, c),
           itemBuilder: (_) => [
+            PopupMenuItem(value: 'emr', child: Text(s.tCopyEmr)),
             if (!c.left) PopupMenuItem(value: 'mode', child: Text(s.tCheckInMode)),
             if (!c.left && c.raw['own_account'] != true)
               PopupMenuItem(value: 'invite', child: Text(s.tNewInvite)),
@@ -1165,10 +1316,30 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
   bool _sending = false;
   String? _error;
 
+  /// What the box held before "Draft with AI" or "Improve wording", so the
+  /// change can be undone (the website's Undo).
+  String? _undo;
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// The website's "Draft with AI": a short warm message from their check-ins.
+  Future<void> _draftAi() async {
+    final lang = context.read<AppState>().s.isFr ? 'fr' : 'en';
+    setState(() => _sending = true);
+    final d = await proRun(context, () => proApi(context)
+        .get('/api/patients/${widget.client.id}/encouragement?lang=$lang'));
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      if (d is Map && '${d['message'] ?? ''}'.isNotEmpty) {
+        _undo = _text.text;
+        _text.text = '${d['message']}';
+      }
+    });
   }
 
   @override
@@ -1207,7 +1378,12 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
         () => proApi(context).post('/api/clinician/polish-message', {'text': text}));
     if (!mounted) return;
     setState(() => _sending = false);
-    if (d is Map && d['message'] is String) _text.text = d['message'] as String;
+    if (d is Map && d['message'] is String) {
+      setState(() {
+        _undo = _text.text;
+        _text.text = d['message'] as String;
+      });
+    }
   }
 
   Future<void> _send() async {
@@ -1288,6 +1464,25 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
                   style: const TextStyle(
                       fontSize: 11.5, color: BtwColors.inkSoft)),
             ),
+            if (widget.client.joined && !widget.client.left)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(children: [
+                  TextButton.icon(
+                    onPressed: _sending ? null : _draftAi,
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                    label: Text(s.tDraftAi),
+                  ),
+                  if (_undo != null)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _text.text = _undo!;
+                        _undo = null;
+                      }),
+                      child: Text(s.tUndo),
+                    ),
+                ]),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
               child: Row(

@@ -47,6 +47,31 @@ class ApiClient {
   /// (X-Btw-Field). The server honours it for the owner's account only.
   String? field;
 
+  /// The site owner previewing the patient or individual side (as on the
+  /// website): patient-scope calls are answered here with an empty preview
+  /// account, and nothing is saved or sent.
+  Map<String, dynamic>? previewPatient;
+
+  static const previewRefusal = 'This is a preview: nothing here is saved or sent.';
+  static const previewRefusalFr = 'Ceci est un aperçu : rien ici n’est enregistré ni envoyé.';
+
+  dynamic _previewAnswer(String method, String path) {
+    if (method != 'GET') {
+      throw ApiException(403, _fr ? previewRefusalFr : previewRefusal);
+    }
+    final p = path.split('?').first;
+    if (p == '/api/patient/me') return {'patient': previewPatient};
+    if (p == '/api/patient/check-ins' || p == '/api/patient/future-notes' || p == '/api/patient/health') {
+      return <dynamic>[];
+    }
+    if (p == '/api/patient/messages') return {'messages': <dynamic>[]};
+    if (p == '/api/patient/topics') return {'topics': <dynamic>[]};
+    if (p == '/api/patient/documents') return {'documents': <dynamic>[]};
+    if (p == '/api/patient/exercises') return {'exercises': <dynamic>[]};
+    if (p == '/api/patient/reflection') return {'needsData': true};
+    return <String, dynamic>{};
+  }
+
   /// The app's current language code ('en' or 'fr'), read on every call. In
   /// French the server is told so (X-Btw-Lang) and answers errors in French.
   String Function()? langOf;
@@ -62,6 +87,9 @@ class ApiClient {
       };
 
   Future<dynamic> _send(String method, String path, [Object? body]) async {
+    if (previewPatient != null && path.startsWith('/api/patient')) {
+      return _previewAnswer(method, path);
+    }
     final uri = resolveApiUri(path);
     final request = http.Request(method, uri);
     request.headers.addAll(_headers(json: body != null));
@@ -91,6 +119,9 @@ class ApiClient {
 
   /// Authenticated GET returning raw bytes (e.g. the patient's own photo).
   Future<Uint8List> getBytes(String path) async {
+    if (previewPatient != null && path.startsWith('/api/patient')) {
+      throw ApiException(403, _fr ? previewRefusalFr : previewRefusal);
+    }
     final response = await http
         .get(resolveApiUri(path), headers: _headers())
         .timeout(const Duration(seconds: 30));
@@ -109,6 +140,28 @@ class ApiClient {
       _send('PUT', path, body ?? const {});
   Future<dynamic> delete(String path, [Object? body]) =>
       _send('DELETE', path, body);
+  /// POST raw bytes with the session (a photo of a list to read names from).
+  Future<dynamic> postBytes(String path, List<int> bytes, String mime) async {
+    final response = await http
+        .post(resolveApiUri(path),
+            headers: {..._headers(), 'Content-Type': mime}, body: bytes)
+        .timeout(const Duration(seconds: 60));
+    dynamic data;
+    try {
+      data = jsonDecode(response.body);
+    } catch (_) {
+      data = null;
+    }
+    if (response.statusCode >= 400) {
+      throw ApiException(
+          response.statusCode,
+          (data is Map && data['error'] is String)
+              ? data['error'] as String
+              : (_fr ? 'Lecture impossible (${response.statusCode}).' : 'Could not read that (${response.statusCode}).'));
+    }
+    return data;
+  }
+
   Future<dynamic> patch(String path, [Object? body]) =>
       _send('PATCH', path, body ?? const {});
 

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
 import '../api.dart';
@@ -49,6 +52,47 @@ Future<bool> proConfirm(BuildContext context,
     ),
   );
   return ok == true;
+}
+
+// The built-in PDF font covers Latin-1 only: swap curly quotes and dashes
+// for plain ones (French accents are kept), as the patient's print does.
+String _pdfSafe(String t) => t
+    .replaceAll('’', "'")
+    .replaceAll('‘', "'")
+    .replaceAll('“', '"')
+    .replaceAll('”', '"')
+    .replaceAll('→', '->')
+    .replaceAll('–', '-')
+    .replaceAll('—', '-')
+    .replaceAll('…', '...')
+    .replaceAll('•', '-')
+    .replaceAll(RegExp(r'[^\x00-\xFF\n]'), '');
+
+/// A note or report as a PDF in the phone's print sheet, which can also save
+/// it to Files or share it (the website's Save as PDF / Print / Word).
+Future<void> proPrintText(BuildContext context, String title, String body) async {
+  final s = context.read<AppState>().s;
+  final messenger = ScaffoldMessenger.of(context);
+  final doc = pw.Document();
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.letter,
+    margin: const pw.EdgeInsets.all(48),
+    build: (_) => [
+      pw.Text(_pdfSafe(title),
+          style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: const PdfColor(0.118, 0.298, 0.525))),
+      pw.SizedBox(height: 12),
+      for (final para in _pdfSafe(body).split('\n'))
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(bottom: 4),
+          child: pw.Text(para, style: const pw.TextStyle(fontSize: 11, lineSpacing: 2)),
+        ),
+    ],
+  ));
+  try {
+    await Printing.layoutPdf(onLayout: (_) => doc.save(), name: title);
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(s.printFailed)));
+  }
 }
 
 /// A white rounded card, as on the website's dashboard panels.

@@ -823,6 +823,11 @@ class S {
   String get followUpLabel => _('Follow-up', 'Précision');
   String get journalPacks => _('Journaling packs', 'Trousses de journal');
   String get myCheckIn => _('My check-in', 'Mon suivi');
+  String get previewPatientNote => _('Previewing the patient view. Nothing here is saved or sent.',
+      'Aperçu de la vue patient. Rien ici n’est enregistré ni envoyé.');
+  String get previewIndividualNote => _('Previewing the individual view. Nothing here is saved or sent.',
+      'Aperçu de la vue individuelle. Rien ici n’est enregistré ni envoyé.');
+  String get previewExit => _('Back to my dashboard', 'Retour à mon tableau de bord');
   String get trackQuestion => _('What do you want to keep track of?', 'Que voulez-vous suivre ?');
   String get modeLockedQuestions => _('Your check-ins are set to the guided questions.',
       'Vos suivis sont réglés sur les questions guidées.');

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../pro_state.dart';
 import '../pro_strings.dart';
 import '../theme.dart';
 import 'pro_widgets.dart';
@@ -31,7 +32,46 @@ class ProAdminScreen extends StatelessWidget {
         );
     Widget json(String title, String path) =>
         _JsonScreen(title: title, path: path);
+    void preview(bool individual) {
+      final pro = context.read<ProState>();
+      // The professional's field behind the preview (the website's
+      // PREVIEW_CLINICIAN): account type and discipline.
+      const byField = {
+        'therapy': ['therapist', null], 'recovery': ['mentor', null], 'schools': ['school', null],
+        'fitness': ['trainer', null], 'sports': ['coach', 'sports'], 'physio': ['coach', 'physio'],
+        'kinesiology': ['coach', 'kinesiology'], 'osteo': ['coach', 'osteo'],
+        'occupational': ['coach', 'occupational'], 'neuropsych': ['coach', 'neuropsych'],
+        'nutrition': ['coach', 'nutrition'], 'speech': ['coach', 'speech'],
+      };
+      final f = byField[pro.field] ?? const ['therapist', null];
+      context.read<AppState>().startPreview(
+        individual: individual,
+        name: pro.myName.isEmpty ? 'You' : pro.myName,
+        email: pro.me?['email'] as String?,
+        clinicianAccountType: f[0],
+        clinicianDiscipline: f[1],
+      );
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    }
+
     return ProPage(title: s.tAdmin, children: [
+      ProCard(
+        title: s.tPreviewLead,
+        child: Column(children: [
+          ListTile(
+            leading: const Icon(Icons.person_outline_rounded, color: BtwColors.moss),
+            title: Text(s.tPreviewPatient),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => preview(false),
+          ),
+          ListTile(
+            leading: const Icon(Icons.self_improvement_rounded, color: BtwColors.moss),
+            title: Text(s.tPreviewIndividual),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => preview(true),
+          ),
+        ]),
+      ),
       ProCard(
         child: Column(children: [
           go(Icons.dashboard_outlined, s.tOverview, () => const _OverviewScreen()),

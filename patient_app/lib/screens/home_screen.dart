@@ -1119,6 +1119,24 @@ class _HomeScreenState extends State<HomeScreen>
       body: SafeArea(
         child: Column(
           children: [
+            // The site owner previewing this side, as on the website.
+            if (state.preview)
+              Container(
+                width: double.infinity,
+                color: BtwColors.mossLight,
+                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                        state.previewIndividual ? s.previewIndividualNote : s.previewPatientNote,
+                        style: const TextStyle(fontSize: 12.5, color: BtwColors.moss)),
+                  ),
+                  TextButton(
+                    onPressed: state.stopPreview,
+                    child: Text(s.previewExit),
+                  ),
+                ]),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(28, 16, 16, 0),
               child: Row(
