@@ -4,7 +4,8 @@ import 'strings.dart';
 /// insights, settings and the owner's tools), in English and French. French
 /// is gender-neutral and uses "vous", like the rest of the app.
 extension ProStrings on S {
-  String _t(String en, String fr) => isFr ? fr : en;
+  // In the professional's field's words (client, patient, player…).
+  String _t(String en, String fr) => fieldWord(isFr ? fr : en);
 
   // ---- Shared ----
   String get tCopy => _t('Copy', 'Copier');
@@ -60,14 +61,82 @@ extension ProStrings on S {
   }
 
   String get tReportDraft => _t('Draft the report', 'Rédiger le rapport');
-  String get tProgram => _t('Program', 'Programme');
+  // What the between-session program is called in this field (the
+  // website's hepKind / HEP_WORDS): exercises, practices, habits, daily
+  // recovery practices, strategies or home practice.
+  String get _hep {
+    final f = S.proField;
+    if (const ['physio', 'kinesiology', 'osteo', 'occupational', 'sports', 'fitness'].contains(f)) return 'exercise';
+    if (f == 'nutrition') return 'habit';
+    if (f == 'speech') return 'speech';
+    if (f == 'recovery') return 'recovery';
+    if (f == 'schools') return 'school';
+    return 'practice';
+  }
+
+  String _hw(Map<String, List<String>> m) {
+    final v = m[_hep] ?? m['practice']!;
+    return isFr ? v[1] : v[0];
+  }
+
+  String get tProgram => _hw(const {
+        'exercise': ['Home exercise program', "Programme d'exercices à domicile"],
+        'practice': ['Between-session practice', 'Pratique entre les séances'],
+        'habit': ['Habits to practise', 'Habitudes à pratiquer'],
+        'recovery': ['Daily recovery practices', 'Pratiques de rétablissement quotidiennes'],
+        'school': ['Strategies to practise', 'Stratégies à pratiquer'],
+        'speech': ['Home practice program', 'Programme de pratique à la maison'],
+      });
+  bool get tProgramIsExercise => _hep == 'exercise';
+  String get tExtApp => _t('Their exercises are in another app', 'Ses exercices sont dans une autre application');
+  String get tExtAppName => _t('App name, e.g. Wibbi', "Nom de l'application, p. ex. Wibbi");
+  String get tExtAppMeta => _t(
+      'Their check-in asks whether they did their exercises (yes / some / no) instead of listing them.',
+      'Son suivi demande si les exercices ont été faits (oui / en partie / non) au lieu de les lister.');
+  String get tExtAppStats => _t('Did their exercises (last 2 weeks)', 'Exercices faits (2 dernières semaines)');
+  String tAdherence(int n, int of) => _t('Done in $n of $of check-ins (2 weeks)', 'Fait dans $n suivis sur $of (2 semaines)');
   String get tProgramEmpty => _t('No items in the program yet.', 'Aucun élément dans le programme pour le moment.');
-  String get tExerciseName => _t('Exercise name', "Nom de l'exercice");
+  String get tExerciseName => _hw(const {
+        'exercise': ['Exercise name', "Nom de l'exercice"],
+        'practice': ['Practice name', 'Nom de la pratique'],
+        'habit': ['Habit', 'Habitude'],
+        'recovery': ['Practice name', 'Nom de la pratique'],
+        'school': ['Strategy', 'Stratégie'],
+        'speech': ['Practice activity', 'Activité de pratique'],
+      });
   String get tExerciseDesc => _t('Description for the client', 'Description pour la personne suivie');
-  String get tExerciseDose => _t('Dosage (e.g. 3 × 10, daily)', 'Dosage (ex. 3 × 10, chaque jour)');
-  String get tAddItem => _t('Add an item', 'Ajouter un élément');
-  String get tSuggest => _t('Suggest with AI', "Suggérer avec l'IA");
-  String get tSuggestGoal => _t('Goal (optional)', 'Objectif (facultatif)');
+  String get tExerciseDose => _hw(const {
+        'exercise': ['Dose, e.g. 3 x 10', 'Dosage, p. ex. 3 x 10'],
+        'practice': ['How often, e.g. daily, 5 min', 'Fréquence, p. ex. chaque jour, 5 min'],
+        'habit': ['How often, e.g. daily', 'Fréquence, p. ex. chaque jour'],
+        'recovery': ['How often, e.g. every evening', 'Fréquence, p. ex. chaque soir'],
+        'school': ['When, e.g. before homework', 'Quand, p. ex. avant les devoirs'],
+        'speech': ['How often, e.g. 10 min, 5 days a week', 'Fréquence, p. ex. 10 min, 5 jours par semaine'],
+      });
+  String get tAddItem => _hw(const {
+        'exercise': ['Add exercise', "Ajouter l'exercice"],
+        'practice': ['Add practice', 'Ajouter la pratique'],
+        'habit': ['Add habit', "Ajouter l'habitude"],
+        'recovery': ['Add practice', 'Ajouter la pratique'],
+        'school': ['Add strategy', 'Ajouter la stratégie'],
+        'speech': ['Add activity', 'Ajouter une activité'],
+      });
+  String get tSuggest => _hw(const {
+        'exercise': ['Suggest exercises', 'Suggérer des exercices'],
+        'practice': ['Suggest practices', 'Suggérer des pratiques'],
+        'habit': ['Suggest habits', 'Suggérer des habitudes'],
+        'recovery': ['Suggest practices', 'Suggérer des pratiques'],
+        'school': ['Suggest strategies', 'Suggérer des stratégies'],
+        'speech': ['Suggest home practice', 'Suggérer de la pratique à la maison'],
+      });
+  String get tSuggestGoal => _hw(const {
+        'exercise': ['Goal or area, e.g. knee pain on stairs, early stage', 'Objectif ou zone, p. ex. douleur au genou dans les escaliers, début'],
+        'practice': ['Goal, e.g. worry at night, low motivation', 'Objectif, p. ex. inquiétudes le soir, peu de motivation'],
+        'habit': ['Goal, e.g. more energy in the afternoon', "Objectif, p. ex. plus d'énergie l'après-midi"],
+        'recovery': ['Goal, e.g. cravings in the evening', 'Objectif, p. ex. envies le soir'],
+        'school': ['Goal, e.g. focus during homework', 'Objectif, p. ex. concentration pendant les devoirs'],
+        'speech': ['Goal, e.g. /s/ in conversation, fluency on the phone', 'Objectif, p. ex. le /s/ en conversation, la fluidité au téléphone'],
+      });
   String get tReview => _t('Review the program', 'Revoir le programme');
   String get tApply => _t('Apply', 'Appliquer');
   String tReviewAction(String a) {

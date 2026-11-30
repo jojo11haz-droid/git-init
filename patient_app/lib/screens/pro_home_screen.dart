@@ -7,6 +7,8 @@ import '../app_state.dart';
 import '../pro_state.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../body_map.dart' show painSummary;
+import 'checkin_detail_screen.dart';
 import 'coach_tour.dart';
 import 'pro_settings_screen.dart';
 import 'pro_admin_screen.dart';
@@ -95,6 +97,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
   final _kFirst = GlobalKey();
   final _kAdd = GlobalKey();
   final _kMenu = GlobalKey();
+  final _kInsights = GlobalKey();
   bool _tourOn = false;
 
   void _startTour() {
@@ -110,6 +113,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
         CoachStep(targetKey: _kFilter, title: s.proTourSortTitle, body: s.proTourSortBody),
         CoachStep(targetKey: _kFirst, title: s.proTourOpenTitle, body: s.proTourOpenBody),
         CoachStep(targetKey: _kAdd, title: s.proTourAddTitle, body: s.proTourAddBody),
+        CoachStep(targetKey: _kInsights, title: s.proTourInsightsTitle, body: s.proTourInsightsBody),
         CoachStep(targetKey: _kMenu, title: s.proTourMenuTitle, body: s.proTourMenuBody),
         CoachStep(title: s.proTourDoneTitle, body: s.proTourDoneBody),
       ],
@@ -251,6 +255,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
         actions: [
           const Center(child: LanguageToggle()),
           IconButton(
+            key: _kInsights,
             tooltip: s.tInsights,
             icon: const Icon(Icons.insights_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
@@ -910,7 +915,20 @@ class _CheckInTile extends StatelessWidget {
     final s = context.watch<AppState>().s;
     final when =
         '${_day(ci.at)} ${ci.at.hour.toString().padLeft(2, '0')}:${ci.at.minute.toString().padLeft(2, '0')}';
-    return Container(
+    final pro = context.watch<ProState>();
+    final pain = pro.painMode;
+    final full = CheckIn(ci.raw, tagField: pro.field);
+    final pm = full.painMap;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => CheckInDetailScreen(
+                checkIn: full,
+                pain: pain,
+                loadPhoto: () => proApi(context)
+                    .getBytes('/api/patients/$clientId/check-ins/${ci.id}/photo'),
+              ))),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -929,7 +947,7 @@ class _CheckInTile extends StatelessWidget {
                     fontSize: 12.5, color: BtwColors.inkSoft)),
             const Spacer(),
             if (ci.mood != null)
-              Text(s.proMood(ci.mood!),
+              Text(pain ? s.proPain(ci.mood!) : s.proMood(ci.mood!),
                   style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -980,12 +998,34 @@ class _CheckInTile extends StatelessWidget {
               label: Text(s.tViewPhoto),
             ),
           ],
+          if (full.exerciseStatus != null) ...[
+            const SizedBox(height: 6),
+            Text('${s.exercisesLabel}: ${s.exerciseStatusLabel(full.exerciseStatus!)}',
+                style: const TextStyle(fontSize: 13)),
+          ],
+          for (final a in full.planAnswers)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('${a.key} · ${s.planAnswerLabel(a.value)}',
+                  style: const TextStyle(fontSize: 13)),
+            ),
+          if (pm != null) ...[
+            const SizedBox(height: 6),
+            Text(painSummary(pm, full.painSens, s.isFr),
+                style: const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+          ],
+          if ((full.followupQuestion ?? '').isNotEmpty &&
+              (full.followupAnswer ?? '').isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('${s.followUpLabel}: ${full.followupQuestion}\n${full.followupAnswer}',
+                style: const TextStyle(fontSize: 13, height: 1.4)),
+          ],
           if (ci.tags.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: ci.tags
+              children: full.tags
                   .take(6)
                   .map((tg) => Container(
                         padding: const EdgeInsets.symmetric(
@@ -1000,6 +1040,7 @@ class _CheckInTile extends StatelessWidget {
             ),
           ],
         ],
+      ),
       ),
     );
   }

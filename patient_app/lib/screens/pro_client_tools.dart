@@ -357,6 +357,50 @@ class _ProProgramScreenState extends State<ProProgramScreen> {
   String _caution = '';
   bool _busy = false;
   String? _error;
+  List<Map<String, dynamic>> _checkIns = [];
+  final _extApp = TextEditingController();
+
+  ProClient? get _client {
+    for (final c in context.read<ProState>().clients) {
+      if (c.id == widget.clientId) return c;
+    }
+    return null;
+  }
+
+  bool get _external => _client?.raw['hep_external'] == true;
+
+  @override
+  void dispose() {
+    _extApp.dispose();
+    super.dispose();
+  }
+
+  /// Check-ins from the last two weeks, for adherence (as on the website).
+  List<Map<String, dynamic>> get _recent {
+    final cutoff = DateTime.now().subtract(const Duration(days: 14));
+    return _checkIns.where((c) {
+      final t = DateTime.tryParse('${c['submitted_at'] ?? ''}');
+      return t != null && t.isAfter(cutoff);
+    }).toList();
+  }
+
+  ({int n, int of}) _adherence(String exId) {
+    final r = _recent;
+    final n = r.where((c) => c['exercises_done'] is List && (c['exercises_done'] as List).contains(exId)).length;
+    return (n: n, of: r.length);
+  }
+
+  Future<void> _setExternal(bool external, String app) async {
+    final c = _client;
+    final d = await proRun(context, () => proApi(context).put(
+        '/api/patients/${widget.clientId}/exercise-source', {'external': external, 'app': app}));
+    if (d is Map && c != null && mounted) {
+      setState(() {
+        c.raw['hep_external'] = d['external'] == true;
+        c.raw['hep_app'] = d['app'];
+      });
+    }
+  }
 
   String get _base => '/api/patients/${widget.clientId}/exercises';
 
@@ -372,7 +416,12 @@ class _ProProgramScreenState extends State<ProProgramScreen> {
   Future<void> _load() async {
     final s = context.read<AppState>().s;
     try {
-      final d = _map(await proApi(context).get(_base));
+      final api = proApi(context);
+      final client = _client;
+      final d = _map(await api.get(_base));
+      final cis = await api.get('/api/patients/${widget.clientId}/check-ins');
+      _checkIns = cis is List ? cis.map(_map).toList() : <Map<String, dynamic>>[];
+      _extApp.text = '${client?.raw['hep_app'] ?? ''}';
       if (mounted) {
         setState(() {
           _items = _list(d['exercises']);
@@ -479,8 +528,8 @@ class _ProProgramScreenState extends State<ProProgramScreen> {
     }
   }
 
-  Widget _itemTile(Map<String, dynamic> e, {Widget? trailing}) {
-    final sub = [e['dosage'], e['description']].where((v) => v != null && '$v'.trim().isNotEmpty).join(' · ');
+  Widget _itemTile(Map<String, dynamic> e, {Widget? trailing, String? extra}) {
+    final sub = [e['dosage'], e['description'], extra].where((v) => v != null && '$v'.trim().isNotEmpty).join(' · ');
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text('${e['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -514,12 +563,41 @@ class _ProProgramScreenState extends State<ProProgramScreen> {
                 : Column(children: [
                     for (final e in items)
                       _itemTile(e,
+                          extra: _recent.isEmpty
+                              ? null
+                              : s.tAdherence(_adherence('${e['id']}').n, _adherence('${e['id']}').of),
                           trailing: IconButton(
                             tooltip: s.tDelete,
                             icon: const Icon(Icons.delete_outline_rounded, color: BtwColors.inkSoft),
                             onPressed: () => _remove('${e['id']}'),
                           )),
                   ]),
+          ),
+        if (s.tProgramIsExercise && items != null)
+          ProCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(s.tExtApp),
+                subtitle: Text(s.tExtAppMeta, style: const TextStyle(fontSize: 12.5)),
+                value: _external,
+                onChanged: (v) => _setExternal(v, _extApp.text.trim()),
+              ),
+              if (_external) ...[
+                TextField(
+                  controller: _extApp,
+                  maxLength: 40,
+                  decoration: InputDecoration(labelText: s.tExtAppName),
+                  onSubmitted: (v) => _setExternal(true, v.trim()),
+                ),
+                if (_recent.any((c) => c['exercise_status'] != null)) ...[
+                  ProLabel(s.tExtAppStats),
+                  Text(['yes', 'some', 'no']
+                      .map((k) => '${_recent.where((c) => c['exercise_status'] == k).length} ${s.exerciseStatusLabel(k)}')
+                      .join(' · ')),
+                ],
+              ],
+            ]),
           ),
         Wrap(spacing: 8, children: [
           OutlinedButton.icon(

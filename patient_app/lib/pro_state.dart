@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api.dart';
+import 'strings.dart';
 
 /// One person on a professional's caseload, as the dashboard lists them.
 class ProClient {
@@ -168,10 +169,41 @@ class ProState extends ChangeNotifier {
   bool get signedIn => me != null;
   String get myName => (me?['name'] as String?) ?? '';
 
+  /// The website's field key for this account (or the owner's preview):
+  /// therapy, physio, kinesiology, osteo, occupational, neuropsych, speech,
+  /// nutrition, sports, fitness, schools or recovery. Drives the words used
+  /// for people, the list title, the scale and the program's name.
+  String? get field {
+    if (fieldAs != null) return fieldAs;
+    final m = me;
+    if (m == null) return null;
+    switch (m['account_type']) {
+      case 'mentor':
+        return 'recovery';
+      case 'school':
+        return 'schools';
+      case 'trainer':
+        return 'fitness';
+      case 'coach':
+        final d = '${m['discipline'] ?? ''}';
+        return fieldKeys.contains(d) ? d : 'sports';
+      default:
+        final d = '${m['discipline'] ?? ''}';
+        return fieldKeys.contains(d) ? d : 'therapy';
+    }
+  }
+
+  // Keep the shared strings in step with the signed-in account's field.
+  @override
+  void notifyListeners() {
+    S.proField = signedIn ? field : null;
+    super.notifyListeners();
+  }
+
   /// Physio-style fields score pain (higher = worse), as on the website.
   /// When the owner previews a field, that field decides.
   bool get painMode => const ['physio', 'kinesiology', 'osteo', 'occupational']
-      .contains(fieldAs ?? me?['discipline']);
+      .contains(field);
 
   /// Set after a correct password when the account has two-step sign-in on.
   String? mfaToken;

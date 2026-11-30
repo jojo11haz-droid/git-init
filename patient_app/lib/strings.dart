@@ -1,5 +1,7 @@
 import 'dart:ui' show PlatformDispatcher;
 
+import 'field_words.dart';
+
 /// Language the patient app is shown in. English and Quebec French.
 enum AppLang { en, fr }
 
@@ -21,6 +23,14 @@ class S {
 
   bool get isFr => lang == AppLang.fr;
   String _(String en, String fr) => isFr ? fr : en;
+
+  /// The signed-in professional's field (therapy, physio, sports…), set by
+  /// ProState, so the professional side uses that field's words for people
+  /// (client, patient, player, member, student), like the website.
+  static String? proField;
+
+  /// [t] with "patient"/"client" in the professional's field's word.
+  String fieldWord(String t) => fieldNoun(t, proField, isFr);
 
   // Shared
   String get logIn => _('Log in', 'Connexion');
@@ -423,7 +433,7 @@ class S {
   String get proCodeLead => _('Two-step sign-in is on for this account. Enter the 6-digit code.',
       'La connexion en deux étapes est activée pour ce compte. Entrez le code à 6 chiffres.');
   String get proVerify => _('Verify', 'Vérifier');
-  String get proCaseload => _('Your caseload', 'Vos suivis');
+  String get proCaseload => caseloadTitle(proField, isFr);
   String proHello(String n) {
     final h = DateTime.now().hour;
     final g = h < 5
@@ -454,13 +464,13 @@ class S {
   String get proNew => _('New check-ins', 'Nouveaux suivis');
   String get proAll => _('Everyone', 'Tout le monde');
   String get proLeft => _('No longer seeing', 'Suivi terminé');
-  String get proEmpty => _('No one on your caseload yet. Add someone: a first name is all you need.',
-      'Personne dans vos suivis pour l\'instant. Ajoutez une personne : un prénom suffit.');
+  String get proEmpty => _('No one ${caseloadPhrase(proField, false)} yet. Add someone: a first name is all you need.',
+      'Personne ${caseloadPhrase(proField, true)} pour l\'instant. Ajoutez une personne : un prénom suffit.');
   String get proNoMatch => _('No one matches that name.', 'Personne ne correspond à ce nom.');
-  String get proAdd => _('Add someone', 'Ajouter une personne');
+  String get proAdd => _(fieldWord('Add a client'), 'Ajouter une personne');
   String get proAddHint => _('First name or initials', 'Prénom ou initiales');
   String get proAddBtn => _('Add', 'Ajouter');
-  String proAdded(String n) => _('$n is on your caseload', '$n fait partie de vos suivis');
+  String proAdded(String n) => _('$n is ${caseloadPhrase(proField, false)}', '$n est ${caseloadPhrase(proField, true)}');
   String get proInviteLead => _('Share this one-time code. They enter it in the Between app or on the website to join.',
       'Partagez ce code à usage unique. La personne l\'entre dans l\'app Between ou sur le site pour se joindre.');
   String get proCopyCode => _('Copy code', 'Copier le code');
@@ -477,8 +487,8 @@ class S {
   String get proSaveNote => _('Save note', 'Enregistrer la note');
   String get proNoteSaved => _('Note saved', 'Note enregistrée');
   String get proNextSession => _('Next session', 'Prochaine séance');
-  String get proMoreOnWeb => _('Session recording, notes, reports and import/export are on the website.',
-      'L\'enregistrement de séance, les notes, les rapports et l\'import/export sont sur le site.');
+  String get proMoreOnWeb => _('Session recording, billing and import/export are on the website.',
+      'L\'enregistrement de séance, la facturation et l\'import/export sont sur le site.');
   String get proOpenWebsite => _('Open the full dashboard', 'Ouvrir le tableau de bord complet');
   String get proMessages => _('Messages', 'Messages');
   String get proMessage => _('Message', 'Écrire');
@@ -501,7 +511,7 @@ class S {
   String get proChangeNext => _('Change', 'Modifier');
   String get proClearNext => _('Clear', 'Effacer');
   String get proTourMenuItem => _('Walkthrough', 'Visite guidée');
-  String get proTourHiTitle => _('Your caseload, in your pocket', 'Vos suivis, dans votre poche');
+  String get proTourHiTitle => _('${caseloadTitle(proField, false)}, in your pocket', '${caseloadTitle(proField, true)}, dans votre poche');
   String get proTourHiBody => _('A 30-second tour of the professional side. You can skip anytime.',
       'Une visite de 30 secondes du côté professionnel. Vous pouvez passer en tout temps.');
   String get proTourDayTitle => _('Your day at a glance', 'Votre journée en un coup d\'œil');
@@ -511,14 +521,17 @@ class S {
   String get proTourSortBody => _('Red needs attention now, amber is doing okay, green is doing well. Tap one to see just those people, or search by name.',
       'Rouge : à contacter dès que possible, orange : ça va, vert : va bien. Touchez-en un pour ne voir que ces personnes, ou cherchez par nom.');
   String get proTourOpenTitle => _('Open someone', 'Ouvrez une fiche');
-  String get proTourOpenBody => _('Their check-ins, your private note, the next session, and Message to write to them. "Replied" means they answered you.',
-      'Ses suivis, votre note privée, la prochaine séance, et « Écrire » pour lui envoyer un message. « A répondu » veut dire que la personne vous a répondu.');
+  String get proTourOpenBody => _('Their check-ins, your private note, the next session, Message to write to them, and tools: session prep, progress note, report, program and more. "Replied" means they answered you.',
+      'Ses suivis, votre note privée, la prochaine séance, « Écrire » pour lui envoyer un message, et des outils : préparation de séance, note de suivi, rapport, programme et plus. « A répondu » veut dire que la personne vous a répondu.');
+  String get proTourInsightsTitle => _('Insights', 'Aperçus');
+  String get proTourInsightsBody => _('Who needs you today, safety alerts, a digest of your whole list, outcomes and the time Between saved you.',
+      'Qui a besoin de vous aujourd\'hui, les alertes de sécurité, une synthèse de toute votre liste, les résultats et le temps que Between vous a fait gagner.');
   String get proTourAddTitle => _('Add someone', 'Ajoutez une personne');
   String get proTourAddBody => _('A first name is all you need. You get a one-time code to share, and they join from the app or the website.',
       'Un prénom suffit. Vous recevez un code à usage unique à partager, et la personne se joint depuis l\'app ou le site.');
-  String get proTourMenuTitle => _('The full dashboard', 'Le tableau de bord complet');
-  String get proTourMenuBody => _('Session recording, chart notes, reports and import/export are on the website. Open it from here, replay this tour, or sign out.',
-      'L\'enregistrement de séance, les notes au dossier, les rapports et l\'import/export sont sur le site. Ouvrez-le d\'ici, revoyez cette visite ou déconnectez-vous.');
+  String get proTourMenuTitle => _('Settings and more', 'Paramètres et plus');
+  String get proTourMenuBody => _('Settings (welcome card, calendar link, team, two-step sign-in), this tour, sign out, and the website for session recording, billing and import/export.',
+      'Les paramètres (carte de bienvenue, lien de calendrier, équipe, connexion en deux étapes), cette visite, la déconnexion, et le site pour l\'enregistrement de séance, la facturation et l\'import/export.');
   String get proTourDoneTitle => _('You\'re all set', 'C\'est prêt');
   String get proTourDoneBody => _('Pull down on the list anytime to refresh. Nothing pings you: check-ins wait for you.',
       'Tirez la liste vers le bas pour l\'actualiser. Rien ne vous dérange : les suivis vous attendent.');
@@ -807,6 +820,7 @@ class S {
           '$name aimerait savoir où vous en êtes. Répondez à celles qui s’appliquent.');
   String get planPartly => _('Partly', 'En partie');
   String get fromThePlan => _('From the plan', 'Selon le plan');
+  String get followUpLabel => _('Follow-up', 'Précision');
   String planAnswerLabel(String a) => a == 'yes'
       ? exYes
       : a == 'some'

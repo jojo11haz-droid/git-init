@@ -10,9 +10,17 @@ import '../theme.dart';
 /// A single past check-in in full: summary, your own words, mood, tags, the
 /// pain map and the sore-area photo. Opened by tapping a row in history.
 class CheckInDetailScreen extends StatelessWidget {
-  const CheckInDetailScreen({super.key, required this.checkIn});
+  const CheckInDetailScreen(
+      {super.key, required this.checkIn, this.loadPhoto, this.pain = false});
 
   final CheckIn checkIn;
+
+  /// The professional side loads the photo through their own route; the
+  /// patient's own history uses theirs (the default).
+  final Future<Uint8List> Function()? loadPhoto;
+
+  /// Pain-scored fields (physio and similar) read the score as pain.
+  final bool pain;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +51,7 @@ class CheckInDetailScreen extends StatelessWidget {
                       color: BtwColors.mossLight,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text(s.mood(c.mood!),
+                    child: Text(pain ? s.proPain(c.mood!) : s.mood(c.mood!),
                         style: const TextStyle(
                             fontSize: 12.5, color: BtwColors.moss)),
                   ),
@@ -133,6 +141,21 @@ class CheckInDetailScreen extends StatelessWidget {
                       style: const TextStyle(fontSize: 15)),
                 ),
             ],
+            if ((c.followupQuestion ?? '').isNotEmpty &&
+                (c.followupAnswer ?? '').isNotEmpty) ...[
+              const SizedBox(height: 22),
+              Text(s.followUpLabel.toUpperCase(),
+                  style: const TextStyle(
+                      fontSize: 10.5,
+                      letterSpacing: 0.6,
+                      fontWeight: FontWeight.w700,
+                      color: BtwColors.moss)),
+              const SizedBox(height: 8),
+              Text(c.followupQuestion!,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(c.followupAnswer!, style: const TextStyle(fontSize: 15, height: 1.45)),
+            ],
             if (painMap != null) ...[
               const SizedBox(height: 22),
               Text(s.painMapLabel.toUpperCase(),
@@ -159,7 +182,7 @@ class CheckInDetailScreen extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: BtwColors.moss)),
               const SizedBox(height: 12),
-              _Photo(id: c.id),
+              _Photo(id: c.id, load: loadPhoto),
             ],
           ],
         ),
@@ -186,8 +209,9 @@ class CheckInDetailScreen extends StatelessWidget {
 }
 
 class _Photo extends StatefulWidget {
-  const _Photo({required this.id});
+  const _Photo({required this.id, this.load});
   final String id;
+  final Future<Uint8List> Function()? load;
 
   @override
   State<_Photo> createState() => _PhotoState();
@@ -199,7 +223,8 @@ class _PhotoState extends State<_Photo> {
   @override
   void initState() {
     super.initState();
-    _future = context.read<AppState>().fetchCheckInPhoto(widget.id);
+    _future = widget.load?.call() ??
+        context.read<AppState>().fetchCheckInPhoto(widget.id);
   }
 
   @override
