@@ -1944,15 +1944,24 @@ app.post('/api/practice/invite', requireDb, requireAuth, requireVerifiedClinicia
     const token = generateSessionToken();
     await createPracticeInvite(hashSessionToken(token), owner.id, email, PRACTICE_INVITE_TTL_DAYS);
     const clinic = owner.practice_name || owner.name;
+    // In the language the owner is using Between in when they send it.
+    const fr = reqLang(req) === 'fr';
     await sendEmail({
       to: email,
-      subject: `${owner.name} invited you to join ${clinic} on Between`,
-      text: `${owner.name} has invited you to join ${clinic} on Between, a between-visit check-in tool.\n\n` +
-        `Create your clinician login here within ${PRACTICE_INVITE_TTL_DAYS} days:\n` +
-        `${siteOrigin(req)}/?pjoin=${token}\n\n` +
-        `You'll have your own account and your own private caseload. Clinicians at a clinic can't see each other's patients. ` +
-        `Your account is covered by ${clinic}'s subscription, so there's nothing to pay.\n\n` +
-        `If you weren't expecting this, you can ignore this email.`
+      subject: fr ? `${owner.name} vous invite à vous joindre à ${clinic} sur Between` : `${owner.name} invited you to join ${clinic} on Between`,
+      text: fr
+        ? `${owner.name} vous invite à vous joindre à ${clinic} sur Between, un outil de suivi entre les rendez-vous.\n\n` +
+          `Créez votre accès professionnel dans les ${PRACTICE_INVITE_TTL_DAYS} jours :\n` +
+          `${siteOrigin(req)}/?pjoin=${token}\n\n` +
+          `Vous aurez votre propre compte et votre propre liste de suivis. Les professionnels d'une même clinique ne voient pas les dossiers des autres. ` +
+          `Votre compte est couvert par l'abonnement de ${clinic} : vous n'avez rien à payer.\n\n` +
+          `Si vous ne vous attendiez pas à cette invitation, vous pouvez ignorer ce courriel.`
+        : `${owner.name} has invited you to join ${clinic} on Between, a between-visit check-in tool.\n\n` +
+          `Create your clinician login here within ${PRACTICE_INVITE_TTL_DAYS} days:\n` +
+          `${siteOrigin(req)}/?pjoin=${token}\n\n` +
+          `You'll have your own account and your own private caseload. Clinicians at a clinic can't see each other's patients. ` +
+          `Your account is covered by ${clinic}'s subscription, so there's nothing to pay.\n\n` +
+          `If you weren't expecting this, you can ignore this email.`
     });
     res.json({ ok: true, emailConfigured: emailConfigured() });
   } catch (err) {
@@ -2657,11 +2666,11 @@ async function raiseRiskAlert(patient, checkIn) {
         to: clinician.email,
         subject: fr ? `Between : suivi signalé pour ${patient.display_name}` : `Between: check-in flagged for ${patient.display_name}`,
         text: fr
-          ? `Un suivi de ${patient.display_name} a été signalé pour une possible préoccupation de sécurité.\n\n` +
+          ? `Un suivi envoyé par ${patient.display_name} a été signalé pour une possible préoccupation de sécurité.\n\n` +
             `Ouvrez votre tableau de bord Between pour le consulter. Les ressources de crise ont déjà été montrées à la personne dans l'application.\n\n` +
             `(Aucune réponse n'est requise dans Between. C'est un outil de documentation, pas un service de surveillance.)`
-          : `A check-in from ${patient.display_name} was flagged for possible safety concern.\n\n` +
-            `Open your Between dashboard to review it. The patient has already been shown crisis resources in the app.\n\n` +
+          : `A check-in from ${patient.display_name} was flagged for a possible safety concern.\n\n` +
+            `Open your Between dashboard to review it. They have already been shown crisis resources in the app.\n\n` +
             `(No response is required through Between. It is a documentation tool, not a monitoring service.)`
       });
       if (delivered) deliveredAt = new Date();
@@ -6366,7 +6375,7 @@ async function deliverReminder(p, base) {
         to: p.phone,
         text: fr
           ? `Bonjour${name ? ' ' + name : ''} : un petit rappel pour faire votre suivi dans Between. Aucune pression : quand vous aurez un moment, même quelques mots sur ${phrase} aident. ${base}/checkin\n` +
-            `Pas pour les urgences, si vous avez besoin d'aide maintenant, appelez ou textez le 988, ou composez le 911.\n` +
+            `Pas pour les urgences : si vous avez besoin d'aide maintenant, appelez ou textez le 988, ou composez le 911.\n` +
             `Arrêter les rappels : ${unsub}`
           : `Hi ${name}: a gentle reminder to check in on Between. No pressure: whenever you have a moment, even a few words on ${phrase} helps. ${base}/checkin\n` +
             `Not for emergencies: if you need help now, call or text 988, or call 911.\n` +
@@ -6457,7 +6466,7 @@ async function runNeedsDigest(base) {
     const one = pts ? 'patient' : 'client'; // same word in English and French
     const many = one + 's';
     const firstName = (p) => (String(p.name || '').trim().split(/\s+/)[0]) || (fr ? `Un(e) ${one}` : `A ${one}`);
-    const lines = items.slice(0, 25).map(p => `• ${firstName(p)} : ${p.reasons.map(r => (fr ? r.fr : r.en) || r.en).join('; ')}`).join('\n');
+    const lines = items.slice(0, 25).map(p => `• ${firstName(p)}${fr ? ' :' : ':'} ${p.reasons.map(r => (fr ? r.fr : r.en) || r.en).join('; ')}`).join('\n');
     const more = items.length > 25 ? (fr ? `\n…et ${items.length - 25} autres.` : `\n…and ${items.length - 25} more.`) : '';
     const hi = c.name ? ' ' + String(c.name).split(/\s+/)[0] : '';
     try {
