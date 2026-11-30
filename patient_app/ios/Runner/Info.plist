@@ -12,6 +12,11 @@
 	<string>Between can read your sleep and activity from Apple Health so your check-ins show how you have been resting and moving.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Between only reads from Apple Health — it never writes any data back.</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>fr</string>
+	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

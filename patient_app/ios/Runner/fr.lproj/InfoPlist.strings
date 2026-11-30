@@ -1,0 +1,6 @@
+/* Messages de permission iOS, en français (les originaux anglais sont dans Info.plist). */
+"NSMicrophoneUsageDescription" = "Between utilise le micro pour que vous puissiez envoyer un suivi à voix haute plutôt que de l'écrire.";
+"NSPhotoLibraryUsageDescription" = "Between vous permet de joindre une photo de la zone douloureuse à un suivi, pour que la personne qui vous suit voie ce que vous voulez dire.";
+"NSCameraUsageDescription" = "Between vous permet de prendre une photo de la zone douloureuse à joindre à un suivi, pour que la personne qui vous suit voie ce que vous voulez dire.";
+"NSHealthShareUsageDescription" = "Between peut lire votre sommeil et votre activité dans Santé pour que vos suivis montrent comment vous vous reposez et bougez.";
+"NSHealthUpdateUsageDescription" = "Between lit seulement les données de Santé : il n'y écrit jamais rien.";
