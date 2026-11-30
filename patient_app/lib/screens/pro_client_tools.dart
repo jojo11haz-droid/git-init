@@ -8,6 +8,7 @@ import '../app_state.dart';
 import '../pro_state.dart';
 import '../pro_strings.dart';
 import '../theme.dart';
+import 'advanced_stats_screen.dart';
 import 'pro_widgets.dart';
 
 // The client page's tools, mirroring the website's client panel: session
@@ -1167,7 +1168,17 @@ class ProTrendsCard extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       ProLabel(s.tTrends),
       Wrap(spacing: 8, runSpacing: 8, children: cards),
-      const SizedBox(height: 10),
+      TextButton.icon(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => AdvancedStatsScreen(
+                  checkIns: [for (final c in checkIns) CheckIn(c.raw, tagField: tagField)],
+                  pain: pain,
+                  showSafety: true,
+                ))),
+        icon: const Icon(Icons.bar_chart_rounded, size: 18),
+        label: Text(s.statsOpen),
+      ),
+      const SizedBox(height: 4),
     ]);
   }
 }

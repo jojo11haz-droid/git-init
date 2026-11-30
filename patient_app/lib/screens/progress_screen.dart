@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
+import 'advanced_stats_screen.dart';
 import '../app_state.dart';
 import '../body_map.dart';
 import '../discipline.dart';
@@ -293,6 +294,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
           Wrap(spacing: 10, runSpacing: 10, children: [
             if (soloIndividual) _shareProButton(s),
             if (_history.isNotEmpty) _printButton(s),
+            if (_history.isNotEmpty)
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => AdvancedStatsScreen(
+                        checkIns: _history, pain: _painScale))),
+                icon: const Icon(Icons.bar_chart_rounded, size: 16),
+                label: Text(s.statsOpen),
+              ),
           ]),
           const SizedBox(height: 16),
         ],

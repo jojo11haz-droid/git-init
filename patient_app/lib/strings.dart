@@ -828,6 +828,55 @@ class S {
   String get previewIndividualNote => _('Previewing the individual view. Nothing here is saved or sent.',
       'Aperçu de la vue individuelle. Rien ici n’est enregistré ni envoyé.');
   String get previewExit => _('Back to my dashboard', 'Retour à mon tableau de bord');
+  // ---- Advanced stats ("The full picture"), as on the website ----
+  String get statsOpen => _('View advanced stats', 'Voir les statistiques avancées');
+  String get statsTitle => _('The full picture', 'Le portrait complet');
+  String get statsEmpty => _('No check-ins yet, nothing to break down.', "Aucun suivi pour l'instant, rien à analyser.");
+  String get statsOverview => _('Overview', 'Aperçu');
+  String get statsTotal => _('Total check-ins', 'Total des suivis');
+  String statsWithScore(bool pain) => pain ? _('with a pain rating', 'avec une douleur') : _('with a mood', 'avec une humeur');
+  String get statsSince => _('Tracking since', 'Suivi depuis');
+  String statsMonths(int n) => n == 1 ? _('month', 'mois') : _('months', 'mois');
+  String get statsActiveWeeks => _('Active weeks', 'Semaines actives');
+  String get statsOf => _('of', 'de');
+  String get statsLongestStreak => _('Longest streak', 'Plus longue série');
+  String statsWeeks(int n) => n == 1 ? _('week', 'sem.') : _('weeks', 'semaines');
+  String get statsCurrent => _('current', 'actuelle');
+  String statsByMonth(bool pain) => pain ? _('Pain by month', 'Douleur par mois') : _('Mood by month', 'Humeur par mois');
+  String statsDist(bool pain) => pain ? _('Pain distribution', 'Répartition de la douleur') : _('Mood distribution', "Répartition de l'humeur");
+  String statsByWeekday(bool pain) => pain ? _('Pain by day of week', 'Douleur par jour de semaine') : _('Mood by day of week', 'Humeur par jour de la semaine');
+  String get statsThemes => _('Themes in depth', 'Thèmes en détail');
+  String get statsTheme => _('Theme', 'Thème');
+  String get statsCount => _('Count', 'Nombre');
+  String get statsShare => _('Share', 'Part');
+  String statsAvg(bool pain) => pain ? _('Avg pain', 'Douleur moy.') : _('Avg mood', 'Humeur moy.');
+  String get statsVsOverall => _('vs overall', 'vs global');
+  String get statsMorePain => _('more pain', 'plus de douleur');
+  String get statsBetter => _('better', 'meilleure');
+  String get statsLessPain => _('less pain', 'moins de douleur');
+  String get statsLower => _('lower', 'plus basse');
+  String get statsTypical => _('typical', 'habituelle');
+  String get statsTypicalGap => _('Typical gap', 'Écart habituel');
+  String get statsDays => _('days', 'jours');
+  String get statsLongestGap => _('Longest gap', 'Plus long écart');
+  String get statsSafety => _('Safety flags', 'Signaux de sécurité');
+  String get statsAllTime => _('all time', 'depuis le début');
+  String get statsRhythm => _('Rhythm & safety', 'Rythme et sécurité');
+  String statsScoreWord(num n, bool pain) {
+    if (pain) {
+      if (n <= 2) return _('Minimal', 'Minimale');
+      if (n <= 4) return _('Mild', 'Légère');
+      if (n <= 6) return _('Moderate', 'Modérée');
+      if (n <= 8) return _('High pain', 'Élevée');
+      return _('Severe', 'Sévère');
+    }
+    if (n <= 2) return _('Very low', 'Très bas');
+    if (n <= 4) return _('Low', 'Bas');
+    if (n <= 6) return _('Okay', 'Correct');
+    if (n <= 8) return _('Good', 'Bon');
+    return _('Great', 'Excellent');
+  }
+
   String get trackQuestion => _('What do you want to keep track of?', 'Que voulez-vous suivre ?');
   String get modeLockedQuestions => _('Your check-ins are set to the guided questions.',
       'Vos suivis sont réglés sur les questions guidées.');
