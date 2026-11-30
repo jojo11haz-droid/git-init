@@ -1433,6 +1433,10 @@
   .btw-msg-chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;background:var(--panel);}
   .btw-msg-chip input{accent-color:var(--moss);margin:0;}
   .btw-msg-chip.on{border-color:var(--moss);background:var(--moss-light);}
+  /* Message ideas: tap one to put it in the box, edit, then send. Never sends on its own. */
+  .btw-ideas{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px;}
+  .btw-idea{font:inherit;font-size:12.5px;line-height:1.2;border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;background:var(--panel);color:var(--ink);}
+  .btw-idea:hover,.btw-idea:focus-visible{border-color:var(--moss);background:var(--moss-light);}
   .btw-msg-send{background:var(--moss) !important;color:#fff !important;border-color:var(--moss) !important;}
   .btw-msg-status{font-size:12px;color:var(--ink-soft);}
   .btw-msg-hist{margin-top:12px;display:flex;flex-direction:column;gap:8px;}
@@ -5145,6 +5149,7 @@
         <div class="btw-ainote-label" id="btwEncourageLabel">Message to your client. They read it in Between</div>
         <div class="btw-msg-to" id="btwMsgTo"></div>
         <textarea id="btwEncourageText" class="btw-ainote-text" rows="5" maxlength="1200" spellcheck="true" placeholder="A short note: how they're doing, what to focus on this week."></textarea>
+        <div class="btw-ideas" id="btwMsgIdeas"></div>
         <div class="btw-msg-tools"><button type="button" id="btwMsgDraft" class="btw-emr-btn"><span>Draft with AI</span></button><button type="button" id="btwMsgPolish" class="btw-emr-btn" title="Says what you wrote more clearly and warmly, without adding anything"><span>Improve my wording</span></button><button type="button" id="btwMsgUndo" class="btw-scribe-link" style="display:none;">Undo</button><span id="btwEncourageMeta"></span></div>
         <div class="btw-msg-ex" id="btwMsgEx"></div>
         <div class="btw-ainote-foot">
@@ -6746,6 +6751,7 @@
     "New message":"Nouveau message",
     "Show only the latest":"Afficher seulement le plus récent",
     "Earlier messages":"Messages précédents",
+    "Ideas":"Idées",
     "Reply":"Répondre",
     "Since you started":"Depuis vos débuts",
     "Private and secure by default. Patients see and control their own data and AI analysis is opt-in and off.":"Privé et sécurisé par défaut. Les patients voient et contrôlent leurs propres données, et l'analyse par l'IA est facultative et désactivée au départ.",
@@ -19939,6 +19945,82 @@
     if(at === 'school') return 'school';
     return 'practice';
   }
+
+  // Message ideas, shown under the message box on both sides (the app has the
+  // same set in message_ideas.dart). Tapping one puts the text in the box to
+  // edit; nothing is ever sent without the person pressing Send.
+  // {name} = the client's first name, {date} = the next session.
+  const MSG_IDEAS = {
+    pro: {
+      thanks:  { en:['Thank them', 'Thanks for letting me know, {name}. '], fr:['Remercier', 'Merci de me tenir au courant, {name}. '] },
+      checkin: { en:['Check in', 'Hi {name}, how has your week been since we last met?'], fr:['Prendre des nouvelles', 'Bonjour {name}, comment s’est passée votre semaine depuis notre dernière rencontre?'] },
+      plan: {
+        exercise: { en:['Ask about the exercises', 'How are the exercises going? Tell me if any feel too easy, too hard or painful.'], fr:['Les exercices', 'Comment vont les exercices? Dites-moi si certains sont trop faciles, trop difficiles ou douloureux.'] },
+        practice: { en:['Ask about the practice', 'How did the practice go this week? What made it easier or harder?'], fr:['La pratique', 'Comment s’est passée la pratique cette semaine? Qu’est-ce qui l’a rendue plus facile ou plus difficile?'] },
+        habit:    { en:['Ask about the habits', 'How are the habits going this week? Is anything getting in the way?'], fr:['Les habitudes', 'Comment vont les habitudes cette semaine? Est-ce que quelque chose vous complique la tâche?'] },
+        recovery: { en:['Ask about the evenings', 'How have the evenings been? Remember you can lean on your supports anytime.'], fr:['Les soirées', 'Comment se sont passées les soirées? N’oubliez pas que vous pouvez compter sur vos personnes-ressources en tout temps.'] },
+        school:   { en:['Ask about the strategies', 'How are the strategies working at school this week?'], fr:['Les stratégies', 'Comment fonctionnent les stratégies à l’école cette semaine?'] },
+        speech:   { en:['Ask about home practice', 'How is the home practice going? Which words or situations feel hardest?'], fr:['La pratique à la maison', 'Comment va la pratique à la maison? Quels mots ou quelles situations sont les plus difficiles?'] }
+      },
+      encourage: { en:['Encourage', 'I see you’ve been checking in regularly. That consistency really helps. Keep it up!'], fr:['Encourager', 'Je vois que vous faites vos suivis régulièrement. Cette constance aide vraiment. Continuez comme ça!'] },
+      hard:    { en:['After a hard week', 'Thank you for being honest about how hard this week was. We’ll make time for it next time we meet.'], fr:['Après une semaine difficile', 'Merci d’avoir partagé à quel point cette semaine a été difficile. Nous prendrons le temps d’en parler à notre prochaine rencontre.'] },
+      nextDate:{ en:['Next session', 'See you on {date}. Is there anything you’d like us to focus on?'], fr:['Prochaine rencontre', 'À bientôt, le {date}. Y a-t-il un sujet sur lequel vous aimeriez qu’on se concentre?'] },
+      next:    { en:['Next session', 'Is there anything you’d like us to focus on next time we meet?'], fr:['Prochaine rencontre', 'Y a-t-il un sujet sur lequel vous aimeriez qu’on se concentre à notre prochaine rencontre?'] },
+      nudge:   { en:['Gentle nudge', 'Just checking in, no pressure. A quick check-in whenever you can helps me prepare for our next session.'], fr:['Petit rappel', 'Un petit mot, sans pression. Un court suivi quand vous le pouvez m’aide à préparer notre prochaine rencontre.'] }
+    },
+    client: {
+      thanks:  { en:['Thanks!', 'Thank you, that helps!'], fr:['Merci!', 'Merci, ça m’aide!'] },
+      better:  { en:['It’s going better', 'Things are going better this week.'], fr:['Ça va mieux', 'Ça va mieux cette semaine.'] },
+      hard:    { en:['I had a hard day', 'I had a hard day today. Can we talk about it next time we meet?'], fr:['Journée difficile', 'J’ai eu une journée difficile aujourd’hui. Pourrions-nous en parler à notre prochaine rencontre?'] },
+      pain:    { en:['An exercise hurts', 'One of my exercises is causing pain. Should I change it?'], fr:['Un exercice fait mal', 'Un de mes exercices me cause de la douleur. Devrais-je le modifier?'] },
+      plan: {
+        exercise: { en:['Question about an exercise', 'I have a question about one of my exercises: '], fr:['Question sur un exercice', 'J’ai une question sur un de mes exercices : '] },
+        practice: { en:['Question about my practice', 'I have a question about my practice: '], fr:['Question sur ma pratique', 'J’ai une question sur ma pratique : '] },
+        habit:    { en:['Question about my habits', 'I have a question about my habits: '], fr:['Question sur mes habitudes', 'J’ai une question sur mes habitudes : '] },
+        recovery: { en:['Question about my plan', 'I have a question about my plan: '], fr:['Question sur mon plan', 'J’ai une question sur mon plan : '] },
+        school:   { en:['Question about my strategies', 'I have a question about my strategies: '], fr:['Question sur mes stratégies', 'J’ai une question sur mes stratégies : '] },
+        speech:   { en:['Question about home practice', 'I have a question about my home practice: '], fr:['Question sur ma pratique', 'J’ai une question sur ma pratique à la maison : '] }
+      },
+      topic:   { en:['For next time', 'Something I’d like to talk about next time we meet: '], fr:['Pour la prochaine fois', 'Un sujet dont j’aimerais parler à notre prochaine rencontre : '] },
+      resched: { en:['Change my appointment', 'I need to change our next appointment. What times work for you?'], fr:['Changer mon rendez-vous', 'Je dois changer notre prochain rendez-vous. Quelles plages vous conviennent?'] }
+    }
+  };
+  // The ideas to show, most fitting first. ctx: { name, date, lastFromThem,
+  // hard, quiet, consistent } for the professional; { lastFromPro } for the client.
+  function msgIdeas(role, kind, ctx){
+    const L = curLang === 'fr' ? 'fr' : 'en', M = MSG_IDEAS[role], c = ctx || {};
+    const pick = function(e){ return e && { label: e[L][0], text: e[L][1].replace(/\{name\}/g, c.name || '').replace(/\{date\}/g, c.date || '').replace(/ ,/g, ',') }; };
+    let keys;
+    if(role === 'pro'){
+      keys = [];
+      if(c.lastFromThem) keys.push('thanks');
+      if(c.hard) keys.push('hard');
+      if(c.quiet) keys.push('nudge');
+      keys.push('checkin', 'plan');
+      if(c.consistent) keys.push('encourage');
+      keys.push(c.date ? 'nextDate' : 'next');
+      if(!c.hard) keys.push('hard');
+      if(!c.quiet) keys.push('nudge');
+      if(!c.consistent) keys.push('encourage');
+    } else {
+      keys = (c.lastFromPro ? ['thanks'] : []).concat(['better', 'hard', 'plan']).concat(kind === 'exercise' ? ['pain'] : []).concat(['topic', 'resched']);
+    }
+    return keys.map(function(k){ return pick(k === 'plan' ? (M.plan[kind] || M.plan.practice) : M[k]); }).filter(Boolean);
+  }
+  // Draws the idea chips into `box`; a tap fills `ta` (or adds to what's there).
+  function drawMsgIdeas(box, ta, ideas){
+    if(!box) return;
+    box.innerHTML = ideas.length ? '<span class="btw-msg-exl" style="flex-basis:auto;margin:0 4px 0 0;">' + esc(t('Ideas')) + '</span>' + ideas.map(function(it, i){ return '<button type="button" class="btw-idea" data-i="' + i + '" title="' + esc(it.text) + '">' + esc(it.label) + '</button>'; }).join('') : '';
+    box.querySelectorAll('.btw-idea').forEach(function(b){
+      b.addEventListener('click', function(){
+        const it = ideas[+b.dataset.i]; if(!it) return;
+        const cur = ta.value.replace(/\s+$/, '');
+        ta.value = cur ? cur + (/[.!?:]$/.test(cur) ? ' ' : '. ') + it.text : it.text;
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch(e){}
+      });
+    });
+  }
   const HEP_WORDS = {
     exercise: { title:'Home exercise program', mine:'Your home exercises', goal:'Goal or area, e.g. knee pain on stairs, early stage', sug:'Suggest exercises', name:'Exercise name', dose:'Dose, e.g. 3 x 10', add:'Add exercise' },
     practice: { title:'Between-session practice', mine:'Your practice between sessions', goal:'Goal, e.g. worry at night, low motivation', sug:'Suggest practices', name:'Practice name', dose:'How often, e.g. daily, 5 min', add:'Add practice' },
@@ -20437,11 +20519,16 @@
       // The message box, always there once they're connected: they can write
       // first, not only answer. Their message is linked to the latest note.
       + (!connected ? '' : '<div class="btw-inbox-new"><div class="btw-inbox-compose"><textarea maxlength="1000" rows="2" placeholder="' + esc(t('Write to') + ' ' + who + '…') + '"></textarea>'
+        + '<div class="btw-ideas btw-inbox-ideas"></div>'
         + '<div class="btw-inbox-note">' + esc(t("Between isn't for emergencies. If you're in danger, call 988 or 911.")) + '</div>'
         + '<div class="btw-inbox-err" role="alert"></div>'
         + '<div class="btw-inbox-actions"><button type="button" class="btw-inbox-send" data-id="' + esc((latestPro && latestPro.id) || '') + '">' + esc(t('Send')) + '</button></div></div></div>')
       + '</div>';
     var nta = box.querySelector('.btw-inbox-new textarea'); if(nta && keep) nta.value = keep;
+    if(nta){
+      var pt0 = state.patient || {}, newest = chron[chron.length - 1];
+      drawMsgIdeas(box.querySelector('.btw-inbox-ideas'), nta, msgIdeas('client', hepKind(pt0.clinician_account_type, pt0.clinician_discipline), { lastFromPro: !!(newest && newest.sender !== 'client') }));
+    }
     var more = box.querySelector('.btw-inbox-more'); if(more) more.addEventListener('click', function(){ _inboxAll = !_inboxAll; renderInbox(); });
     var send = box.querySelector('.btw-inbox-send');
     if(send) send.addEventListener('click', async function(){
@@ -22908,8 +22995,26 @@
       }).join('');
       exBox.querySelectorAll('input').forEach(function(cb){ cb.addEventListener('change', function(){ if(cb.checked) picked.add(cb.value); else picked.delete(cb.value); cb.parentNode.classList.toggle('on', cb.checked); }); });
     }
+    // Ideas under the box, ordered by what fits this client right now.
+    function drawIdeas(p, list){
+      if(!p) return;
+      var m0 = meAs(), kind = hepKind(m0.at, m0.disc), loc = curLang === 'fr' ? 'fr-CA' : 'en-CA';
+      var latest = (list || []).reduce(function(a, m){ return !a || m.created_at > a.created_at ? m : a; }, null);
+      var lastAt = p.last_check_in_at ? new Date(p.last_check_in_at).getTime() : 0, days = lastAt ? (Date.now() - lastAt) / 864e5 : Infinity;
+      var hard = p.last_mood != null && days <= 10 && (painMode() ? p.last_mood >= 7 : p.last_mood <= 3);
+      var nx = p.next_session_at ? new Date(p.next_session_at) : null;
+      drawMsgIdeas(document.getElementById('btwMsgIdeas'), ta, msgIdeas('pro', kind, {
+        name: String(p.display_name || '').trim().split(/\s+/)[0],
+        date: nx && nx.getTime() > Date.now() - 864e5 ? nx.toLocaleDateString(loc, { weekday:'long', month:'long', day:'numeric' }) : '',
+        lastFromThem: !!(latest && latest.sender === 'client'),
+        hard: hard,
+        quiet: p.invite_status === 'accepted' && days > 7,
+        consistent: !hard && days <= 3
+      }));
+    }
     function drawHist(list, connected){
       var p = selectedPatient();
+      drawIdeas(p, list);
       var to = document.getElementById('btwMsgTo');
       if(to) to.textContent = (connected === false) ? t('{name} hasn’t set up their account yet: they’ll see messages once they join.').replace('{name}', (p && p.display_name) || '') : '';
       if(!list || !list.length){ hist.innerHTML = ''; return; }
@@ -22947,7 +23052,7 @@
       if(forPid !== p.id){ forPid = p.id; picked = new Set(); ta.value = ''; meta.textContent = ''; status.textContent = ''; }
       var open = panel.style.display === 'none';
       panel.style.display = open ? '' : 'none';
-      if(open){ var label = document.getElementById('btwEncourageLabel'); if(label) label.textContent = t('Message to your client. They read it in Between'); drawEx(p); load(p); setTimeout(function(){ try { ta.focus(); } catch(e){} }, 50); }
+      if(open){ var label = document.getElementById('btwEncourageLabel'); if(label) label.textContent = t('Message to your client. They read it in Between'); drawEx(p); drawIdeas(p, ((state.msgCache[p.id] || {}).messages) || []); load(p); setTimeout(function(){ try { ta.focus(); } catch(e){} }, 50); }
     });
     draft.addEventListener('click', async function(){
       var p = selectedPatient(); if(!p) return;
