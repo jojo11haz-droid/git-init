@@ -771,6 +771,14 @@
   .btw-data-how summary{cursor:pointer;color:var(--moss);font-weight:600;}
   .btw-data-how ol{margin:8px 0 6px 18px;padding:0;}
   .btw-data-how p{margin:6px 0 0;}
+  .btw-cal-status{font-size:12.5px;line-height:1.5;color:var(--ink-soft);margin-bottom:8px;}
+  .btw-cal-status b{color:var(--ink);}
+  .btw-cal-status.err{color:var(--clay);}
+  .btw-cal-form{display:flex;gap:8px;margin-bottom:6px;}
+  .btw-cal-form input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);}
+  .btw-cal-form .btw-send{flex:0 0 auto;padding:9px 16px;}
+  .btw-cal-acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+  .btw-cal-acts[hidden],.btw-cal-form[hidden]{display:none;}
   .btw-data-sw{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;}
   .btw-data-sw li{display:grid;gap:1px;}
   .btw-data-sw b{color:var(--ink);font-size:12.5px;}
@@ -3700,6 +3708,20 @@
       <button class="btw-modal-close" data-close="btwDataOverlay" type="button" aria-label="Close">✕</button>
       <div class="btw-modal-eyebrow">Your data</div>
       <h2>Import &amp; export</h2>
+      <div class="btw-data-sec" id="btwCalSec">
+        <div class="btw-data-h">Your calendar, automatically</div>
+        <div class="btw-cal-status" id="btwCalStatus">Paste the private calendar link from your booking software once. Between then sets each client’s next session by itself, so “In clinic today” fills every morning.</div>
+        <form class="btw-cal-form" id="btwCalForm"><input id="btwCalUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… or webcal://…" aria-label="Calendar link"><button type="submit" class="btw-send" id="btwCalConnect">Connect calendar</button></form>
+        <div class="btw-cal-acts" id="btwCalActs" hidden><button type="button" class="btw-docs-btn" id="btwCalRefresh">Refresh now</button><button type="button" class="btw-docs-btn" id="btwCalDisconnect">Disconnect</button></div>
+        <details class="btw-data-how"><summary>Where do I find my calendar link?</summary>
+          <ul class="btw-data-sw">
+            <li><b>Jane</b><span>Your staff profile, calendar subscription link. Under Privacy &amp; Sharing, let it show patient names, or Between can’t tell who each visit is for.</span></li>
+            <li><b>Cliniko</b><span>Connect Cliniko to an external calendar, then copy the calendar link it gives you.</span></li>
+            <li><b>Owl Practice</b><span>Calendar, Sync, Sync Other Calendar, copy the link. Owl hides client names in it, so Between can’t match people from Owl’s link: use a Session Export file instead.</span></li>
+            <li><b>Google Calendar, or GOrendezvous through Google</b><span>Calendar settings, your calendar, “Secret address in iCal format”.</span></li>
+          </ul>
+          <p>Between reads the next 14 days, matches each visit’s title to your clients’ first names, and sets their next session. Cancelled visits are skipped and nothing else from your calendar is kept. The link is stored encrypted and refreshed every few hours; you can disconnect it anytime.</p></details>
+      </div>
       <div class="btw-data-sec">
         <div class="btw-data-h">Bring people in</div>
         <button type="button" class="btw-data-act" data-dataact="list"><b>Add patients from a list</b><span>A client list or a schedule: CSV, calendar file (.ics), PDF or a photo. You review the names before anyone is added.</span></button>
@@ -7053,6 +7075,29 @@
     // schedule import
     "Fill today from a schedule":"Remplir la journée depuis un horaire",
     "Export patient list":"Exporter la liste de patients",
+    "Connect calendar":"Connecter le calendrier",
+    "Your calendar, automatically":"Votre calendrier, automatiquement",
+    "Paste the private calendar link from your booking software once. Between then sets each client’s next session by itself, so “In clinic today” fills every morning.":"Collez une seule fois le lien privé du calendrier de votre logiciel de rendez-vous. Between fixe ensuite lui-même la prochaine séance de chaque personne, et « En clinique aujourd’hui » se remplit chaque matin.",
+    "Refresh now":"Actualiser",
+    "Disconnect":"Déconnecter",
+    "Where do I find my calendar link?":"Où trouver le lien de mon calendrier?",
+    "Your staff profile, calendar subscription link. Under Privacy & Sharing, let it show patient names, or Between can’t tell who each visit is for.":"Votre profil, lien d’abonnement au calendrier. Sous Confidentialité et partage, laissez-le afficher le nom des patients, sinon Between ne peut pas savoir à qui est chaque rendez-vous.",
+    "Connect Cliniko to an external calendar, then copy the calendar link it gives you.":"Connectez Cliniko à un calendrier externe, puis copiez le lien de calendrier qu’il vous donne.",
+    "Calendar, Sync, Sync Other Calendar, copy the link. Owl hides client names in it, so Between can’t match people from Owl’s link: use a Session Export file instead.":"Calendrier, Synchroniser, Synchroniser un autre calendrier, copiez le lien. Owl masque le nom des clients dans ce lien : Between ne peut donc pas les reconnaître. Utilisez plutôt un fichier d’exportation des séances.",
+    "Google Calendar, or GOrendezvous through Google":"Google Agenda, ou GOrendezvous par Google",
+    "Calendar settings, your calendar, “Secret address in iCal format”.":"Paramètres de l’agenda, votre agenda, « Adresse secrète au format iCal ».",
+    "Between reads the next 14 days, matches each visit’s title to your clients’ first names, and sets their next session. Cancelled visits are skipped and nothing else from your calendar is kept. The link is stored encrypted and refreshed every few hours; you can disconnect it anytime.":"Between lit les 14 prochains jours, associe le titre de chaque rendez-vous au prénom de vos clients et fixe leur prochaine séance. Les rendez-vous annulés sont ignorés et rien d’autre de votre calendrier n’est conservé. Le lien est chiffré et actualisé toutes les quelques heures; vous pouvez le déconnecter en tout temps.",
+    "Connected to {host}":"Connecté à {host}",
+    "your calendar":"votre calendrier",
+    "updated {when}":"mis à jour {when}",
+    "{n} clients matched":"{n} clients reconnus",
+    "{n} today":"{n} aujourd’hui",
+    "No visit titles matched your clients’ first names: check that your calendar shows names.":"Aucun titre de rendez-vous ne correspond au prénom de vos clients : vérifiez que votre calendrier affiche les noms.",
+    "Paste your calendar link first.":"Collez d’abord le lien de votre calendrier.",
+    "Connecting…":"Connexion…",
+    "Refreshing…":"Actualisation…",
+    "Could not save your calendar link.":"Impossible d’enregistrer le lien de votre calendrier.",
+    "Disconnect your calendar link? Next sessions already set stay as they are.":"Déconnecter le lien de votre calendrier? Les prochaines séances déjà fixées restent telles quelles.",
     "Old Excel files (.xls) can’t be read. In Excel, choose Save As, then .xlsx or CSV, and try again.":"Les anciens fichiers Excel (.xls) ne peuvent pas être lus. Dans Excel, choisissez Enregistrer sous, puis .xlsx ou CSV, et réessayez.",
     "Between reads CSV, Excel (.xlsx), calendar (.ics), PDF and photos, so use the file your software gives you as is.":"Between lit les fichiers CSV, Excel (.xlsx), calendrier (.ics), PDF et les photos : utilisez le fichier que votre logiciel vous donne, tel quel.",
     "Client list: Reports, Patient List, the ⋯ menu, Export. Today’s schedule: your staff profile’s calendar subscription link; open it in your browser to download a .ics file.":"Liste de clients : Rapports, Liste des patients, menu ⋯, Exporter. Horaire du jour : le lien d’abonnement au calendrier de votre profil; ouvrez-le dans votre navigateur pour télécharger un fichier .ics.",
@@ -18080,6 +18125,49 @@
       if(rec) rec.disabled = !p;
       if(sub) sub.textContent = p ? t('Check-ins, summaries and messages for {name}, as a spreadsheet.').replace('{name}', p.display_name) : t('Check-ins, summaries and messages, as a spreadsheet. Select someone first.');
       ov.style.display = 'flex';
+      loadCal();
+    });
+    // ---- Calendar link (automatic next sessions) ----
+    const calStatus = document.getElementById('btwCalStatus'), calForm = document.getElementById('btwCalForm');
+    const calUrl = document.getElementById('btwCalUrl'), calActs = document.getElementById('btwCalActs');
+    const calIntro = calStatus ? calStatus.textContent : '';
+    function paintCal(v, err){
+      if(!calStatus) return;
+      const on = !!(v && v.connected);
+      calForm.hidden = on; calActs.hidden = !on;
+      calStatus.classList.toggle('err', !!err);
+      if(!on){ calStatus.textContent = err || t(calIntro); return; }
+      const when = v.syncedAt ? new Date(v.syncedAt).toLocaleString(curLang === 'fr' ? 'fr-CA' : 'en-CA', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
+      let line = t('Connected to {host}').replace('{host}', v.host || t('your calendar'));
+      if(when) line += ' · ' + t('updated {when}').replace('{when}', when);
+      if(v.matched != null) line += ' · ' + t('{n} clients matched').replace('{n}', v.matched) + (v.todayCount ? ' (' + t('{n} today').replace('{n}', v.todayCount) + ')' : '');
+      if(v.matched === 0 && v.events) line += '. ' + t('No visit titles matched your clients’ first names: check that your calendar shows names.');
+      calStatus.textContent = err ? line + '. ' + err : line;
+    }
+    async function loadCal(){ try { const v = await api('GET', '/api/clinician/calendar-feed'); paintCal(v, v.error); } catch(e){ /* panel still works without it */ } }
+    async function afterSync(v){
+      paintCal(v, v.error);
+      try { state.patients = await api('GET', '/api/patients'); renderAll(); } catch(e){}
+    }
+    if(calForm) calForm.addEventListener('submit', async function(e){
+      e.preventDefault();
+      const url = (calUrl.value || '').trim(); if(!url){ paintCal(null, t('Paste your calendar link first.')); return; }
+      const b = document.getElementById('btwCalConnect'); b.disabled = true; calStatus.classList.remove('err'); calStatus.textContent = t('Connecting…');
+      try { const v = await api('PUT', '/api/clinician/calendar-feed', { url: url }); calUrl.value = ''; await afterSync(v); }
+      catch(err){ paintCal(null, (err && err.message) || t('Could not save your calendar link.')); }
+      finally { b.disabled = false; }
+    });
+    const calRefresh = document.getElementById('btwCalRefresh');
+    if(calRefresh) calRefresh.addEventListener('click', async function(){
+      calRefresh.disabled = true; calStatus.classList.remove('err'); calStatus.textContent = t('Refreshing…');
+      try { await afterSync(await api('POST', '/api/clinician/calendar-feed/sync')); }
+      catch(err){ calStatus.classList.add('err'); calStatus.textContent = (err && err.message) || ''; }
+      finally { calRefresh.disabled = false; }
+    });
+    const calDisc = document.getElementById('btwCalDisconnect');
+    if(calDisc) calDisc.addEventListener('click', async function(){
+      if(!confirm(t('Disconnect your calendar link? Next sessions already set stay as they are.'))) return;
+      try { paintCal(await api('PUT', '/api/clinician/calendar-feed', { url: null })); } catch(err){ calStatus.textContent = (err && err.message) || ''; }
     });
     ov.addEventListener('click', function(e){
       const a = e.target.closest('[data-dataact]'); if(!a || a.disabled) return;

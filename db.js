@@ -473,6 +473,12 @@ ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS brand_logo_type TEXT;
 -- When this account first finished (or skipped) the walkthrough, on any device.
 ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS tour_seen_at TIMESTAMPTZ;
 ALTER TABLE patients ADD COLUMN IF NOT EXISTS tour_seen_at TIMESTAMPTZ;
+-- A clinician's calendar (iCal) link from their booking software, encrypted,
+-- with its site name for display and the last sync's time and result.
+ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS cal_feed TEXT;
+ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS cal_feed_host TEXT;
+ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS cal_feed_synced_at TIMESTAMPTZ;
+ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS cal_feed_status TEXT;
 ALTER TABLE patients ADD COLUMN IF NOT EXISTS prefs JSONB;
 ALTER TABLE future_notes ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'note';
 CREATE UNIQUE INDEX IF NOT EXISTS patients_email_key ON patients (lower(email)) WHERE email IS NOT NULL;
@@ -1288,6 +1294,29 @@ export async function createPatientSession(tokenHash, patientId, ttlDays) {
 
 // When this person's professional last opened their check-ins (null if they
 // have no professional or it hasn't happened). Lets a client see "Seen".
+export async function setCalendarFeed(clinicianId, encrypted, host) {
+  await pool.query(
+    `UPDATE clinicians SET cal_feed = $2, cal_feed_host = $3, cal_feed_synced_at = NULL, cal_feed_status = NULL WHERE id = $1`,
+    [clinicianId, encrypted, host]
+  );
+}
+export async function getCalendarFeed(clinicianId) {
+  const { rows } = await pool.query(
+    `SELECT cal_feed, cal_feed_host, cal_feed_synced_at, cal_feed_status FROM clinicians WHERE id = $1`, [clinicianId]);
+  return rows[0] || null;
+}
+export async function setCalendarFeedResult(clinicianId, status) {
+  await pool.query(`UPDATE clinicians SET cal_feed_synced_at = now(), cal_feed_status = $2 WHERE id = $1`, [clinicianId, String(status).slice(0, 300)]);
+}
+// Feeds not read in the last `hours` hours, oldest first.
+export async function listCalendarFeedsDue(hours, limit = 50) {
+  const { rows } = await pool.query(
+    `SELECT id FROM clinicians WHERE cal_feed IS NOT NULL
+       AND (cal_feed_synced_at IS NULL OR cal_feed_synced_at < now() - ($1 || ' hours')::interval)
+     ORDER BY cal_feed_synced_at NULLS FIRST LIMIT $2`, [String(hours), limit]);
+  return rows.map(r => r.id);
+}
+
 export async function markTourSeen(table, id) {
   if (table !== 'clinicians' && table !== 'patients') return;
   await pool.query(`UPDATE ${table} SET tour_seen_at = coalesce(tour_seen_at, now()) WHERE id = $1`, [id]);

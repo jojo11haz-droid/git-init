@@ -15,6 +15,7 @@ import {
   updatePatientSubscription, getPatientById, getPatientByStripeSubscription, getPatientStripe, getClinicianStripe,
   countFoundingClinicians, markFoundingTrial, getFoundingTrialAt,
   createPatientSession, getPatientBySession, getPatientLastReviewed, markTourSeen, deletePatientSession,
+  setCalendarFeed, getCalendarFeed, setCalendarFeedResult, listCalendarFeedsDue,
   flagCheckInInaccurate, getCheckIn,
   createFutureNote, listFutureNotes, deleteFutureNote,
   createSessionTopic, listSessionTopics, countOpenSessionTopics, deleteSessionTopic, setSessionTopicDiscussed, deleteAllSessionTopics,
@@ -41,6 +42,7 @@ import {
   storageStats, purgeOldMedia
 , addClinicianMessage, listClinicianMessages, markClinicianMessagesRead, addClientReply, markClientRepliesRead, countUnreadReplies, setPatientLang, setClinicianLang, getEngagementByClinician , setPatientBodySex, setClinicianBrand, setClinicianBrandLogo, getClinicianBrandLogo, setPatientPrefs, setPatientExerciseSource } from './db.js';
 import { sanitizeBrand, effectiveBrand, sanitizePrefs, sniffImage, LOGO_MAX_BYTES } from './brand.js';
+import { encryptLink, decryptLink, checkLink, fetchCalendar, readEvents, matchEvents } from './calfeed.js';
 import { sanitizeStat } from './sitestats.js';
 import { sendEmail, emailConfigured, emailFrom } from './email.js';
 import { sendSms, smsConfigured, normalizePhone } from './sms.js';
@@ -5115,6 +5117,89 @@ app.post('/api/patients/scan-file',
     }
   });
 
+// ---- Calendar link: the next two weeks of the clinician's booking calendar
+// fill each matched client's next session, automatically. See calfeed.js.
+function calendarDayRange() {
+  const day = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  const now = new Date();
+  return { from: day(now), to: day(new Date(now.getTime() + 14 * 86400000)) };
+}
+async function syncCalendarFeed(clinicianId) {
+  const row = await getCalendarFeed(clinicianId);
+  if (!row || !row.cal_feed) return null;
+  const link = decryptLink(row.cal_feed);
+  if (!link) {
+    await setCalendarFeedResult(clinicianId, 'error:Connect your calendar link again.');
+    throw new Error('Connect your calendar link again.');
+  }
+  try {
+    const { from, to } = calendarDayRange();
+    const events = readEvents(await fetchCalendar(link), { fromDay: from, toDay: to });
+    const { matches, unmatched } = matchEvents(events, await listPatients(clinicianId));
+    for (const m of matches) await setPatientNextSession(clinicianId, m.patient.id, m.day);
+    const todayCount = matches.filter(m => m.day === from).length;
+    await setCalendarFeedResult(clinicianId, `ok:${matches.length}:${events.length}:${todayCount}`);
+    return { matched: matches.length, events: events.length, unmatched, todayCount };
+  } catch (err) {
+    await setCalendarFeedResult(clinicianId, 'error:' + (err && err.message ? err.message : 'Your calendar could not be reached just now. Between will try again later.'));
+    throw err;
+  }
+}
+function calendarFeedView(row) {
+  if (!row || !row.cal_feed) return { connected: false };
+  const st = String(row.cal_feed_status || '');
+  const ok = st.startsWith('ok:') ? st.slice(3).split(':').map(Number) : null;
+  return {
+    connected: true, host: row.cal_feed_host || null, syncedAt: row.cal_feed_synced_at || null,
+    matched: ok ? ok[0] : null, events: ok ? ok[1] : null, todayCount: ok ? ok[2] : null,
+    error: st.startsWith('error:') ? st.slice(6) : null
+  };
+}
+const calendarLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: 'Too many calendar refreshes. Try again in a little while.' });
+app.get('/api/clinician/calendar-feed', requireDb, requireAuth, requireVerifiedClinician, async (req, res) => {
+  try { res.json(calendarFeedView(await getCalendarFeed(req.clinician.id))); }
+  catch (err) { console.error('Calendar feed read error:', err.message); res.status(500).json({ error: 'Could not load your calendar link.' }); }
+});
+app.put('/api/clinician/calendar-feed', requireDb, requireAuth, requireVerifiedClinician, calendarLimiter, async (req, res) => {
+  try {
+    const raw = (req.body || {}).url;
+    if (raw == null || raw === '') {
+      await setCalendarFeed(req.clinician.id, null, null);
+      return res.json({ connected: false });
+    }
+    let link;
+    try { link = await checkLink(raw); } catch (e) { return res.status(400).json({ error: e && e.code === 'ENOTFOUND' ? 'That link can’t be used.' : e.message }); }
+    await setCalendarFeed(req.clinician.id, encryptLink(link), new URL(link).hostname.replace(/^www\./, ''));
+    let result = null, syncError = null;
+    try { result = await syncCalendarFeed(req.clinician.id); } catch (e) { syncError = e.message; }
+    const view = calendarFeedView(await getCalendarFeed(req.clinician.id));
+    res.json({ ...view, result, error: syncError || view.error });
+  } catch (err) {
+    console.error('Calendar feed save error:', err.message);
+    res.status(500).json({ error: 'Could not save your calendar link.' });
+  }
+});
+app.post('/api/clinician/calendar-feed/sync', requireDb, requireAuth, requireVerifiedClinician, calendarLimiter, async (req, res) => {
+  try {
+    let result = null, syncError = null;
+    try { result = await syncCalendarFeed(req.clinician.id); } catch (e) { syncError = e.message; }
+    const view = calendarFeedView(await getCalendarFeed(req.clinician.id));
+    if (!view.connected) return res.status(400).json({ error: 'Connect your calendar link first.' });
+    res.json({ ...view, result, error: syncError || view.error });
+  } catch (err) {
+    console.error('Calendar feed sync error:', err.message);
+    res.status(500).json({ error: 'Your calendar could not be reached just now. Between will try again later.' });
+  }
+});
+// Every hour, refresh the calendars not read in the last 4 hours (one at a time).
+async function runCalendarSweep() {
+  try {
+    for (const id of await listCalendarFeedsDue(4)) {
+      try { await syncCalendarFeed(id); } catch (e) { /* the result is saved on the account */ }
+    }
+  } catch (err) { console.error('Calendar sweep error:', err.message); }
+}
+
 // Fill the "In clinic today" roster from an uploaded schedule: read first names
 // and dates, match them to this clinician's patients, and set each matched
 // patient's next-session date. Names are matched on first name; a date-less
@@ -6407,6 +6492,11 @@ function startReminderSweep() {
   setInterval(runReminderSweep, REMINDER_TICK_MS).unref?.();
   console.log(`📣 Check-in reminder sweep scheduled (every ${REMINDER_TICK_MS / 60000} min).`);
 }
+function startCalendarSweep() {
+  if (process.env.DISABLE_REMINDER_SWEEP === '1' || !dbEnabled()) return;
+  setTimeout(runCalendarSweep, 2 * 60 * 1000).unref?.();
+  setInterval(runCalendarSweep, 60 * 60 * 1000).unref?.();
+}
 
 const PORT = process.env.PORT || 3000;
 // Never let one stray rejected promise take the whole site down: log it and keep serving.
@@ -6422,6 +6512,7 @@ function startDb() {
     dbReady = true;
     console.log('Database connected' + (dbAttempt > 1 ? ` (after ${dbAttempt} attempts)` : '') + '.');
     startReminderSweep();
+    startCalendarSweep();
   }).catch(err => {
     console.error(`Failed to initialize database (attempt ${dbAttempt}), retrying in 15 s:`, err && err.message);
     setTimeout(startDb, 15000).unref?.();
