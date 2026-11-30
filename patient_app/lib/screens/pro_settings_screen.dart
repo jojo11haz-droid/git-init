@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api.dart' show resolveApiUri;
 import '../app_state.dart';
 import '../pro_state.dart';
 import '../pro_strings.dart';
@@ -169,6 +171,24 @@ class _ProBrandScreenState extends State<ProBrandScreen> {
     super.dispose();
   }
 
+  Future<void> _pickLogo() async {
+    final pro = context.read<ProState>();
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 600, imageQuality: 80);
+    if (file == null || !mounted) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    final mime = file.name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+    final d = await proRun(context,
+        () => proApi(context).postBytes('/api/clinician/brand/logo', bytes, mime, method: 'PUT'));
+    if (d != null) await pro.refreshMe();
+  }
+
+  Future<void> _removeLogo() async {
+    final pro = context.read<ProState>();
+    final d = await proRun(context, () => proApi(context).delete('/api/clinician/brand/logo'));
+    if (d != null) await pro.refreshMe();
+  }
+
   Future<void> _save() async {
     final s = context.read<AppState>().s;
     final pro = context.read<ProState>();
@@ -183,13 +203,60 @@ class _ProBrandScreenState extends State<ProBrandScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>().s;
+    final pro = context.watch<ProState>();
+    final logoV = '${_map(pro.me?['brand'])['logo_v'] ?? ''}';
     return ProPage(title: s.tWelcomeCard, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Text(s.tWelcomeCardLead, style: const TextStyle(color: BtwColors.inkSoft, height: 1.45)),
       ),
       ProCard(
-        child: Column(children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (!pro.brandPremium)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(s.tPremiumOnly, style: const TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
+            ),
+          ProLabel(s.tLogo),
+          Row(children: [
+            if (logoV.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(
+                    resolveApiUri('/api/brand-logo/${pro.me?['id']}?v=$logoV').toString(),
+                    height: 48,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            Expanded(
+              child: Wrap(spacing: 8, children: [
+                OutlinedButton(onPressed: pro.brandPremium ? _pickLogo : null, child: Text(s.tLogoChoose)),
+                if (logoV.isNotEmpty)
+                  TextButton(onPressed: _removeLogo, child: Text(s.tLogoRemove, style: const TextStyle(color: BtwColors.clay))),
+              ]),
+            ),
+          ]),
+          Text(s.tLogoHint, style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+          ProLabel(s.tAccent),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final e in kAccents.entries)
+              GestureDetector(
+                onTap: pro.brandPremium ? () => setState(() => _accent = e.key) : null,
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: e.value,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _accent == e.key ? BtwColors.ink : Colors.transparent, width: 3),
+                  ),
+                ),
+              ),
+          ]),
+          const SizedBox(height: 8),
           TextField(controller: _clinic, maxLength: 80, decoration: InputDecoration(labelText: s.tClinicName)),
           TextField(
               controller: _welcome,

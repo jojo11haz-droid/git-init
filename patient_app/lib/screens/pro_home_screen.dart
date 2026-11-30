@@ -723,6 +723,15 @@ class _InviteDialog extends StatelessWidget {
             },
             child: Text(s.proCopyCode),
           ),
+        if (code.isNotEmpty)
+          TextButton(
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              await Clipboard.setData(ClipboardData(text: s.inviteMessage(code)));
+              messenger.showSnackBar(SnackBar(content: Text(s.proCodeCopied)));
+            },
+            child: Text(s.tCopyInvite),
+          ),
         FilledButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(s.gotIt)),
@@ -1031,6 +1040,20 @@ class _ProClientScreenState extends State<ProClientScreen> {
                           child: Text(s.proCopyCode),
                         ),
                       ]),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            await Clipboard.setData(ClipboardData(
+                                text: s.inviteMessage(c.inviteCode!)));
+                            messenger.showSnackBar(
+                                SnackBar(content: Text(s.proCodeCopied)));
+                          },
+                          icon: const Icon(Icons.message_outlined, size: 16),
+                          label: Text(s.tCopyInvite),
+                        ),
+                      ),
                     ],
                   ),
                 ),

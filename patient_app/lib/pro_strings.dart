@@ -388,6 +388,39 @@ extension ProStrings on S {
     return lines.join('\n');
   }
 
+  String get tCopyInvite => _t('Copy invite message', "Copier le message d'invitation");
+
+  /// The website's composeInviteMessage, in the field's words: a ready-to-send
+  /// text with the sign-up link (code already in it) and the code itself.
+  String inviteMessage(String code) {
+    final f = S.proField;
+    final hi = isFr
+        ? (f == 'sports'
+            ? "Bonjour, j'ai configuré Between pour qu'on puisse faire des suivis entre les entraînements, les matchs et les tournois."
+            : f == 'schools'
+                ? "Bonjour, j'ai configuré Between pour qu'on puisse faire des suivis entre nos rencontres."
+                : "Bonjour, j'ai configuré Between pour qu'on puisse faire des suivis entre nos séances.")
+        : (f == 'sports'
+            ? 'Hi, I set up Between so we can check in between practices, games and tournaments.'
+            : f == 'schools'
+                ? 'Hi, I set up Between so we can check in between our check-ins.'
+                : f == 'fitness'
+                    ? 'Hi, I set up Between so we can check in between our training sessions.'
+                    : 'Hi, I set up Between so we can check in between our sessions.');
+    final link = 'https://betweenpsych.com/?invite=${Uri.encodeComponent(code)}';
+    return isFr
+        ? "$hi\n\nTouchez pour commencer : $link\n\nVotre code d'invitation est $code (il est déjà dans le lien). Vous créerez votre propre mot de passe, et vos suivis vous restent privés.\n\nBetween n'est pas un service de crise, en cas d'urgence, composez le 988 ou le 911."
+        : "$hi\n\nTap to get started: $link\n\nYour invite code is $code (it's already in the link). You'll create your own password and your check-ins stay private to you.\n\nBetween isn't a crisis service, in an emergency, call 988 or 911.";
+  }
+
+  String get tLogo => _t('Logo', 'Logo');
+  String get tLogoChoose => _t('Choose a logo', 'Choisir un logo');
+  String get tLogoRemove => _t('Remove the logo', 'Retirer le logo');
+  String get tLogoHint => _t('PNG, JPG or WebP, under 300 KB.', 'PNG, JPG ou WebP, moins de 300 Ko.');
+  String get tAccent => _t('Accent colour', "Couleur d'accent");
+  String get tPremiumOnly => _t('The clinic name, logo and colour show with Premium. Your welcome note is free.',
+      'Le nom de la clinique, le logo et la couleur s’affichent avec Premium. Le mot d’accueil est gratuit.');
+
   String get tInClinicToday => _t('In clinic today', "En clinique aujourd'hui");
   String tPeopleCount(int n) => isFr ? '$n ${n == 1 ? 'personne' : 'personnes'}' : '$n ${n == 1 ? 'person' : 'people'}';
 

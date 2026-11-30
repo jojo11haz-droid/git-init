@@ -89,6 +89,9 @@ class ProState extends ChangeNotifier {
   /// The site owner's account (the website's "Viewing Between for…" switch).
   bool owner = false;
 
+  /// Premium branding (clinic name, logo, accent) is on for this account.
+  bool brandPremium = false;
+
   /// The field the owner is previewing, or null for their own account.
   /// Keys match the server's FIELD_AS.
   String? fieldAs;
@@ -113,8 +116,9 @@ class ProState extends ChangeNotifier {
     await loadClients();
   }
 
-  Future<void> _applyOwner(Object? flag) async {
+  Future<void> _applyOwner(Object? flag, [Object? premium]) async {
     owner = flag == true;
+    brandPremium = premium == true;
     if (!owner) {
       fieldAs = null;
       _api.field = null;
@@ -160,6 +164,7 @@ class ProState extends ChangeNotifier {
     try {
       final data = (await _api.get('/api/auth/me') as Map).cast<String, dynamic>();
       me = (data['clinician'] as Map).cast<String, dynamic>();
+      brandPremium = data['brandPremium'] == true;
       notifyListeners();
     } catch (_) {/* keep what we had */}
   }
@@ -222,7 +227,7 @@ class ProState extends ChangeNotifier {
         _api.session = tok;
         final data = await _api.get('/api/auth/me');
         me = (data['clinician'] as Map).cast<String, dynamic>();
-        await _applyOwner(data['owner']);
+        await _applyOwner(data['owner'], data['brandPremium']);
       }
     } on ApiException catch (e) {
       if (e.status == 401) await _clear();
@@ -240,7 +245,7 @@ class ProState extends ChangeNotifier {
     _api.session = tok;
     await _storage.write(key: _sessionKey, value: tok);
     me = (data['clinician'] as Map).cast<String, dynamic>();
-    await _applyOwner(data['owner']);
+    await _applyOwner(data['owner'], data['brandPremium']);
     mfaToken = null;
     notifyListeners();
     await loadClients();

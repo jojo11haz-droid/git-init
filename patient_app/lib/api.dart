@@ -141,11 +141,13 @@ class ApiClient {
   Future<dynamic> delete(String path, [Object? body]) =>
       _send('DELETE', path, body);
   /// POST raw bytes with the session (a photo of a list to read names from).
-  Future<dynamic> postBytes(String path, List<int> bytes, String mime) async {
-    final response = await http
-        .post(resolveApiUri(path),
-            headers: {..._headers(), 'Content-Type': mime}, body: bytes)
-        .timeout(const Duration(seconds: 60));
+  Future<dynamic> postBytes(String path, List<int> bytes, String mime,
+      {String method = 'POST'}) async {
+    final req = http.Request(method, resolveApiUri(path))
+      ..headers.addAll({..._headers(), 'Content-Type': mime})
+      ..bodyBytes = bytes;
+    final response = await http.Response.fromStream(
+        await req.send().timeout(const Duration(seconds: 60)));
     dynamic data;
     try {
       data = jsonDecode(response.body);
