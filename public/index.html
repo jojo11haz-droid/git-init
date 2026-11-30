@@ -18592,6 +18592,9 @@
   // Patients can skip the slider and let the AI estimate their mood from what
   // they wrote (only if AI summaries are on). Skipped sends mood as null.
   let moodSkipped = false;
+  // Nothing is recorded until they move the slider: an untouched slider sends
+  // no score (Between estimates one when AI summaries are on).
+  let moodTouched = false;
   function setMoodSkipped(v){
     moodSkipped = v;
     const note = document.getElementById('btwMoodSkipNote');
@@ -18617,6 +18620,11 @@
   const SCORE_EMOJI = ['','🙂','🙂','😐','😐','😕','😟','😧','😖','😫','😭'];
   function renderMoodVal(){
     if(moodSkipped){ moodValEl.textContent = curLang==='fr' ? 'Between estime' : 'Between estimates'; return; }
+    if(!moodTouched){
+      moodValEl.textContent = curLang==='fr' ? 'Pas choisi' : 'Not set';
+      const f0 = document.getElementById('btwMoodFill'); if(f0) f0.style.width = '0%';
+      return;
+    }
     // Drag is continuous (step="any"): the fill tracks the raw thumb position
     // for a smooth glide, while the pill and stored score round to a whole 1-10.
     const raw = parseFloat(moodEl.value); const rawv = isNaN(raw) ? 5 : Math.min(10, Math.max(1, raw));
@@ -18649,6 +18657,7 @@
     const el = document.getElementById('btwComposeReadVal'); if(!el) return;
     const l = (curLang==='fr') ? 'fr' : 'en';
     if(moodSkipped){ el.textContent = (l==='fr') ? 'envoyez votre suivi pour une lecture' : 'send your check-in for a read'; return; }
+    if(!moodTouched){ el.textContent = (l==='fr') ? 'glissez pour choisir un niveau, ou laissez vide' : 'slide to pick a level, or leave it blank'; return; }
     const rows = (painMode() ? AIREAD_PAIN : AIREAD_MOOD)[l];
     const n = Math.round(parseFloat(moodEl.value)) || 5;
     let base = rows[rows.length-1][1];
@@ -18658,7 +18667,7 @@
     el.textContent = base + clause;
   }
   window.__btwComposeRead = renderAiRead;
-  moodEl.addEventListener('input', ()=>{ if(moodSkipped) moodSkipped = false; renderMoodVal(); renderAiRead(); });
+  moodEl.addEventListener('input', ()=>{ moodTouched = true; if(moodSkipped) moodSkipped = false; renderMoodVal(); renderAiRead(); });
   renderMoodVal(); renderAiRead();
   document.getElementById('btwMoodSkip').addEventListener('click', ()=> setMoodSkipped(true));
 
@@ -23646,7 +23655,7 @@
     const p = selectedPatient();
     if(!isPatient() && !p) return;
     const text = composeText();
-    const mood = moodSkipped ? null : Math.round(parseFloat(moodEl.value));
+    const mood = (moodSkipped || !moodTouched) ? null : Math.round(parseFloat(moodEl.value));
     const manualTags = [...state.selectedTags];
     const painMap = (painMapContext() && composeBodyMap) ? composeBodyMap.getMap() : null;
     const painSens = (painMapContext() && composeBodyMap) ? composeBodyMap.getSens() : null;
@@ -23696,7 +23705,7 @@
       document.querySelectorAll('.btw-tag.active').forEach(el=>el.classList.remove('active'));
       document.querySelectorAll('.btw-tag-custom').forEach(el=>el.remove());
       showTagInput(false);
-      moodEl.value = 5; setMoodSkipped(false);
+      moodEl.value = 5; moodTouched = false; setMoodSkipped(false); renderMoodVal(); renderAiRead();
       if(typeof setComposeTopicAi === 'function') setComposeTopicAi(false);
       if(composeBodyMap) composeBodyMap.clear();
       clearComposePhoto();
