@@ -109,6 +109,8 @@ class ApiClient {
       _send('PUT', path, body ?? const {});
   Future<dynamic> delete(String path, [Object? body]) =>
       _send('DELETE', path, body);
+  Future<dynamic> patch(String path, [Object? body]) =>
+      _send('PATCH', path, body ?? const {});
 
   /// PUT raw bytes (used for the signed audio/photo/document upload URLs, which
   /// authenticate themselves — no Bearer header needed). Extra headers let a

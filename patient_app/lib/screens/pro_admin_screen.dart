@@ -1,0 +1,681 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../app_state.dart';
+import '../pro_strings.dart';
+import '../theme.dart';
+import 'pro_widgets.dart';
+
+// The site owner's tools, the same as on the website: overview, licence
+// review, outreach, engagement, website traffic, demo requests, contact
+// messages, notifications, billing check, storage and test sends. The server
+// only answers these for the owner's own account.
+
+Map<String, dynamic> _map(Object? v) =>
+    v is Map ? v.cast<String, dynamic>() : <String, dynamic>{};
+List<Map<String, dynamic>> _list(Object? v) =>
+    v is List ? v.map(_map).toList() : <Map<String, dynamic>>[];
+
+class ProAdminScreen extends StatelessWidget {
+  const ProAdminScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    Widget go(IconData icon, String title, Widget Function() page) => ListTile(
+          leading: Icon(icon, color: BtwColors.moss),
+          title: Text(title),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page())),
+        );
+    Widget json(String title, String path) =>
+        _JsonScreen(title: title, path: path);
+    return ProPage(title: s.tAdmin, children: [
+      ProCard(
+        child: Column(children: [
+          go(Icons.dashboard_outlined, s.tOverview, () => const _OverviewScreen()),
+          go(Icons.badge_outlined, s.tLicence, () => const _LicenceScreen()),
+          go(Icons.campaign_outlined, s.tOutreach, () => const ProOutreachScreen()),
+        ]),
+      ),
+      ProCard(
+        child: Column(children: [
+          go(Icons.show_chart_rounded, s.tEngagement, () => json(s.tEngagement, '/api/admin/engagement')),
+          go(Icons.people_outline_rounded, '${s.tEngagement} · ${s.tTeam}',
+              () => json('${s.tEngagement} · ${s.tTeam}', '/api/admin/engagement/by-clinician')),
+          go(Icons.travel_explore_rounded, s.tSiteStats, () => json(s.tSiteStats, '/api/admin/site-stats?days=30')),
+          go(Icons.event_available_outlined, s.tDemos, () => json(s.tDemos, '/api/admin/demo-requests')),
+          go(Icons.mail_outline_rounded, s.tContact, () => json(s.tContact, '/api/admin/contact-messages')),
+          go(Icons.notifications_none_rounded, s.tNotifications, () => json(s.tNotifications, '/api/admin/notifications')),
+        ]),
+      ),
+      ProCard(
+        child: Column(children: [
+          go(Icons.receipt_long_outlined, s.tBillingCheck, () => json(s.tBillingCheck, '/api/admin/billing-check')),
+          go(Icons.storage_rounded, s.tStorage, () => const _StorageScreen()),
+          go(Icons.send_outlined, s.tTests, () => const _TestsScreen()),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// Any owner report, shown as label/value rows and cards.
+class _JsonScreen extends StatelessWidget {
+  const _JsonScreen({required this.title, required this.path});
+  final String title, path;
+
+  @override
+  Widget build(BuildContext context) {
+    return ProLoader<Object?>(
+      pageTitle: title,
+      load: () => proApi(context).get(path),
+      builder: (ctx, d, reload) => ProPage(
+        title: title,
+        onRefresh: reload,
+        children: [ProJsonView(d)],
+      ),
+    );
+  }
+}
+
+class _OverviewScreen extends StatelessWidget {
+  const _OverviewScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProLoader<Map<String, dynamic>>(
+      pageTitle: s.tOverview,
+      load: () async => _map(await proApi(context).get('/api/admin/overview')),
+      builder: (ctx, d, reload) {
+        final counts = _map(d['counts']);
+        Widget stat(String k) => Container(
+              width: 150,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: BtwColors.line),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${counts[k] ?? 0}',
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: BtwColors.moss)),
+                Text(proHumanKey(k), style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+              ]),
+            );
+        return ProPage(title: s.tOverview, onRefresh: reload, children: [
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final k in counts.keys) stat(k)]),
+          const SizedBox(height: 12),
+          if (d['byType'] != null) ProCard(child: ProJsonView(d['byType'])),
+        ]);
+      },
+    );
+  }
+}
+
+class _LicenceScreen extends StatefulWidget {
+  const _LicenceScreen();
+
+  @override
+  State<_LicenceScreen> createState() => _LicenceScreenState();
+}
+
+class _LicenceScreenState extends State<_LicenceScreen> {
+  int _gen = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProLoader<List<Map<String, dynamic>>>(
+      key: ValueKey(_gen),
+      pageTitle: s.tLicence,
+      load: () async => _list(await proApi(context).get('/api/admin/clinicians')),
+      builder: (ctx, rows, reload) => ProPage(
+        title: s.tLicence,
+        onRefresh: reload,
+        children: [
+          if (rows.isEmpty) Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft)),
+          for (final c in rows)
+            ProCard(
+              title: '${c['name'] ?? ''}',
+              trailing: Text(c['licence_verified'] == true ? s.tVerified : s.tPending,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: c['licence_verified'] == true ? BtwColors.moss : BtwColors.clay)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final k in ['email', 'discipline', 'account_type', 'licence_order', 'licence_number', 'province', 'practice_name'])
+                  if ('${c[k] ?? ''}'.isNotEmpty)
+                    Text('${proHumanKey(k)}: ${c[k]}', style: const TextStyle(height: 1.5)),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: c['licence_verified'] == true
+                      ? TextButton(
+                          onPressed: () async {
+                            await proRun(ctx, () => proApi(ctx).post('/api/admin/clinicians/${c['id']}/verify', {'verified': false}));
+                            setState(() => _gen++);
+                          },
+                          child: Text(s.tUnverify, style: const TextStyle(color: BtwColors.clay)),
+                        )
+                      : FilledButton(
+                          onPressed: () async {
+                            await proRun(ctx, () => proApi(ctx).post('/api/admin/clinicians/${c['id']}/verify', {'verified': true}),
+                                done: s.tVerified);
+                            setState(() => _gen++);
+                          },
+                          child: Text(s.tVerify),
+                        ),
+                ),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StorageScreen extends StatefulWidget {
+  const _StorageScreen();
+
+  @override
+  State<_StorageScreen> createState() => _StorageScreenState();
+}
+
+class _StorageScreenState extends State<_StorageScreen> {
+  int _gen = 0;
+  Object? _purge;
+
+  Future<void> _run(bool dryRun) async {
+    final s = context.read<AppState>().s;
+    if (!dryRun && !await proConfirm(context, title: s.tPurge, body: s.tAreYouSure, action: s.tDelete)) return;
+    if (!mounted) return;
+    final d = await proRun(context, () => proApi(context).post('/api/admin/purge-old-media', {'months': 12, 'dryRun': dryRun}));
+    if (mounted && d != null) {
+      setState(() {
+        _purge = d;
+        _gen++;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(title: s.tStorage, children: [
+      ProLoader<Object?>(
+        key: ValueKey(_gen),
+        load: () => proApi(context).get('/api/admin/storage'),
+        builder: (ctx, d, _) => ProCard(child: ProJsonView(d)),
+      ),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        OutlinedButton(onPressed: () => _run(true), child: Text(s.tPurgePreview)),
+        TextButton(onPressed: () => _run(false), child: Text(s.tPurge, style: const TextStyle(color: BtwColors.clay))),
+      ]),
+      if (_purge != null) ProCard(child: ProJsonView(_purge)),
+    ]);
+  }
+}
+
+class _TestsScreen extends StatefulWidget {
+  const _TestsScreen();
+
+  @override
+  State<_TestsScreen> createState() => _TestsScreenState();
+}
+
+class _TestsScreenState extends State<_TestsScreen> {
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  Object? _result;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send(String path, String to) async {
+    final d = await proRun(context, () => proApi(context).post(path, {if (to.isNotEmpty) 'to': to}));
+    if (mounted) setState(() => _result = d);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(title: s.tTests, children: [
+      ProCard(
+        title: s.tTestEmail,
+        child: Column(children: [
+          TextField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: s.tTestTo)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(onPressed: () => _send('/api/admin/test-email', _email.text.trim()), child: Text(s.tSend)),
+          ),
+        ]),
+      ),
+      ProCard(
+        title: s.tTestSms,
+        child: Column(children: [
+          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: s.tTestTo)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(onPressed: () => _send('/api/admin/test-sms', _phone.text.trim()), child: Text(s.tSend)),
+          ),
+        ]),
+      ),
+      if (_result != null) ProCard(child: ProJsonView(_result)),
+    ]);
+  }
+}
+
+// ---- Outreach ----
+
+const _statuses = ['to_contact', 'emailed', 'followup1', 'followup2', 'replied', 'trial', 'customer', 'not_interested'];
+const _professions = ['physio', 'psycho', 'kinesio', 'osteo', 'occupational', 'speech', 'nutrition', 'neuropsych', 'sports', 'school', 'fitness', 'other'];
+
+/// The owner's clinic outreach list: search, filter by status, add, edit,
+/// write an opening line from their website, see what Apollo sent.
+class ProOutreachScreen extends StatefulWidget {
+  const ProOutreachScreen({super.key});
+
+  @override
+  State<ProOutreachScreen> createState() => _ProOutreachScreenState();
+}
+
+class _ProOutreachScreenState extends State<ProOutreachScreen> {
+  List<Map<String, dynamic>>? _leads;
+  String? _error;
+  String _status = '';
+  final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final s = context.read<AppState>().s;
+    try {
+      final d = await proApi(context).get('/api/admin/outreach');
+      if (mounted) setState(() => _leads = _list(d));
+    } catch (e) {
+      if (mounted) setState(() => _error = e is Exception ? '$e' : s.offlineError);
+    }
+  }
+
+  Future<void> _open(Map<String, dynamic>? lead) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => _LeadScreen(lead: lead)),
+    );
+    if (changed == true) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final q = _search.text.trim().toLowerCase();
+    final all = _leads ?? const <Map<String, dynamic>>[];
+    final shown = all.where((l) {
+      if (_status.isNotEmpty && l['status'] != _status) return false;
+      if (q.isEmpty) return true;
+      return ['name', 'contact', 'city', 'email'].any((k) => '${l[k] ?? ''}'.toLowerCase().contains(q));
+    }).toList();
+    int count(String st) => all.where((l) => l['status'] == st).length;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.tOutreach)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _open(null),
+        backgroundColor: BtwColors.moss,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add_rounded),
+        label: Text(s.tLeadAdd),
+      ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          color: BtwColors.moss,
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 96),
+            children: [
+              if (_error != null) Text(_error!, style: const TextStyle(color: BtwColors.clay)),
+              if (_leads == null && _error == null)
+                const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(color: BtwColors.moss))),
+              TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(hintText: s.tLeadSearch, prefixIcon: const Icon(Icons.search_rounded), isDense: true),
+              ),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text('${s.tAll} ${all.length}'),
+                      selected: _status.isEmpty,
+                      onSelected: (_) => setState(() => _status = ''),
+                    ),
+                  ),
+                  for (final st in _statuses)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text('${s.tOutreachStatus(st)} ${count(st)}'),
+                        selected: _status == st,
+                        onSelected: (_) => setState(() => _status = st),
+                      ),
+                    ),
+                ]),
+              ),
+              const SizedBox(height: 10),
+              for (final l in shown)
+                Card(
+                  elevation: 0,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14), side: const BorderSide(color: BtwColors.line)),
+                  child: ListTile(
+                    title: Text('${l['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text([
+                      s.tOutreachStatus('${l['status']}'),
+                      '${l['city'] ?? ''}',
+                      if ('${l['next'] ?? ''}'.isNotEmpty) '→ ${l['next']}',
+                    ].where((t) => t.isNotEmpty).join(' · ')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _open(l),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LeadScreen extends StatefulWidget {
+  const _LeadScreen({required this.lead});
+  final Map<String, dynamic>? lead;
+
+  @override
+  State<_LeadScreen> createState() => _LeadScreenState();
+}
+
+class _LeadScreenState extends State<_LeadScreen> {
+  static const _text = ['name', 'contact', 'city', 'email', 'phone', 'website', 'linkedin', 'notes'];
+  final Map<String, TextEditingController> _c = {};
+  String _status = 'to_contact', _profession = 'other', _lang = 'fr', _next = '', _last = '';
+  bool _changed = false;
+  Map<String, dynamic>? _opener;
+  List<Map<String, dynamic>>? _apollo;
+  bool? _apolloOn;
+
+  bool get _isNew => widget.lead == null;
+  String get _id => '${widget.lead?['id'] ?? ''}';
+
+  @override
+  void initState() {
+    super.initState();
+    final l = widget.lead ?? const <String, dynamic>{};
+    for (final k in _text) {
+      _c[k] = TextEditingController(text: '${l[k] ?? ''}');
+    }
+    _status = _statuses.contains(l['status']) ? '${l['status']}' : 'to_contact';
+    _profession = _professions.contains(l['profession']) ? '${l['profession']}' : 'other';
+    _lang = l['lang'] == 'en' ? 'en' : 'fr';
+    _next = '${l['next'] ?? ''}';
+    _last = '${l['last'] ?? ''}';
+  }
+
+  @override
+  void dispose() {
+    for (final c in _c.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Map<String, dynamic> _body() => {
+        for (final k in _text) k: _c[k]!.text.trim(),
+        'status': _status,
+        'profession': _profession,
+        'lang': _lang,
+        'next': _next,
+        'last': _last,
+      };
+
+  Future<void> _save() async {
+    final s = context.read<AppState>().s;
+    final nav = Navigator.of(context);
+    final d = await proRun(
+        context,
+        () => _isNew
+            ? proApi(context).post('/api/admin/outreach', _body())
+            : proApi(context).patch('/api/admin/outreach/$_id', _body()),
+        done: s.tSaved);
+    if (d != null) {
+      _changed = true;
+      if (_isNew) nav.pop(true);
+    }
+  }
+
+  Future<void> _delete() async {
+    final s = context.read<AppState>().s;
+    if (!await proConfirm(context, title: s.tDelete, body: s.tAreYouSure, action: s.tDelete)) return;
+    if (!mounted) return;
+    final nav = Navigator.of(context);
+    final d = await proRun(context, () => proApi(context).delete('/api/admin/outreach/$_id'));
+    if (d != null) nav.pop(true);
+  }
+
+  Future<void> _writeOpener() async {
+    final d = await proRun(context, () => proApi(context).post('/api/admin/outreach/$_id/opener'));
+    if (d != null && mounted) setState(() => _opener = _map(d));
+  }
+
+  Future<void> _loadApollo() async {
+    final d = await proRun(context, () => proApi(context).get('/api/admin/outreach/$_id/apollo'));
+    if (d != null && mounted) {
+      final m = _map(d);
+      setState(() {
+        _apolloOn = m['configured'] == true;
+        _apollo = _list(m['emails']);
+      });
+    }
+  }
+
+  Future<void> _pickDate(bool next) async {
+    final now = DateTime.now();
+    final cur = DateTime.tryParse(next ? _next : _last);
+    final d = await showDatePicker(
+      context: context,
+      initialDate: cur ?? now,
+      firstDate: DateTime(now.year - 2),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (d == null) return;
+    final v = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    setState(() {
+      if (next) {
+        _next = v;
+      } else {
+        _last = v;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final labels = {
+      'name': s.tLeadName, 'contact': s.tLeadContact, 'city': s.tLeadCity, 'email': s.tLeadEmail,
+      'phone': s.tLeadPhone, 'website': s.tLeadWebsite, 'linkedin': s.tLeadLinkedin, 'notes': s.tLeadNotes,
+    };
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(context).pop(_changed);
+      },
+      child: ProPage(
+        title: _isNew ? s.tLeadAdd : '${widget.lead?['name'] ?? ''}',
+        actions: [
+          if (!_isNew)
+            IconButton(tooltip: s.tDelete, icon: const Icon(Icons.delete_outline_rounded), onPressed: _delete),
+        ],
+        children: [
+          ProCard(
+            child: Column(children: [
+              DropdownButtonFormField<String>(
+                initialValue: _status,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: s.tLeadStatus),
+                items: [for (final st in _statuses) DropdownMenuItem(value: st, child: Text(s.tOutreachStatus(st)))],
+                onChanged: (v) => setState(() => _status = v ?? _status),
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: _profession,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: s.tLeadProfession),
+                items: [for (final p in _professions) DropdownMenuItem(value: p, child: Text(s.tOutreachProfession(p)))],
+                onChanged: (v) => setState(() => _profession = v ?? _profession),
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: _lang,
+                decoration: InputDecoration(labelText: s.tLeadLang),
+                items: const [
+                  DropdownMenuItem(value: 'fr', child: Text('Français')),
+                  DropdownMenuItem(value: 'en', child: Text('English')),
+                ],
+                onChanged: (v) => setState(() => _lang = v ?? _lang),
+              ),
+              for (final k in _text)
+                TextField(
+                  controller: _c[k],
+                  minLines: k == 'notes' ? 3 : 1,
+                  maxLines: k == 'notes' ? 10 : 1,
+                  keyboardType: k == 'email'
+                      ? TextInputType.emailAddress
+                      : (k == 'website' || k == 'linkedin')
+                          ? TextInputType.url
+                          : (k == 'phone' ? TextInputType.phone : TextInputType.text),
+                  decoration: InputDecoration(labelText: labels[k]),
+                ),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _pickDate(true),
+                    child: Text('${s.tLeadNext}: ${_next.isEmpty ? '—' : _next}'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _pickDate(false),
+                    child: Text('${s.tLeadLast}: ${_last.isEmpty ? '—' : _last}'),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(onPressed: _save, child: Text(s.tSave)),
+              ),
+            ]),
+          ),
+          if (!_isNew) ...[
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (_c['email']!.text.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(Uri(scheme: 'mailto', path: _c['email']!.text.trim())),
+                  icon: const Icon(Icons.mail_outline_rounded, size: 18),
+                  label: Text(s.tLeadEmail),
+                ),
+              if (_c['website']!.text.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final w = _c['website']!.text.trim();
+                    launchUrl(Uri.parse(w.startsWith('http') ? w : 'https://$w'), mode: LaunchMode.externalApplication);
+                  },
+                  icon: const Icon(Icons.language_rounded, size: 18),
+                  label: Text(s.tLeadWebsite),
+                ),
+              if (_c['linkedin']!.text.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(Uri.parse(_c['linkedin']!.text.trim()), mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.link_rounded, size: 18),
+                  label: Text(s.tLeadLinkedin),
+                ),
+              OutlinedButton.icon(
+                onPressed: _writeOpener,
+                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: Text(s.tLeadOpener),
+              ),
+              OutlinedButton.icon(
+                onPressed: _loadApollo,
+                icon: const Icon(Icons.outbox_outlined, size: 18),
+                label: Text(s.tLeadApollo),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            if (_opener != null)
+              ProCard(
+                title: s.tLeadOpener,
+                trailing: ProCopyButton('${_opener!['line'] ?? ''}'),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SelectableText('${_opener!['line'] ?? ''}', style: const TextStyle(height: 1.45)),
+                  if ('${_opener!['quote'] ?? ''}'.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('“${_opener!['quote']}”',
+                          style: const TextStyle(color: BtwColors.inkSoft, fontStyle: FontStyle.italic)),
+                    ),
+                  if ('${_opener!['source'] ?? ''}'.isNotEmpty)
+                    Text('${_opener!['source']}', style: const TextStyle(color: BtwColors.inkSoft, fontSize: 12)),
+                ]),
+              ),
+            if (_apolloOn == false) ProCard(child: Text(s.tLeadApolloOff)),
+            if (_apollo != null && _apolloOn == true)
+              ProCard(
+                title: s.tLeadApollo,
+                child: _apollo!.isEmpty
+                    ? Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft))
+                    : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        for (final e in _apollo!)
+                          ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            title: Text('${e['subject'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                            subtitle: Text([
+                              '${e['status'] ?? ''}',
+                              '${e['sent_at'] ?? e['scheduled_at'] ?? ''}'.split('T').first,
+                              if (e['opened'] == true) 'opened',
+                              if (e['replied'] == true) 'replied',
+                              if (e['bounced'] == true) 'bounced',
+                            ].where((t) => t.isNotEmpty).join(' · ')),
+                            children: [
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: SelectableText('${e['body'] ?? ''}', style: const TextStyle(height: 1.45)),
+                              ),
+                              if ('${e['failure'] ?? ''}'.isNotEmpty)
+                                Text('${e['failure']}', style: const TextStyle(color: BtwColors.clay)),
+                            ],
+                          ),
+                      ]),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}

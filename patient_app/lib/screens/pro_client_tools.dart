@@ -1,0 +1,949 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
+import 'package:provider/provider.dart';
+
+import '../app_state.dart';
+import '../pro_state.dart';
+import '../pro_strings.dart';
+import '../theme.dart';
+import 'pro_widgets.dart';
+
+// The client page's tools, mirroring the website's client panel: session
+// prep, signature read, progress note, report or letter, program, check-in
+// questions, topics to discuss, documents, health and an encouragement draft.
+// Session recording and the full record download stay on the website (a
+// computer task), and the page says so.
+
+List<String> _strList(Object? v) =>
+    v is List ? v.map((e) => '$e').where((e) => e.trim().isNotEmpty).toList() : const [];
+
+Map<String, dynamic> _map(Object? v) =>
+    v is Map ? v.cast<String, dynamic>() : <String, dynamic>{};
+
+String _lang(BuildContext context) =>
+    context.read<AppState>().s.isFr ? 'fr' : 'en';
+
+/// The grid of tools on a client's page.
+class ProClientTools extends StatelessWidget {
+  const ProClientTools({super.key, required this.client});
+  final ProClient client;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final id = client.id;
+    final name = client.name;
+    Widget tile(IconData icon, String label, Widget Function() page) => SizedBox(
+          width: 104,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => page())),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: BtwColors.line),
+              ),
+              child: Column(children: [
+                Icon(icon, color: BtwColors.moss),
+                const SizedBox(height: 6),
+                Text(label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12.5, height: 1.2)),
+              ]),
+            ),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ProLabel(s.tTools),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          tile(Icons.event_note_rounded, s.tPrep, () => ProPrepScreen(clientId: id, name: name)),
+          tile(Icons.auto_awesome_rounded, s.tSignature, () => ProSignatureScreen(clientId: id, name: name)),
+          tile(Icons.description_outlined, s.tNote, () => ProNoteScreen(clientId: id, name: name)),
+          tile(Icons.mail_outline_rounded, s.tReport, () => ProReportScreen(clientId: id, name: name)),
+          tile(Icons.fitness_center_rounded, s.tProgram, () => ProProgramScreen(clientId: id, name: name)),
+          tile(Icons.quiz_outlined, s.tPlanQuestions, () => ProPlanQuestionsScreen(client: client)),
+          tile(Icons.forum_outlined, s.tTopics, () => ProTopicsScreen(clientId: id, name: name)),
+          tile(Icons.folder_outlined, s.tDocuments, () => ProDocumentsScreen(clientId: id, name: name)),
+          tile(Icons.favorite_border_rounded, s.tHealth, () => ProHealthScreen(clientId: id, name: name)),
+          if (!client.left)
+            tile(Icons.volunteer_activism_outlined, s.tEncouragement, () => ProEncouragementScreen(clientId: id, name: name)),
+        ]),
+      ],
+    );
+  }
+}
+
+/// A one-shot AI read (prep, signature) with a refresh button.
+class _AiReadScreen extends StatefulWidget {
+  const _AiReadScreen({required this.title, required this.load, required this.body});
+  final String title;
+  final Future<Map<String, dynamic>> Function(BuildContext) load;
+  final Widget Function(BuildContext, Map<String, dynamic>) body;
+
+  @override
+  State<_AiReadScreen> createState() => _AiReadScreenState();
+}
+
+class _AiReadScreenState extends State<_AiReadScreen> {
+  int _gen = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(
+      title: widget.title,
+      actions: [
+        IconButton(
+          tooltip: s.tRefresh,
+          icon: const Icon(Icons.refresh_rounded),
+          onPressed: () => setState(() => _gen++),
+        ),
+      ],
+      children: [
+        ProLoader<Map<String, dynamic>>(
+          key: ValueKey(_gen),
+          load: () => widget.load(context),
+          builder: (ctx, d, _) => d['needsData'] == true
+              ? ProCard(child: Text(s.tNeedsData, style: const TextStyle(height: 1.45)))
+              : widget.body(ctx, d),
+        ),
+      ],
+    );
+  }
+}
+
+class ProPrepScreen extends StatelessWidget {
+  const ProPrepScreen({super.key, required this.clientId, required this.name});
+  final String clientId, name;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return _AiReadScreen(
+      title: '${s.tPrep} · $name',
+      load: (c) async => _map(await proApi(c).get('/api/patients/$clientId/prep?lang=${_lang(c)}')),
+      body: (c, d) {
+        final brief = '${d['brief'] ?? ''}';
+        final talk = _strList(d['talking_points']);
+        final watch = _strList(d['watch']);
+        final all = [brief, if (talk.isNotEmpty) '\n${s.tPrepTalking}:\n- ${talk.join('\n- ')}', if (watch.isNotEmpty) '\n${s.tPrepWatch}:\n- ${watch.join('\n- ')}'].join('\n');
+        return ProCard(
+          trailing: ProCopyButton(all.trim()),
+          title: s.tPrep,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(brief, style: const TextStyle(height: 1.5)),
+            if (talk.isNotEmpty) ...[ProLabel(s.tPrepTalking), ProBullets(talk)],
+            if (watch.isNotEmpty) ...[ProLabel(s.tPrepWatch), ProBullets(watch)],
+          ]),
+        );
+      },
+    );
+  }
+}
+
+class ProSignatureScreen extends StatelessWidget {
+  const ProSignatureScreen({super.key, required this.clientId, required this.name});
+  final String clientId, name;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return _AiReadScreen(
+      title: '${s.tSignature} · $name',
+      load: (c) async => _map(await proApi(c).get('/api/patients/$clientId/signature?lang=${_lang(c)}')),
+      body: (c, d) {
+        final read = '${d['read'] ?? ''}';
+        final points = _strList(d['points']);
+        final lens = _map(d['lens']);
+        final title = '${lens['title'] ?? lens['name'] ?? s.tSignature}';
+        return ProCard(
+          title: title,
+          trailing: ProCopyButton([read, ...points.map((p) => '- $p')].join('\n')),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(read, style: const TextStyle(height: 1.5)),
+            if (points.isNotEmpty) ...[const SizedBox(height: 10), ProBullets(points)],
+          ]),
+        );
+      },
+    );
+  }
+}
+
+/// A text the AI drafted, editable, with copy.
+class _DraftBox extends StatelessWidget {
+  const _DraftBox({required this.controller});
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProCard(
+      title: s.tAiDraft,
+      trailing: ValueListenableBuilder<TextEditingValue>(
+        valueListenable: controller,
+        builder: (_, v, __) => ProCopyButton(v.text),
+      ),
+      child: TextField(
+        controller: controller,
+        minLines: 6,
+        maxLines: null,
+        style: const TextStyle(height: 1.45),
+        decoration: const InputDecoration(border: InputBorder.none, isDense: true),
+      ),
+    );
+  }
+}
+
+class ProNoteScreen extends StatefulWidget {
+  const ProNoteScreen({super.key, required this.clientId, required this.name});
+  final String clientId, name;
+
+  @override
+  State<ProNoteScreen> createState() => _ProNoteScreenState();
+}
+
+class _ProNoteScreenState extends State<ProNoteScreen> {
+  final _findings = TextEditingController();
+  final _note = TextEditingController();
+  bool _busy = false, _needsData = false;
+
+  @override
+  void dispose() {
+    _findings.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _draft() async {
+    setState(() => _busy = true);
+    final d = await proRun(context, () async => _map(await proApi(context).post(
+        '/api/patients/${widget.clientId}/note',
+        {'findings': _findings.text.trim(), 'lang': _lang(context)})));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (d != null) {
+        _needsData = d['needsData'] == true;
+        _note.text = '${d['note'] ?? ''}';
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(title: '${s.tNote} · ${widget.name}', children: [
+      ProCard(
+        title: s.tNoteFindings,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          TextField(
+            controller: _findings,
+            minLines: 3,
+            maxLines: 8,
+            maxLength: 4000,
+            decoration: InputDecoration(hintText: s.tNoteFindingsHint),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: _busy ? null : _draft,
+              child: Text(_busy ? s.tWorking : s.tNoteDraft),
+            ),
+          ),
+        ]),
+      ),
+      if (_needsData) ProCard(child: Text(s.tNeedsData)),
+      if (_note.text.isNotEmpty) _DraftBox(controller: _note),
+    ]);
+  }
+}
+
+class ProReportScreen extends StatefulWidget {
+  const ProReportScreen({super.key, required this.clientId, required this.name});
+  final String clientId, name;
+
+  @override
+  State<ProReportScreen> createState() => _ProReportScreenState();
+}
+
+class _ProReportScreenState extends State<ProReportScreen> {
+  static const _kinds = ['progress', 'discharge', 'referral', 'insurer', 'school'];
+  String _kind = 'progress';
+  final _recipient = TextEditingController();
+  final _report = TextEditingController();
+  bool _busy = false, _needsData = false;
+
+  @override
+  void dispose() {
+    _recipient.dispose();
+    _report.dispose();
+    super.dispose();
+  }
+
+  Future<void> _draft() async {
+    setState(() => _busy = true);
+    final d = await proRun(context, () async => _map(await proApi(context).post(
+        '/api/patients/${widget.clientId}/report',
+        {'kind': _kind, 'recipient': _recipient.text.trim(), 'lang': _lang(context)})));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (d != null) {
+        _needsData = d['needsData'] == true;
+        _report.text = '${d['report'] ?? ''}';
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(title: '${s.tReport} · ${widget.name}', children: [
+      ProCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          DropdownButtonFormField<String>(
+            initialValue: _kind,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: s.tReportKind),
+            items: [
+              for (final k in _kinds)
+                DropdownMenuItem(value: k, child: Text(s.tReportKindName(k))),
+            ],
+            onChanged: (v) => setState(() => _kind = v ?? 'progress'),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _recipient,
+            maxLength: 120,
+            decoration: InputDecoration(labelText: s.tReportRecipient),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: _busy ? null : _draft,
+              child: Text(_busy ? s.tWorking : s.tReportDraft),
+            ),
+          ),
+        ]),
+      ),
+      if (_needsData) ProCard(child: Text(s.tNeedsData)),
+      if (_report.text.isNotEmpty) _DraftBox(controller: _report),
+    ]);
+  }
+}
+
+class ProProgramScreen extends StatefulWidget {
+  const ProProgramScreen({super.key, required this.clientId, required this.name});
+  final String clientId, name;
+
+  @override
+  State<ProProgramScreen> createState() => _ProProgramScreenState();
+}
+
+class _ProProgramScreenState extends State<ProProgramScreen> {
+  List<Map<String, dynamic>>? _items;
+  Map<String, dynamic> _context = {};
+  List<Map<String, dynamic>> _suggestions = [];
+  List<Map<String, dynamic>> _review = [];
+  String _caution = '';
+  bool _busy = false;
+  String? _error;
+
+  String get _base => '/api/patients/${widget.clientId}/exercises';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  List<Map<String, dynamic>> _list(Object? v) =>
+      v is List ? v.map(_map).toList() : <Map<String, dynamic>>[];
+
+  Future<void> _load() async {
+    final s = context.read<AppState>().s;
+    try {
+      final d = _map(await proApi(context).get(_base));
+      if (mounted) {
+        setState(() {
+          _items = _list(d['exercises']);
+          _context = _map(d['context']);
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e is Exception ? '$e' : s.offlineError);
+    }
+  }
+
+  Future<void> _add([Map<String, dynamic>? preset]) async {
+    final s = context.read<AppState>().s;
+    final name = TextEditingController(text: '${preset?['name'] ?? ''}');
+    final desc = TextEditingController(text: '${preset?['description'] ?? ''}');
+    final dose = TextEditingController(text: '${preset?['dosage'] ?? ''}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.tAddItem),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, maxLength: 80, decoration: InputDecoration(labelText: s.tExerciseName)),
+            TextField(controller: desc, maxLength: 400, maxLines: 3, decoration: InputDecoration(labelText: s.tExerciseDesc)),
+            TextField(controller: dose, maxLength: 120, decoration: InputDecoration(labelText: s.tExerciseDose)),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.tCancel)),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(s.tAdd)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final body = {'name': name.text.trim(), 'description': desc.text.trim(), 'dosage': dose.text.trim()};
+    final d = await proRun(context, () async => _map(await proApi(context).post(_base, body)), done: s.tSaved);
+    if (d != null && mounted) setState(() => _items = _list(d['exercises']));
+  }
+
+  Future<void> _remove(String exId) async {
+    final d = await proRun(context, () async => _map(await proApi(context).delete('$_base/$exId')));
+    if (d != null && mounted) setState(() => _items = _list(d['exercises']));
+  }
+
+  Future<void> _suggest() async {
+    final s = context.read<AppState>().s;
+    final goal = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.tSuggest),
+        content: TextField(controller: goal, maxLength: 200, decoration: InputDecoration(labelText: s.tSuggestGoal)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(s.tCancel)),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(s.tGenerate)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    final d = await proRun(context, () async => _map(await proApi(context)
+        .post('$_base/suggest', {'goal': goal.text.trim(), 'lang': _lang(context)})));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (d != null) {
+        _suggestions = _list(d['suggestions']);
+        _caution = '${d['caution'] ?? ''}';
+      }
+    });
+  }
+
+  Future<void> _reviewProgram() async {
+    setState(() => _busy = true);
+    final d = await proRun(context, () async =>
+        _map(await proApi(context).post('$_base/review', {'lang': _lang(context)})));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (d != null) _review = _list(d['suggestions']);
+    });
+  }
+
+  Future<void> _applyReview(Map<String, dynamic> r) async {
+    final s = context.read<AppState>().s;
+    final action = '${r['action']}';
+    final exId = r['exerciseId'] is String ? r['exerciseId'] as String : null;
+    final body = {'name': '${r['name'] ?? ''}', 'description': '${r['description'] ?? ''}', 'dosage': '${r['dosage'] ?? ''}'};
+    Map<String, dynamic>? d;
+    if (action == 'remove' && exId != null) {
+      d = await proRun(context, () async => _map(await proApi(context).delete('$_base/$exId')), done: s.tSaved);
+    } else if ((action == 'progress' || action == 'ease') && exId != null) {
+      d = await proRun(context, () async => _map(await proApi(context).patch('$_base/$exId', body)), done: s.tSaved);
+    } else {
+      d = await proRun(context, () async => _map(await proApi(context).post(_base, body)), done: s.tSaved);
+    }
+    final res = d;
+    if (res != null && mounted) {
+      setState(() {
+        _items = _list(res['exercises']);
+        _review.remove(r);
+      });
+    }
+  }
+
+  Widget _itemTile(Map<String, dynamic> e, {Widget? trailing}) {
+    final sub = [e['dosage'], e['description']].where((v) => v != null && '$v'.trim().isNotEmpty).join(' · ');
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text('${e['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: sub.isEmpty ? null : Text(sub),
+      trailing: trailing,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final items = _items;
+    final hint = '${_context['hint'] ?? ''}';
+    final caution = _caution.isNotEmpty ? _caution : '${_context['caution'] ?? ''}';
+    return ProPage(
+      title: '${s.tProgram} · ${widget.name}',
+      onRefresh: _load,
+      children: [
+        if (_error != null) Text(_error!, style: const TextStyle(color: BtwColors.clay)),
+        if (items == null && _error == null)
+          const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(color: BtwColors.moss))),
+        if (hint.isNotEmpty) ProCard(child: Text(hint, style: const TextStyle(height: 1.45))),
+        if (caution.isNotEmpty)
+          ProCard(title: s.tCaution, child: Text(caution, style: const TextStyle(height: 1.45, color: BtwColors.amberInk))),
+        if (items != null)
+          ProCard(
+            title: s.tProgram,
+            trailing: IconButton(tooltip: s.tAddItem, icon: const Icon(Icons.add_rounded), onPressed: () => _add()),
+            child: items.isEmpty
+                ? Text(s.tProgramEmpty, style: const TextStyle(color: BtwColors.inkSoft))
+                : Column(children: [
+                    for (final e in items)
+                      _itemTile(e,
+                          trailing: IconButton(
+                            tooltip: s.tDelete,
+                            icon: const Icon(Icons.delete_outline_rounded, color: BtwColors.inkSoft),
+                            onPressed: () => _remove('${e['id']}'),
+                          )),
+                  ]),
+          ),
+        Wrap(spacing: 8, children: [
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _suggest,
+            icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+            label: Text(s.tSuggest),
+          ),
+          if ((items ?? const []).isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _reviewProgram,
+              icon: const Icon(Icons.tune_rounded, size: 18),
+              label: Text(s.tReview),
+            ),
+        ]),
+        if (_busy) const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator(color: BtwColors.moss)),
+        if (_suggestions.isNotEmpty)
+          ProCard(
+            title: s.tSuggest,
+            child: Column(children: [
+              for (final e in _suggestions)
+                _itemTile(e,
+                    trailing: IconButton(
+                      tooltip: s.tAdd,
+                      icon: const Icon(Icons.add_circle_outline_rounded, color: BtwColors.moss),
+                      onPressed: () => _add(e),
+                    )),
+            ]),
+          ),
+        if (_review.isNotEmpty)
+          ProCard(
+            title: s.tReview,
+            child: Column(children: [
+              for (final r in _review)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${s.tReviewAction('${r['action']}')}: ${r['name'] ?? ''}',
+                            style: const TextStyle(fontWeight: FontWeight.w600)),
+                        if ('${r['dosage'] ?? ''}'.isNotEmpty) Text('${r['dosage']}'),
+                        if ('${r['reason'] ?? ''}'.isNotEmpty)
+                          Text('${r['reason']}', style: const TextStyle(color: BtwColors.inkSoft, fontSize: 13)),
+                      ]),
+                    ),
+                    TextButton(onPressed: () => _applyReview(r), child: Text(s.tApply)),
+                  ]),
+                ),
+            ]),
+          ),
+      ],
+    );
+  }
+}
+
+class ProPlanQuestionsScreen extends StatefulWidget {
+  const ProPlanQuestionsScreen({super.key, required this.client});
+  final ProClient client;
+
+  @override
+  State<ProPlanQuestionsScreen> createState() => _ProPlanQuestionsScreenState();
+}
+
+class _ProPlanQuestionsScreenState extends State<ProPlanQuestionsScreen> {
+  final _plan = TextEditingController();
+  final List<TextEditingController> _qs = [];
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final cur = widget.client.raw['plan_questions'];
+    if (cur is List) {
+      for (final q in cur) {
+        final t = q is Map ? '${q['q'] ?? ''}' : '$q';
+        if (t.trim().isNotEmpty) _qs.add(TextEditingController(text: t));
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _plan.dispose();
+    for (final c in _qs) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _suggest() async {
+    setState(() => _busy = true);
+    final d = await proRun(context, () async => _map(await proApi(context).post(
+        '/api/patients/${widget.client.id}/plan-questions/suggest',
+        {'plan': _plan.text, 'lang': _lang(context)})));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (d != null) {
+        for (final c in _qs) {
+          c.dispose();
+        }
+        _qs
+          ..clear()
+          ..addAll(_strList(d['questions']).take(3).map((q) => TextEditingController(text: q)));
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    final s = context.read<AppState>().s;
+    final qs = _qs.map((c) => c.text.trim()).where((t) => t.isNotEmpty).toList();
+    final d = await proRun(context, () async => _map(await proApi(context)
+        .put('/api/patients/${widget.client.id}/plan-questions', {'questions': qs})), done: s.tSaved);
+    if (d != null) widget.client.raw['plan_questions'] = d['plan_questions'];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(title: '${s.tPlanQuestions} · ${widget.client.name}', children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(s.tPlanQuestionsLead, style: const TextStyle(color: BtwColors.inkSoft, height: 1.45)),
+      ),
+      ProCard(
+        title: s.tPlan,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          TextField(controller: _plan, minLines: 3, maxLines: 8, maxLength: 2500),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _suggest,
+            icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+            label: Text(_busy ? s.tWorking : s.tSuggest),
+          ),
+        ]),
+      ),
+      ProCard(
+        title: s.tPlanQuestions,
+        trailing: _qs.length < 3
+            ? IconButton(
+                tooltip: s.tAdd,
+                icon: const Icon(Icons.add_rounded),
+                onPressed: () => setState(() => _qs.add(TextEditingController())),
+              )
+            : null,
+        child: Column(children: [
+          for (var i = 0; i < _qs.length; i++)
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  controller: _qs[i],
+                  maxLength: 140,
+                  decoration: InputDecoration(labelText: '${s.tQuestion} ${i + 1}'),
+                ),
+              ),
+              IconButton(
+                tooltip: s.tDelete,
+                icon: const Icon(Icons.close_rounded, color: BtwColors.inkSoft),
+                onPressed: () => setState(() => _qs.removeAt(i).dispose()),
+              ),
+            ]),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(onPressed: _save, child: Text(s.tSave)),
+          ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+class ProTopicsScreen extends StatelessWidget {
+  const ProTopicsScreen({super.key, required this.clientId, required this.name});
+  final String clientId, name;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProLoader<List<Map<String, dynamic>>>(
+      pageTitle: '${s.tTopics} · $name',
+      load: () async {
+        final d = _map(await proApi(context).get('/api/patients/$clientId/topics'));
+        final t = d['topics'];
+        return t is List ? t.map(_map).toList() : <Map<String, dynamic>>[];
+      },
+      builder: (ctx, topics, reload) => ProPage(
+        title: '${s.tTopics} · $name',
+        onRefresh: reload,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(s.tTopicsLead, style: const TextStyle(color: BtwColors.inkSoft)),
+          ),
+          if (topics.isEmpty) Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft)),
+          for (final t in topics)
+            ProCard(
+              child: CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: t['discussed_at'] != null,
+                title: Text('${t['body'] ?? ''}'),
+                subtitle: t['discussed_at'] != null ? Text(s.tDiscussed) : null,
+                onChanged: (v) async {
+                  await proRun(ctx, () => proApi(ctx).post(
+                      '/api/patients/$clientId/topics/${t['id']}/discussed', {'discussed': v == true}));
+                  await reload();
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ProDocumentsScreen extends StatelessWidget {
+  const ProDocumentsScreen({super.key, required this.clientId, required this.name});
+  final String clientId, name;
+
+  Future<void> _open(BuildContext context, Map<String, dynamic> d) async {
+    final bytes = await proRun<Uint8List>(
+        context, () => proApi(context).getBytes('/api/patients/$clientId/documents/${d['id']}/file'));
+    if (bytes == null || !context.mounted) return;
+    final title = '${d['filename'] ?? ''}';
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: d['kind'] == 'pdf'
+            ? PdfPreview(
+                build: (_) async => bytes,
+                canChangeOrientation: false,
+                canChangePageFormat: false,
+                canDebug: false,
+                pdfFileName: title.isEmpty ? 'document.pdf' : title,
+              )
+            : InteractiveViewer(child: Center(child: Image.memory(bytes))),
+      ),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProLoader<List<Map<String, dynamic>>>(
+      pageTitle: '${s.tDocuments} · $name',
+      load: () async {
+        final d = _map(await proApi(context).get('/api/patients/$clientId/documents'));
+        final list = d['documents'];
+        return list is List ? list.map(_map).toList() : <Map<String, dynamic>>[];
+      },
+      builder: (ctx, docs, reload) => ProPage(
+        title: '${s.tDocuments} · $name',
+        onRefresh: reload,
+        children: [
+          if (docs.isEmpty) Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft)),
+          for (final d in docs)
+            ProCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(d['kind'] == 'pdf' ? Icons.picture_as_pdf_outlined : Icons.image_outlined, color: BtwColors.moss),
+                  title: Text('${d['filename'] ?? s.tDocuments}'),
+                  subtitle: Text(d['uploaded_by'] == 'patient' ? s.tFromClient : s.tFromYou),
+                  onTap: () => _open(ctx, d),
+                  trailing: IconButton(
+                    tooltip: s.tDelete,
+                    icon: const Icon(Icons.delete_outline_rounded, color: BtwColors.inkSoft),
+                    onPressed: () async {
+                      if (!await proConfirm(ctx, title: s.tDelete, body: s.tAreYouSure, action: s.tDelete)) return;
+                      if (!ctx.mounted) return;
+                      await proRun(ctx, () => proApi(ctx).delete('/api/patients/$clientId/documents/${d['id']}'));
+                      await reload();
+                    },
+                  ),
+                ),
+                if ('${d['ai_summary'] ?? ''}'.isNotEmpty)
+                  Text('${d['ai_summary']}', style: const TextStyle(height: 1.45, fontSize: 13.5)),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ProHealthScreen extends StatelessWidget {
+  const ProHealthScreen({super.key, required this.clientId, required this.name});
+  final String clientId, name;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    String sleep(Object? m) {
+      final n = (m as num?)?.toInt();
+      if (n == null) return '—';
+      return '${n ~/ 60} h ${(n % 60).toString().padLeft(2, '0')}';
+    }
+
+    String n(Object? v) => v == null ? '—' : '${(v as num).round()}';
+    return ProLoader<List<Map<String, dynamic>>>(
+      pageTitle: '${s.tHealth} · $name',
+      load: () async {
+        final d = await proApi(context).get('/api/patients/$clientId/health');
+        return d is List ? d.map(_map).toList() : <Map<String, dynamic>>[];
+      },
+      builder: (ctx, rows, reload) => ProPage(
+        title: '${s.tHealth} · $name',
+        onRefresh: reload,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(s.tHealthLead, style: const TextStyle(color: BtwColors.inkSoft)),
+          ),
+          if (rows.isEmpty) Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft)),
+          if (rows.isNotEmpty)
+            ProCard(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  columnSpacing: 18,
+                  columns: [
+                    const DataColumn(label: Text('')),
+                    DataColumn(label: Text(s.tSleep)),
+                    DataColumn(label: Text(s.tSteps), numeric: true),
+                    DataColumn(label: Text(s.tRestingHr), numeric: true),
+                    DataColumn(label: Text(s.tMindful), numeric: true),
+                  ],
+                  rows: [
+                    for (final r in rows)
+                      DataRow(cells: [
+                        DataCell(Text('${r['day'] ?? ''}'.split('T').first)),
+                        DataCell(Text(sleep(r['sleep_minutes']))),
+                        DataCell(Text(n(r['steps']))),
+                        DataCell(Text(n(r['resting_hr']))),
+                        DataCell(Text(n(r['mindful_minutes']))),
+                      ]),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ProEncouragementScreen extends StatefulWidget {
+  const ProEncouragementScreen({super.key, required this.clientId, required this.name});
+  final String clientId, name;
+
+  @override
+  State<ProEncouragementScreen> createState() => _ProEncouragementScreenState();
+}
+
+class _ProEncouragementScreenState extends State<ProEncouragementScreen> {
+  final _msg = TextEditingController();
+  bool _busy = true, _needsData = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _draft();
+  }
+
+  @override
+  void dispose() {
+    _msg.dispose();
+    super.dispose();
+  }
+
+  Future<void> _draft() async {
+    setState(() => _busy = true);
+    final d = await proRun(context, () async => _map(await proApi(context)
+        .get('/api/patients/${widget.clientId}/encouragement?lang=${_lang(context)}')));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (d != null) {
+        _needsData = d['needsData'] == true;
+        _msg.text = '${d['message'] ?? ''}';
+      }
+    });
+  }
+
+  Future<void> _send() async {
+    final s = context.read<AppState>().s;
+    final text = _msg.text.trim();
+    if (text.isEmpty) return;
+    final ok = await proRun(context, () => context.read<ProState>().sendMessage(widget.clientId, text).then((_) => true),
+        done: s.tSent);
+    if (ok == true && mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(
+      title: '${s.tEncouragement} · ${widget.name}',
+      actions: [
+        IconButton(tooltip: s.tRefresh, icon: const Icon(Icons.refresh_rounded), onPressed: _busy ? null : _draft),
+      ],
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(s.tEncouragementLead, style: const TextStyle(color: BtwColors.inkSoft, height: 1.45)),
+        ),
+        if (_busy) const LinearProgressIndicator(color: BtwColors.moss),
+        if (_needsData) ProCard(child: Text(s.tNeedsData)),
+        ProCard(
+          child: TextField(
+            controller: _msg,
+            minLines: 4,
+            maxLines: null,
+            maxLength: 1200,
+            decoration: const InputDecoration(border: InputBorder.none),
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton.icon(
+            onPressed: _busy ? null : _send,
+            icon: const Icon(Icons.send_rounded, size: 18),
+            label: Text(s.tSend),
+          ),
+        ),
+      ],
+    );
+  }
+}

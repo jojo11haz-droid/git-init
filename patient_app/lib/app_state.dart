@@ -444,6 +444,12 @@ class AppState extends ChangeNotifier {
     await _storage.delete(key: _tokenKey);
   }
 
+  /// Self-serve accounts (signed up with an email): email a reset link.
+  /// The server answers the same whether or not the address has an account.
+  Future<void> requestPasswordReset(String email) async {
+    await _api.post('/api/patient/password/reset-request', {'email': email});
+  }
+
   Future<void> login(String email, String password) async {
     final data = await _api.post(
       '/api/patient/login',

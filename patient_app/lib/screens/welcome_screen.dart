@@ -346,9 +346,34 @@ class _LoginScreenState extends State<LoginScreen> {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(24)),
                     title: Text(s.forgotPassword),
-                    content: Text(s.forgotPasswordBody,
+                    content: Text(
+                        '${s.forgotPasswordBody}\n\n${s.forgotPasswordSelf}',
                         style: const TextStyle(height: 1.5)),
                     actions: [
+                      TextButton(
+                        onPressed: () async {
+                          final email = _email.text.trim();
+                          final messenger = ScaffoldMessenger.of(context);
+                          final app = context.read<AppState>();
+                          Navigator.of(ctx).pop();
+                          if (!email.contains('@')) {
+                            messenger.showSnackBar(
+                                SnackBar(content: Text(s.forgotPasswordNeedEmail)));
+                            return;
+                          }
+                          try {
+                            await app.requestPasswordReset(email);
+                            messenger.showSnackBar(
+                                SnackBar(content: Text(s.forgotPasswordSent)));
+                          } on ApiException catch (e) {
+                            messenger.showSnackBar(SnackBar(content: Text(e.message)));
+                          } catch (_) {
+                            messenger.showSnackBar(SnackBar(content: Text(s.offlineError)));
+                          }
+                        },
+                        child: Text(s.forgotPasswordSend,
+                            style: const TextStyle(color: BtwColors.moss)),
+                      ),
                       TextButton(
                         onPressed: () => Navigator.of(ctx).pop(),
                         child: Text(s.gotIt,

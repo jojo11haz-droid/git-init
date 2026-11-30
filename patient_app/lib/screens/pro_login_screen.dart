@@ -62,6 +62,26 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
     }
   }
 
+  /// Emails a reset link to the address typed above (the website's flow).
+  Future<void> _forgot() async {
+    final s = context.read<AppState>().s;
+    final messenger = ScaffoldMessenger.of(context);
+    final email = _email.text.trim();
+    if (!email.contains('@')) {
+      messenger.showSnackBar(SnackBar(content: Text(s.forgotPasswordNeedEmail)));
+      return;
+    }
+    try {
+      await context.read<ProState>().api
+          .post('/api/auth/password/reset-request', {'email': email});
+      messenger.showSnackBar(SnackBar(content: Text(s.forgotPasswordSent)));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.offlineError)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>().s;
@@ -114,7 +134,16 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
                   ? s.signingIn
                   : (_needCode ? s.proVerify : s.logIn)),
             ),
-            const SizedBox(height: 14),
+            if (!_needCode)
+              Center(
+                child: TextButton(
+                  onPressed: _busy ? null : _forgot,
+                  child: Text(s.forgotPassword,
+                      style: const TextStyle(
+                          fontSize: 13, color: BtwColors.inkSoft)),
+                ),
+              ),
+            const SizedBox(height: 4),
             Center(
               child: TextButton(
                 onPressed: openWebsite,

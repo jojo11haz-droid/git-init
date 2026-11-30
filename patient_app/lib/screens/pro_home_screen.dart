@@ -9,6 +9,11 @@ import '../strings.dart';
 import '../theme.dart';
 import 'coach_tour.dart';
 import 'pro_settings_screen.dart';
+import 'pro_admin_screen.dart';
+import 'pro_client_tools.dart';
+import 'pro_insights_screen.dart';
+import 'pro_widgets.dart';
+import '../pro_strings.dart';
 import 'welcome_screen.dart' show openWebsite;
 
 String _ago(S s, DateTime? d) {
@@ -246,6 +251,12 @@ class _ProHomeScreenState extends State<ProHomeScreen>
         actions: [
           const Center(child: LanguageToggle()),
           IconButton(
+            tooltip: s.tInsights,
+            icon: const Icon(Icons.insights_rounded),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const ProInsightsScreen())),
+          ),
+          IconButton(
             tooltip: s.proSettings,
             icon: const Icon(Icons.settings_outlined),
             onPressed: _openSettings,
@@ -254,6 +265,10 @@ class _ProHomeScreenState extends State<ProHomeScreen>
             key: _kMenu,
             onSelected: (v) {
               if (v == 'settings') _openSettings();
+              if (v == 'admin') {
+                Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const ProAdminScreen()));
+              }
               if (v == 'field') _pickField();
               if (v == 'tour') _startTour();
               if (v == 'web') openWebsite();
@@ -261,6 +276,8 @@ class _ProHomeScreenState extends State<ProHomeScreen>
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'settings', child: Text(s.proSettings)),
+              if (pro.owner)
+                PopupMenuItem(value: 'admin', child: Text(s.tAdmin)),
               if (pro.owner)
                 PopupMenuItem(value: 'field', child: Text(s.proFieldMenu)),
               PopupMenuItem(value: 'tour', child: Text(s.proTourMenuItem)),
@@ -603,6 +620,78 @@ class _ProClientScreenState extends State<ProClientScreen> {
     }
   }
 
+  Future<void> _option(String v, ProClient c) async {
+    final s = context.read<AppState>().s;
+    final api = proApi(context);
+    final pro = context.read<ProState>();
+    if (v == 'web') {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(s.tSessionRecording),
+          content: Text(s.tSessionRecordingBody, style: const TextStyle(height: 1.45)),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.tCancel)),
+            TextButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  openWebsite();
+                },
+                child: Text(s.tOpenOnWebsite)),
+          ],
+        ),
+      );
+      return;
+    }
+    if (v == 'mode') {
+      final cur = '${c.raw['check_in_mode_lock'] ?? 'any'}';
+      final picked = await showModalBottomSheet<String>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(s.tCheckInMode,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            for (final m in const ['any', 'questions', 'free'])
+              ListTile(
+                title: Text(s.tCheckInModeName(m)),
+                trailing: (cur == m || (m == 'any' && cur == 'null'))
+                    ? const Icon(Icons.check_rounded, color: BtwColors.moss)
+                    : null,
+                onTap: () => Navigator.of(ctx).pop(m),
+              ),
+          ]),
+        ),
+      );
+      if (picked == null || !mounted) return;
+      final d = await proRun(context,
+          () => api.put('/api/patients/${c.id}/check-in-mode', {'mode': picked}),
+          done: s.tSaved);
+      if (d is Map) setState(() => c.raw['check_in_mode_lock'] = d['check_in_mode_lock'] ?? picked);
+      return;
+    }
+    if (v == 'invite') {
+      if (!await proConfirm(context, title: s.tNewInvite, body: s.tNewInviteBody, action: s.tNewInvite)) return;
+      if (!mounted) return;
+      final d = await proRun(context, () => api.post('/api/patients/${c.id}/reset-access'));
+      if (d != null) await pro.loadClients();
+      return;
+    }
+    if (v == 'remove') {
+      if (!await proConfirm(context, title: s.tRemoveClient, body: s.tRemoveClientBody, action: s.tRemoveClient)) return;
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      final d = await proRun(context, () => api.delete('/api/patients/${c.id}'));
+      if (d != null) {
+        await pro.loadClients();
+        nav.pop();
+      }
+    }
+  }
+
   Future<void> _saveNote() async {
     final s = context.read<AppState>().s;
     final messenger = ScaffoldMessenger.of(context);
@@ -629,6 +718,21 @@ class _ProClientScreenState extends State<ProClientScreen> {
     final items = _items;
     return Scaffold(
       appBar: AppBar(title: Text(c.name), actions: [
+        PopupMenuButton<String>(
+          tooltip: s.tClientOptions,
+          onSelected: (v) => _option(v, c),
+          itemBuilder: (_) => [
+            if (!c.left) PopupMenuItem(value: 'mode', child: Text(s.tCheckInMode)),
+            if (!c.left && c.raw['own_account'] != true)
+              PopupMenuItem(value: 'invite', child: Text(s.tNewInvite)),
+            PopupMenuItem(value: 'web', child: Text(s.tSessionRecording)),
+            if (!c.left)
+              PopupMenuItem(
+                  value: 'remove',
+                  child: Text(s.tRemoveClient,
+                      style: const TextStyle(color: BtwColors.clay))),
+          ],
+        ),
         if (!c.left)
           IconButton(
             tooltip: s.proMessages,
@@ -722,6 +826,8 @@ class _ProClientScreenState extends State<ProClientScreen> {
                       ),
                   ]),
                 ),
+              ProClientTools(client: c),
+              const SizedBox(height: 14),
               Text(s.proNoteTitle,
                   style: const TextStyle(
                       fontSize: 12,
@@ -756,7 +862,10 @@ class _ProClientScreenState extends State<ProClientScreen> {
                 Text(s.proNoCheckIns,
                     style: const TextStyle(color: BtwColors.inkSoft))
               else
-                ...items.map((ci) => _CheckInTile(ci: ci)),
+                ...items.map((ci) => _CheckInTile(
+                    ci: ci,
+                    clientId: c.id,
+                    onDeleted: () => setState(() => _items?.remove(ci)))),
             ],
           ),
         ),
@@ -766,8 +875,35 @@ class _ProClientScreenState extends State<ProClientScreen> {
 }
 
 class _CheckInTile extends StatelessWidget {
-  const _CheckInTile({required this.ci});
+  const _CheckInTile(
+      {required this.ci, required this.clientId, required this.onDeleted});
   final ProCheckIn ci;
+  final String clientId;
+  final VoidCallback onDeleted;
+
+  Future<void> _photo(BuildContext context) async {
+    final bytes = await proRun(context, () => proApi(context)
+        .getBytes('/api/patients/$clientId/check-ins/${ci.id}/photo'));
+    if (bytes == null || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        child: InteractiveViewer(child: Image.memory(bytes)),
+      ),
+    );
+  }
+
+  Future<void> _delete(BuildContext context) async {
+    final s = context.read<AppState>().s;
+    if (!await proConfirm(context,
+        title: s.tDeleteCheckIn, body: s.tDeleteCheckInBody, action: s.tDelete)) {
+      return;
+    }
+    if (!context.mounted) return;
+    final d = await proRun(context,
+        () => proApi(context).delete('/api/patients/$clientId/check-ins/${ci.id}'));
+    if (d != null) onDeleted();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -798,6 +934,23 @@ class _CheckInTile extends StatelessWidget {
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       color: BtwColors.moss)),
+            PopupMenuButton<String>(
+              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.more_vert_rounded,
+                  size: 18, color: BtwColors.inkSoft),
+              onSelected: (v) {
+                if (v == 'photo') _photo(context);
+                if (v == 'delete') _delete(context);
+              },
+              itemBuilder: (_) => [
+                if (ci.hasPhoto)
+                  PopupMenuItem(value: 'photo', child: Text(s.tViewPhoto)),
+                PopupMenuItem(
+                    value: 'delete',
+                    child: Text(s.tDeleteCheckIn,
+                        style: const TextStyle(color: BtwColors.clay))),
+              ],
+            ),
           ]),
           if (ci.risk) ...[
             const SizedBox(height: 6),
@@ -813,6 +966,19 @@ class _CheckInTile extends StatelessWidget {
           ] else if (ci.hasVoice) ...[
             const SizedBox(height: 6),
             Text(s.proVoice, style: const TextStyle(color: BtwColors.inkSoft)),
+          ],
+          if (ci.hasVoice) ...[
+            const SizedBox(height: 4),
+            Text(s.tVoiceOnWeb,
+                style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+          ],
+          if (ci.hasPhoto) ...[
+            const SizedBox(height: 6),
+            TextButton.icon(
+              onPressed: () => _photo(context),
+              icon: const Icon(Icons.image_outlined, size: 18),
+              label: Text(s.tViewPhoto),
+            ),
           ],
           if (ci.tags.isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -887,6 +1053,18 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
     } catch (_) {
       if (mounted) setState(() => _error = s.offlineError);
     }
+  }
+
+  /// The website's "improve wording": a warmer, clearer version of the draft.
+  Future<void> _polish() async {
+    final text = _text.text.trim();
+    if (text.isEmpty) return;
+    setState(() => _sending = true);
+    final d = await proRun(context,
+        () => proApi(context).post('/api/clinician/polish-message', {'text': text}));
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (d is Map && d['message'] is String) _text.text = d['message'] as String;
   }
 
   Future<void> _send() async {
@@ -984,7 +1162,12 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
                           isDense: true),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: s.tPolish,
+                    icon: const Icon(Icons.auto_fix_high_rounded,
+                        color: BtwColors.moss),
+                    onPressed: _sending ? null : _polish,
+                  ),
                   IconButton.filled(
                     tooltip: s.proSend,
                     onPressed: _sending ? null : _send,

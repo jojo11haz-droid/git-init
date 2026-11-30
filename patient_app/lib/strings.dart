@@ -267,6 +267,16 @@ class S {
       'Ask the professional who invited you to reset your app access. They can do it from their dashboard in a few seconds. You\'ll get a new invite code, and setting up again keeps all your history.',
       'Demandez à la personne qui vous a envoyé l\'invitation de réinitialiser votre accès. Elle peut le faire depuis son tableau de bord en quelques secondes. Vous recevrez un nouveau code d\'invitation, et tout votre historique est conservé.');
   String get gotIt => _('Got it', 'Compris');
+  String get forgotPasswordSelf => _(
+      'Signed up on your own with an email? Type it in the email field above, then tap "Email me a link".',
+      'Vous vous êtes inscrit·e vous-même avec un courriel? Entrez-le dans le champ courriel ci-dessus, puis touchez « M’envoyer un lien ».');
+  String get forgotPasswordSend => _('Email me a link', 'M’envoyer un lien');
+  String get forgotPasswordNeedEmail => _(
+      'Type your email in the email field first.',
+      'Entrez d’abord votre courriel dans le champ courriel.');
+  String get forgotPasswordSent => _(
+      'If that email has an account, a reset link is on its way.',
+      'Si ce courriel a un compte, un lien de réinitialisation est en route.');
   String get enterEmailPassword =>
       _('Enter your email and password.', 'Entrez votre courriel et votre mot de passe.');
 

@@ -47,7 +47,9 @@ class ProCheckIn {
       DateTime.now();
   int? get mood => (raw['mood_score'] as num?)?.toInt();
   bool get risk => raw['risk_flag'] == true;
+  String get id => '${raw['id']}';
   bool get hasVoice => raw['audio_upload_id'] != null;
+  bool get hasPhoto => raw['photo_upload_id'] != null;
   String get summary =>
       (raw['summary_text'] as String?) ?? (raw['raw_text'] as String?) ?? '';
   List<String> get tags => {
@@ -146,6 +148,20 @@ class ProState extends ChangeNotifier {
 
   final ApiClient _api;
   final FlutterSecureStorage _storage;
+
+  /// The signed-in professional's API client, for the tool screens (session
+  /// prep, notes, program, insights, settings and the owner's tools). It
+  /// carries the session and, for the owner, the previewed field.
+  ApiClient get api => _api;
+
+  /// Re-read the account (after a settings change such as two-step sign-in).
+  Future<void> refreshMe() async {
+    try {
+      final data = (await _api.get('/api/auth/me') as Map).cast<String, dynamic>();
+      me = (data['clinician'] as Map).cast<String, dynamic>();
+      notifyListeners();
+    } catch (_) {/* keep what we had */}
+  }
 
   Map<String, dynamic>? me;
   bool restoring = true;

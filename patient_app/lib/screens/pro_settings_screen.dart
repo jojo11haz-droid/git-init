@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../pro_state.dart';
+import '../pro_strings.dart';
 import '../theme.dart';
+import 'pro_admin_screen.dart';
 import 'pro_home_screen.dart' show pickProField;
+import 'pro_insights_screen.dart';
+import 'pro_widgets.dart';
 import 'welcome_screen.dart' show openWebsite;
 
-/// The professional's settings: their account, language, the owner's field
-/// preview, the walkthrough, and a way to the website for what lives there
-/// (billing, two-step sign-in, team, import and export). Pops with 'tour'
-/// when they ask to replay the walkthrough.
+Map<String, dynamic> _map(Object? v) =>
+    v is Map ? v.cast<String, dynamic>() : <String, dynamic>{};
+
+/// The professional's settings, matching the website's: account, language,
+/// welcome card, calendar link, team, two-step sign-in, password, the
+/// walkthrough, insights, and for the site owner the field preview and the
+/// owner tools. Billing and import/export open the website (Apple doesn't
+/// allow selling inside the iPhone app, and file import is a computer task).
+/// Pops with 'tour' when they ask to replay the walkthrough.
 class ProSettingsScreen extends StatelessWidget {
   const ProSettingsScreen({super.key});
 
@@ -19,6 +30,7 @@ class ProSettingsScreen extends StatelessWidget {
     final s = context.watch<AppState>().s;
     final pro = context.watch<ProState>();
     final email = (pro.me?['email'] as String?) ?? '';
+    final mfaOn = pro.me?['mfa_enabled'] == true;
 
     Widget section(List<Widget> children) => Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -28,6 +40,13 @@ class ProSettingsScreen extends StatelessWidget {
             border: Border.all(color: BtwColors.line),
           ),
           child: Column(children: children),
+        );
+    Widget go(IconData icon, String title, Widget Function() page, {String? subtitle}) => ListTile(
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: subtitle == null ? null : Text(subtitle),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page())),
         );
 
     return Scaffold(
@@ -43,22 +62,40 @@ class ProSettingsScreen extends StatelessWidget {
                 subtitle: email.isEmpty ? null : Text(email),
               ),
             ]),
+            if (pro.owner)
+              section([
+                go(Icons.admin_panel_settings_outlined, s.tAdmin, () => const ProAdminScreen()),
+                ListTile(
+                  leading: const Icon(Icons.visibility_outlined),
+                  title: Text(s.proFieldMenu),
+                  subtitle: Text(pro.fieldAs == null ? s.proFieldOwn : s.proFieldName(pro.fieldAs!)),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => pickProField(context),
+                ),
+              ]),
+            section([
+              go(Icons.insights_rounded, s.tInsights, () => const ProInsightsScreen()),
+              go(Icons.waving_hand_outlined, s.tWelcomeCard, () => const ProBrandScreen()),
+              go(Icons.calendar_month_outlined, s.tCalendar, () => const ProCalendarScreen()),
+              go(Icons.groups_outlined, s.tTeam, () => const ProTeamScreen()),
+            ]),
             section([
               ListTile(
                 leading: const Icon(Icons.translate_rounded),
                 title: Text(s.proSettingsLanguage),
                 trailing: const LanguageToggle(),
               ),
-              if (pro.owner)
-                ListTile(
-                  leading: const Icon(Icons.visibility_outlined),
-                  title: Text(s.proFieldMenu),
-                  subtitle: Text(pro.fieldAs == null
-                      ? s.proFieldOwn
-                      : s.proFieldName(pro.fieldAs!)),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => pickProField(context),
-                ),
+              go(Icons.verified_user_outlined, s.tTwoStep, () => const ProTwoStepScreen(),
+                  subtitle: mfaOn ? s.tTwoStepOn : s.tTwoStepOff),
+              ListTile(
+                leading: const Icon(Icons.password_rounded),
+                title: Text(s.tPassword),
+                onTap: email.isEmpty
+                    ? null
+                    : () => proRun(context,
+                        () => proApi(context).post('/api/auth/password/reset-request', {'email': email}),
+                        done: s.tPasswordSent),
+              ),
               ListTile(
                 leading: const Icon(Icons.explore_outlined),
                 title: Text(s.proTourMenuItem),
@@ -67,6 +104,18 @@ class ProSettingsScreen extends StatelessWidget {
               ),
             ]),
             section([
+              ListTile(
+                leading: const Icon(Icons.credit_card_rounded),
+                title: Text(s.tBillingWeb),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: openWebsite,
+              ),
+              ListTile(
+                leading: const Icon(Icons.import_export_rounded),
+                title: Text(s.tImportWeb),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: openWebsite,
+              ),
               ListTile(
                 leading: const Icon(Icons.open_in_new_rounded),
                 title: Text(s.proOpenWebsite),
@@ -77,8 +126,7 @@ class ProSettingsScreen extends StatelessWidget {
             section([
               ListTile(
                 leading: const Icon(Icons.logout_rounded, color: BtwColors.clay),
-                title: Text(s.proSignOut,
-                    style: const TextStyle(color: BtwColors.clay)),
+                title: Text(s.proSignOut, style: const TextStyle(color: BtwColors.clay)),
                 onTap: () async {
                   Navigator.of(context).pop();
                   await pro.logout();
@@ -89,5 +137,377 @@ class ProSettingsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The welcome card clients see: clinic name and a welcome note.
+class ProBrandScreen extends StatefulWidget {
+  const ProBrandScreen({super.key});
+
+  @override
+  State<ProBrandScreen> createState() => _ProBrandScreenState();
+}
+
+class _ProBrandScreenState extends State<ProBrandScreen> {
+  final _clinic = TextEditingController();
+  final _welcome = TextEditingController();
+  String _accent = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final b = _map(context.read<ProState>().me?['brand']);
+    _clinic.text = '${b['clinic'] ?? ''}';
+    _welcome.text = '${b['welcome'] ?? ''}';
+    _accent = '${b['accent'] ?? ''}';
+  }
+
+  @override
+  void dispose() {
+    _clinic.dispose();
+    _welcome.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final s = context.read<AppState>().s;
+    final pro = context.read<ProState>();
+    final d = await proRun(
+        context,
+        () => proApi(context).put('/api/clinician/brand',
+            {'clinic': _clinic.text.trim(), 'welcome': _welcome.text.trim(), 'accent': _accent}),
+        done: s.tSaved);
+    if (d != null) await pro.refreshMe();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(title: s.tWelcomeCard, children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(s.tWelcomeCardLead, style: const TextStyle(color: BtwColors.inkSoft, height: 1.45)),
+      ),
+      ProCard(
+        child: Column(children: [
+          TextField(controller: _clinic, maxLength: 80, decoration: InputDecoration(labelText: s.tClinicName)),
+          TextField(
+              controller: _welcome,
+              maxLength: 500,
+              minLines: 3,
+              maxLines: 6,
+              decoration: InputDecoration(labelText: s.tWelcomeNote)),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(onPressed: _save, child: Text(s.tSave)),
+          ),
+        ]),
+      ),
+    ]);
+  }
+}
+
+/// The booking software's calendar link, which fills in next sessions.
+class ProCalendarScreen extends StatefulWidget {
+  const ProCalendarScreen({super.key});
+
+  @override
+  State<ProCalendarScreen> createState() => _ProCalendarScreenState();
+}
+
+class _ProCalendarScreenState extends State<ProCalendarScreen> {
+  final _url = TextEditingController();
+  int _gen = 0;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _put(String url) async {
+    final pro = context.read<ProState>();
+    final d = await proRun(context, () => proApi(context).put('/api/clinician/calendar-feed', {'url': url}));
+    if (d is Map && '${d['error'] ?? ''}'.isNotEmpty && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${d['error']}')));
+    }
+    _url.clear();
+    if (mounted) setState(() => _gen++);
+    await pro.loadClients();
+  }
+
+  Future<void> _sync() async {
+    final pro = context.read<ProState>();
+    await proRun(context, () => proApi(context).post('/api/clinician/calendar-feed/sync'));
+    if (mounted) setState(() => _gen++);
+    await pro.loadClients();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(title: s.tCalendar, children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(s.tCalendarLead, style: const TextStyle(color: BtwColors.inkSoft, height: 1.45)),
+      ),
+      ProLoader<Map<String, dynamic>>(
+        key: ValueKey(_gen),
+        load: () async => _map(await proApi(context).get('/api/clinician/calendar-feed')),
+        builder: (ctx, d, _) {
+          final connected = d['connected'] == true;
+          return ProCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (connected) ...[
+                Text(s.tCalendarStatus('${d['host'] ?? ''}', (d['matched'] as num?)?.toInt(), (d['events'] as num?)?.toInt()),
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                if ('${d['error'] ?? ''}'.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('${d['error']}', style: const TextStyle(color: BtwColors.clay)),
+                  ),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, children: [
+                  OutlinedButton(onPressed: _sync, child: Text(s.tCalendarSync)),
+                  TextButton(
+                      onPressed: () => _put(''),
+                      child: Text(s.tCalendarDisconnect, style: const TextStyle(color: BtwColors.clay))),
+                ]),
+              ] else ...[
+                TextField(
+                  controller: _url,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  decoration: const InputDecoration(hintText: 'https://… / webcal://…'),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    onPressed: () => _put(_url.text.trim()),
+                    child: Text(s.tCalendarConnect),
+                  ),
+                ),
+              ],
+            ]),
+          );
+        },
+      ),
+    ]);
+  }
+}
+
+/// The practice: seats, pending invites, invite a colleague.
+class ProTeamScreen extends StatefulWidget {
+  const ProTeamScreen({super.key});
+
+  @override
+  State<ProTeamScreen> createState() => _ProTeamScreenState();
+}
+
+class _ProTeamScreenState extends State<ProTeamScreen> {
+  final _email = TextEditingController();
+  int _gen = 0;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  void _reload() => setState(() => _gen++);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    return ProPage(title: s.tTeam, children: [
+      ProLoader<Map<String, dynamic>>(
+        key: ValueKey(_gen),
+        load: () async => _map(await proApi(context).get('/api/practice')),
+        builder: (ctx, d, _) {
+          if (d['role'] == 'member') {
+            final owner = _map(d['owner']);
+            return ProCard(
+              child: Text([s.tTeamMember, '${owner['practice_name'] ?? owner['name'] ?? ''}']
+                  .where((t) => t.isNotEmpty)
+                  .join('\n')),
+            );
+          }
+          final seats = d['seats'] is List ? (d['seats'] as List).map(_map).toList() : <Map<String, dynamic>>[];
+          final pending = d['pending'] is List ? (d['pending'] as List).map(_map).toList() : <Map<String, dynamic>>[];
+          final cap = (d['cap'] as num?)?.toInt();
+          return Column(children: [
+            ProCard(
+              title: '${d['practice_name'] ?? s.tTeam}',
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.tTeamSeats(seats.length + pending.length, cap),
+                    style: const TextStyle(color: BtwColors.inkSoft)),
+                for (final m in seats)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${m['name'] ?? ''}'),
+                    subtitle: Text('${m['email'] ?? ''}'),
+                    trailing: m['is_owner'] == true
+                        ? null
+                        : IconButton(
+                            tooltip: s.tDelete,
+                            icon: const Icon(Icons.person_remove_outlined, color: BtwColors.inkSoft),
+                            onPressed: () async {
+                              if (!await proConfirm(ctx, title: s.tDelete, body: s.tAreYouSure, action: s.tDelete)) return;
+                              if (!ctx.mounted) return;
+                              await proRun(ctx, () => proApi(ctx).post('/api/practice/seats/${m['id']}/remove'));
+                              _reload();
+                            },
+                          ),
+                  ),
+                for (final p in pending)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${p['email'] ?? ''}'),
+                    subtitle: Text(s.tTeamPending),
+                    trailing: TextButton(
+                      onPressed: () async {
+                        await proRun(ctx, () => proApi(ctx).post('/api/practice/invites/revoke', {'email': p['email']}));
+                        _reload();
+                      },
+                      child: Text(s.tTeamRevoke),
+                    ),
+                  ),
+              ]),
+            ),
+            if (d['canInvite'] == true)
+              ProCard(
+                title: s.tTeamInvite,
+                child: Column(children: [
+                  TextField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    autocorrect: false,
+                    decoration: InputDecoration(labelText: s.tTeamEmail),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton(
+                      onPressed: () async {
+                        final e = _email.text.trim();
+                        if (e.isEmpty) return;
+                        final r = await proRun(ctx, () => proApi(ctx).post('/api/practice/invite', {'email': e}),
+                            done: s.tSent);
+                        if (r != null) {
+                          _email.clear();
+                          _reload();
+                        }
+                      },
+                      child: Text(s.tSend),
+                    ),
+                  ),
+                ]),
+              ),
+          ]);
+        },
+      ),
+    ]);
+  }
+}
+
+/// Two-step sign-in with an authenticator app.
+class ProTwoStepScreen extends StatefulWidget {
+  const ProTwoStepScreen({super.key});
+
+  @override
+  State<ProTwoStepScreen> createState() => _ProTwoStepScreenState();
+}
+
+class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
+  final _code = TextEditingController();
+  String? _secret, _otpauth;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enroll() async {
+    final d = await proRun(context, () => proApi(context).post('/api/auth/mfa/enroll'));
+    if (d is Map && mounted) {
+      setState(() {
+        _secret = '${d['secret'] ?? ''}';
+        _otpauth = '${d['otpauthUrl'] ?? ''}';
+      });
+    }
+  }
+
+  Future<void> _submit(bool turnOn) async {
+    final s = context.read<AppState>().s;
+    final pro = context.read<ProState>();
+    final code = _code.text.replaceAll(RegExp(r'\s'), '');
+    final d = await proRun(context,
+        () => proApi(context).post(turnOn ? '/api/auth/mfa/verify' : '/api/auth/mfa/disable', {'code': code}),
+        done: s.tSaved);
+    if (d != null) {
+      _code.clear();
+      await pro.refreshMe();
+      if (mounted) {
+        setState(() {
+          _secret = null;
+          _otpauth = null;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final on = context.watch<ProState>().me?['mfa_enabled'] == true;
+    final codeField = TextField(
+      controller: _code,
+      keyboardType: TextInputType.number,
+      maxLength: 6,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: InputDecoration(labelText: s.tCode),
+    );
+    return ProPage(title: s.tTwoStep, children: [
+      ProCard(
+        title: '${s.tTwoStep}: ${on ? s.tTwoStepOn : s.tTwoStepOff}',
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (on) ...[
+            codeField,
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => _submit(false),
+                child: Text(s.tTurnOff, style: const TextStyle(color: BtwColors.clay)),
+              ),
+            ),
+          ] else if (_secret == null)
+            FilledButton(onPressed: _enroll, child: Text(s.tTurnOn))
+          else ...[
+            Text(s.tTwoStepSetup, style: const TextStyle(height: 1.45)),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: SelectableText(_secret!,
+                    style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+              ),
+              ProCopyButton(_secret!),
+            ]),
+            if ((_otpauth ?? '').isNotEmpty)
+              TextButton.icon(
+                onPressed: () => launchUrl(Uri.parse(_otpauth!), mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                label: Text(s.tOpenAuthenticator),
+              ),
+            codeField,
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(onPressed: () => _submit(true), child: Text(s.tTurnOn)),
+            ),
+          ],
+        ]),
+      ),
+    ]);
   }
 }

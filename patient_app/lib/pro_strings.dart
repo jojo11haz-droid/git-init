@@ -1,0 +1,296 @@
+import 'strings.dart';
+
+/// Strings for the professional side's tools (client tools, caseload
+/// insights, settings and the owner's tools), in English and French. French
+/// is gender-neutral and uses "vous", like the rest of the app.
+extension ProStrings on S {
+  String _t(String en, String fr) => isFr ? fr : en;
+
+  // ---- Shared ----
+  String get tCopy => _t('Copy', 'Copier');
+  String get tCopied => _t('Copied', 'Copié');
+  String get tSave => _t('Save', 'Enregistrer');
+  String get tSaved => _t('Saved', 'Enregistré');
+  String get tCancel => _t('Cancel', 'Annuler');
+  String get tDelete => _t('Delete', 'Supprimer');
+  String get tAdd => _t('Add', 'Ajouter');
+  String get tEdit => _t('Edit', 'Modifier');
+  String get tRetry => _t('Try again', 'Réessayer');
+  String get tRefresh => _t('Refresh', 'Actualiser');
+  String get tNothingYet => _t('Nothing here yet.', 'Rien ici pour le moment.');
+  String get tWorking => _t('Working…', 'En cours…');
+  String get tGenerate => _t('Generate', 'Générer');
+  String get tAiDraft => _t('Draft note: review and edit before using',
+      'Brouillon de note : à relire et modifier avant usage');
+  String get tNeedsData => _t(
+      'Not enough check-ins with AI summaries on yet. Once the client sends a few more, this fills in.',
+      "Pas encore assez de suivis avec les résumés IA activés. Après quelques suivis de plus, cette section se remplit.");
+  String get tAreYouSure => _t('Are you sure?', 'Êtes-vous sûr·e?');
+  String get tOpenOnWebsite => _t('Open on the website', 'Ouvrir sur le site');
+
+  // ---- Client tools ----
+  String get tTools => _t('Tools', 'Outils');
+  String get tPrep => _t('Session prep', 'Préparation de séance');
+  String get tPrepTalking => _t('Talking points', 'Points à aborder');
+  String get tPrepWatch => _t('Worth a closer look', 'À surveiller');
+  String get tSignature => _t('Signature read', 'Lecture signature');
+  String get tNote => _t('Progress note', 'Note de suivi');
+  String get tNoteFindings => _t('Your session findings (optional)',
+      'Vos observations de séance (facultatif)');
+  String get tNoteFindingsHint => _t(
+      'What you saw or did in session. Between combines it with the check-ins.',
+      'Ce que vous avez observé ou fait en séance. Between le combine avec les suivis.');
+  String get tNoteDraft => _t('Draft the note', 'Rédiger la note');
+  String get tReport => _t('Report / letter', 'Rapport / lettre');
+  String get tReportKind => _t('Kind', 'Type');
+  String get tReportRecipient => _t('Addressed to (optional)', 'Destinataire (facultatif)');
+  String tReportKindName(String k) {
+    switch (k) {
+      case 'discharge':
+        return _t('Discharge summary', 'Résumé de fin de suivi');
+      case 'referral':
+        return _t('Letter to another professional', 'Lettre à un·e autre professionnel·le');
+      case 'insurer':
+        return _t('Report for an insurer', 'Rapport pour un assureur');
+      case 'school':
+        return _t('Letter to a school or workplace', "Lettre à une école ou un milieu de travail");
+      default:
+        return _t('Progress report', 'Rapport d’évolution');
+    }
+  }
+
+  String get tReportDraft => _t('Draft the report', 'Rédiger le rapport');
+  String get tProgram => _t('Program', 'Programme');
+  String get tProgramEmpty => _t('No items in the program yet.', 'Aucun élément dans le programme pour le moment.');
+  String get tExerciseName => _t('Exercise name', "Nom de l'exercice");
+  String get tExerciseDesc => _t('Description for the client', 'Description pour la personne suivie');
+  String get tExerciseDose => _t('Dosage (e.g. 3 × 10, daily)', 'Dosage (ex. 3 × 10, chaque jour)');
+  String get tAddItem => _t('Add an item', 'Ajouter un élément');
+  String get tSuggest => _t('Suggest with AI', "Suggérer avec l'IA");
+  String get tSuggestGoal => _t('Goal (optional)', 'Objectif (facultatif)');
+  String get tReview => _t('Review the program', 'Revoir le programme');
+  String get tApply => _t('Apply', 'Appliquer');
+  String tReviewAction(String a) {
+    switch (a) {
+      case 'progress':
+        return _t('Progress', 'Progresser');
+      case 'ease':
+        return _t('Ease off', 'Alléger');
+      case 'add':
+        return _t('Add', 'Ajouter');
+      case 'remove':
+        return _t('Remove', 'Retirer');
+      default:
+        return a;
+    }
+  }
+
+  String get tCaution => _t('Caution', 'Prudence');
+  String get tPlanQuestions => _t('Check-in questions', 'Questions de suivi');
+  String get tPlanQuestionsLead => _t(
+      'Up to 3 short questions the client answers in each check-in. Write or paste your plan and Between suggests them.',
+      'Jusqu’à 3 courtes questions auxquelles la personne répond à chaque suivi. Écrivez ou collez votre plan et Between les suggère.');
+  String get tPlan => _t('Plan', 'Plan');
+  String get tQuestion => _t('Question', 'Question');
+  String get tTopics => _t('Topics to discuss', 'Sujets à aborder');
+  String get tTopicsLead => _t('What the client wants to bring up next session.',
+      'Ce que la personne veut aborder à la prochaine séance.');
+  String get tDiscussed => _t('Discussed', 'Abordé');
+  String get tDocuments => _t('Documents', 'Documents');
+  String get tFromClient => _t('From the client', 'De la personne suivie');
+  String get tFromYou => _t('From you', 'De vous');
+  String get tHealth => _t('Health', 'Santé');
+  String get tHealthLead => _t('Shared from Apple Health or Health Connect, last 30 days.',
+      'Partagé depuis Santé d’Apple ou Health Connect, 30 derniers jours.');
+  String get tSleep => _t('Sleep', 'Sommeil');
+  String get tSteps => _t('Steps', 'Pas');
+  String get tRestingHr => _t('Resting HR', 'FC au repos');
+  String get tMindful => _t('Mindful', 'Pleine conscience');
+  String get tEncouragement => _t('Encouragement', 'Encouragement');
+  String get tEncouragementLead => _t(
+      'A short, warm message based on their recent check-ins. Edit it, then send.',
+      'Un court message chaleureux basé sur leurs suivis récents. Modifiez-le, puis envoyez-le.');
+  String get tSend => _t('Send', 'Envoyer');
+  String get tSent => _t('Sent', 'Envoyé');
+  String get tPolish => _t('Improve wording', 'Améliorer la formulation');
+  String get tViewPhoto => _t('View photo', 'Voir la photo');
+  String get tVoiceOnWeb => _t('Voice clip: play it on the website.',
+      'Clip vocal : écoutez-le sur le site.');
+  String get tDeleteCheckIn => _t('Delete this check-in', 'Supprimer ce suivi');
+  String get tDeleteCheckInBody => _t(
+      'It is removed from your view and the client’s history. This can’t be undone.',
+      'Il est retiré de votre vue et de l’historique de la personne. Impossible d’annuler.');
+  String get tClientOptions => _t('Options', 'Options');
+  String get tCheckInMode => _t('Check-in mode', 'Mode de suivi');
+  String tCheckInModeName(String m) {
+    switch (m) {
+      case 'questions':
+        return _t('Questions only', 'Questions seulement');
+      case 'free':
+        return _t('Free text or voice only', 'Texte libre ou voix seulement');
+      default:
+        return _t('Their choice', 'Au choix');
+    }
+  }
+
+  String get tNewInvite => _t('New invite code', "Nouveau code d'invitation");
+  String get tNewInviteBody => _t(
+      'Signs them out everywhere and gives a new one-time code. Their history is kept.',
+      'Les déconnecte partout et donne un nouveau code à usage unique. Leur historique est conservé.');
+  String get tRemoveClient => _t('Remove from your list', 'Retirer de votre liste');
+  String get tRemoveClientBody => _t(
+      'They can no longer sign in or send check-ins. You can still view and download their record for 14 days.',
+      'La personne ne peut plus se connecter ni envoyer de suivis. Vous pouvez encore consulter et télécharger son dossier pendant 14 jours.');
+  String get tSessionRecording => _t('Session recording and export',
+      'Enregistrement de séance et exportation');
+  String get tSessionRecordingBody => _t(
+      'Recording a session, the signed consent form and the full record download are on the website, on a computer.',
+      'L’enregistrement de séance, le formulaire de consentement signé et le téléchargement du dossier complet sont sur le site, à l’ordinateur.');
+
+  // ---- Caseload insights ----
+  String get tInsights => _t('Insights', 'Aperçus');
+  String get tNeedsToday => _t('Needs you today', "Ont besoin de vous aujourd'hui");
+  String get tNeedsNone => _t('No one needs a look right now.', 'Personne à surveiller pour le moment.');
+  String get tNeedsEmail => _t('Morning email with this list', 'Courriel du matin avec cette liste');
+  String get tAlerts => _t('Safety alerts', 'Alertes de sécurité');
+  String get tAlertsNone => _t('No alerts.', 'Aucune alerte.');
+  String get tMarkViewed => _t('Mark viewed', 'Marquer comme vue');
+  String get tViewed => _t('Viewed', 'Vue');
+  String get tDigest => _t('Caseload digest', 'Synthèse des suivis');
+  String get tDigestPriorities => _t('Who to see first', 'Qui voir en premier');
+  String get tOutcomes => _t('Outcomes', 'Résultats');
+  String get tImproving => _t('Improving', 'En amélioration');
+  String get tSteady => _t('Steady', 'Stable');
+  String get tDeclining => _t('Declining', 'En baisse');
+  String get tTracking => _t('Still tracking', 'Suivi en cours');
+  String get tMostImproved => _t('Most improved', 'Plus grande amélioration');
+  String get tNeedsSupport => _t('Might need support', 'Pourraient avoir besoin de soutien');
+  String get tTimeSaved => _t('Time saved', 'Temps gagné');
+  String get tTimeSavedEmpty => _t('Time saved will show here', "Le temps gagné s'affichera ici");
+  String tLast30(String label) => _t('$label in the last 30 days', '$label dans les 30 derniers jours');
+  String tTimeKind(String k) {
+    const en = {
+      'prep': 'Session prep', 'note': 'Progress notes', 'report': 'Reports',
+      'digest': 'Caseload digests', 'encourage': 'Messages', 'program_item': 'Program items',
+      'program_review': 'Program reviews', 'scribe': 'Session notes', 'import': 'Imports',
+    };
+    const fr = {
+      'prep': 'Préparations de séance', 'note': 'Notes de suivi', 'report': 'Rapports',
+      'digest': 'Synthèses', 'encourage': 'Messages', 'program_item': 'Éléments de programme',
+      'program_review': 'Revues de programme', 'scribe': 'Notes de séance', 'import': 'Importations',
+    };
+    return (isFr ? fr : en)[k] ?? k;
+  }
+
+  // ---- Settings ----
+  String get tWelcomeCard => _t('Welcome card', 'Carte de bienvenue');
+  String get tWelcomeCardLead => _t(
+      'What your clients see at the top of their app. The clinic name shows with Premium.',
+      'Ce que vos clients voient en haut de leur application. Le nom de la clinique s’affiche avec Premium.');
+  String get tClinicName => _t('Clinic name', 'Nom de la clinique');
+  String get tWelcomeNote => _t('Welcome note', 'Mot de bienvenue');
+  String get tCalendar => _t('Calendar link', 'Lien de calendrier');
+  String get tCalendarLead => _t(
+      'Paste the private calendar (iCal) link from your booking software. Between fills in each client’s next session.',
+      'Collez le lien de calendrier privé (iCal) de votre logiciel de rendez-vous. Between remplit la prochaine séance de chaque client.');
+  String get tCalendarConnect => _t('Connect calendar', 'Connecter le calendrier');
+  String get tCalendarSync => _t('Refresh now', 'Actualiser maintenant');
+  String get tCalendarDisconnect => _t('Disconnect', 'Déconnecter');
+  String tCalendarStatus(String host, int? matched, int? events) => _t(
+      'Connected to $host${matched != null ? ' · $matched of ${events ?? 0} upcoming matched' : ''}',
+      'Connecté à $host${matched != null ? ' · $matched sur ${events ?? 0} à venir associés' : ''}');
+  String get tTeam => _t('Team', 'Équipe');
+  String get tTeamMember => _t('You are part of a practice.', 'Vous faites partie d’une pratique.');
+  String get tTeamInvite => _t('Invite a colleague', 'Inviter un·e collègue');
+  String get tTeamEmail => _t('Their email', 'Leur courriel');
+  String get tTeamPending => _t('Invited', 'Invité·e');
+  String get tTeamRevoke => _t('Cancel invite', "Annuler l'invitation");
+  String tTeamSeats(int used, int? cap) =>
+      _t('$used${cap != null ? ' of $cap' : ''} seats used', '$used${cap != null ? ' sur $cap' : ''} places utilisées');
+  String get tTwoStep => _t('Two-step sign-in', 'Connexion en deux étapes');
+  String get tTwoStepOn => _t('On', 'Activée');
+  String get tTwoStepOff => _t('Off', 'Désactivée');
+  String get tTwoStepSetup => _t(
+      'Add this key to your authenticator app (Google Authenticator, 1Password…), then enter the 6-digit code.',
+      'Ajoutez cette clé à votre application d’authentification (Google Authenticator, 1Password…), puis entrez le code à 6 chiffres.');
+  String get tOpenAuthenticator => _t('Open in authenticator app', "Ouvrir dans l'application d'authentification");
+  String get tCode => _t('6-digit code', 'Code à 6 chiffres');
+  String get tTurnOn => _t('Turn on', 'Activer');
+  String get tTurnOff => _t('Turn off', 'Désactiver');
+  String get tPassword => _t('Change password', 'Changer le mot de passe');
+  String get tPasswordSent => _t('Check your email for a link to set a new password.',
+      'Consultez vos courriels : un lien vous permet de choisir un nouveau mot de passe.');
+  String get tBillingWeb => _t('Billing and plan', 'Facturation et forfait');
+  String get tImportWeb => _t('Import and export', 'Importer et exporter');
+
+  // ---- Owner tools ----
+  String get tAdmin => _t('Owner tools', 'Outils de propriétaire');
+  String get tOverview => _t('Overview', 'Aperçu');
+  String get tLicence => _t('Licence review', 'Vérification des permis');
+  String get tVerify => _t('Verify', 'Vérifier');
+  String get tUnverify => _t('Unverify', 'Retirer la vérification');
+  String get tVerified => _t('Verified', 'Vérifié');
+  String get tPending => _t('Pending', 'En attente');
+  String get tOutreach => _t('Outreach', 'Prospection');
+  String get tEngagement => _t('Engagement', 'Participation');
+  String get tSiteStats => _t('Website traffic', 'Trafic du site');
+  String get tDemos => _t('Demo requests', 'Demandes de démo');
+  String get tContact => _t('Contact messages', 'Messages de contact');
+  String get tNotifications => _t('Notifications', 'Notifications');
+  String get tBillingCheck => _t('Billing check', 'Vérification de la facturation');
+  String get tStorage => _t('Storage', 'Stockage');
+  String get tPurge => _t('Clear media older than 12 months', 'Effacer les médias de plus de 12 mois');
+  String get tPurgePreview => _t('Preview what would be cleared', 'Voir ce qui serait effacé');
+  String get tTests => _t('Test email and SMS', 'Tester courriel et SMS');
+  String get tTestEmail => _t('Send a test email', 'Envoyer un courriel test');
+  String get tTestSms => _t('Send a test SMS', 'Envoyer un SMS test');
+  String get tTestTo => _t('To (blank = your alert address)', 'À (vide = votre adresse d’alerte)');
+  String get tLeadAdd => _t('Add a lead', 'Ajouter un contact');
+  String get tLeadName => _t('Clinic name', 'Nom de la clinique');
+  String get tLeadContact => _t('Contact person', 'Personne-ressource');
+  String get tLeadCity => _t('City', 'Ville');
+  String get tLeadEmail => _t('Email', 'Courriel');
+  String get tLeadPhone => _t('Phone', 'Téléphone');
+  String get tLeadWebsite => _t('Website', 'Site web');
+  String get tLeadLinkedin => _t('LinkedIn', 'LinkedIn');
+  String get tLeadNotes => _t('Notes', 'Notes');
+  String get tLeadStatus => _t('Status', 'Statut');
+  String get tLeadProfession => _t('Profession', 'Profession');
+  String get tLeadLang => _t('Language', 'Langue');
+  String get tLeadNext => _t('Next follow-up', 'Prochain suivi');
+  String get tLeadLast => _t('Last contact', 'Dernier contact');
+  String get tLeadOpener => _t('Write an opening line', "Écrire une phrase d'accroche");
+  String get tLeadApollo => _t('What Apollo sent', "Ce qu'Apollo a envoyé");
+  String get tLeadApolloOff => _t('Apollo is not connected on the server.', "Apollo n'est pas connecté sur le serveur.");
+  String get tLeadSearch => _t('Search leads', 'Chercher un contact');
+  String get tAll => _t('All', 'Tous');
+  String tOutreachStatus(String k) {
+    const en = {
+      'to_contact': 'To contact', 'emailed': 'Emailed', 'followup1': 'Follow-up 1',
+      'followup2': 'Follow-up 2', 'replied': 'Replied', 'trial': 'Trial',
+      'customer': 'Customer', 'not_interested': 'Not interested',
+    };
+    const fr = {
+      'to_contact': 'À contacter', 'emailed': 'Courriel envoyé', 'followup1': 'Relance 1',
+      'followup2': 'Relance 2', 'replied': 'A répondu', 'trial': 'Essai',
+      'customer': 'Client', 'not_interested': 'Pas intéressé',
+    };
+    return (isFr ? fr : en)[k] ?? k;
+  }
+
+  String tOutreachProfession(String k) {
+    const en = {
+      'physio': 'Physiotherapy', 'psycho': 'Psychotherapy', 'kinesio': 'Kinesiology',
+      'osteo': 'Osteopathy', 'occupational': 'Occupational therapy', 'speech': 'Speech therapy',
+      'nutrition': 'Nutrition', 'neuropsych': 'Neuropsychology', 'sports': 'Sports',
+      'school': 'School', 'fitness': 'Fitness', 'other': 'Other',
+    };
+    const fr = {
+      'physio': 'Physiothérapie', 'psycho': 'Psychothérapie', 'kinesio': 'Kinésiologie',
+      'osteo': 'Ostéopathie', 'occupational': 'Ergothérapie', 'speech': 'Orthophonie',
+      'nutrition': 'Nutrition', 'neuropsych': 'Neuropsychologie', 'sports': 'Sport',
+      'school': 'École', 'fitness': 'Mise en forme', 'other': 'Autre',
+    };
+    return (isFr ? fr : en)[k] ?? k;
+  }
+}
