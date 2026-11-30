@@ -821,6 +821,13 @@ class S {
   String get planPartly => _('Partly', 'En partie');
   String get fromThePlan => _('From the plan', 'Selon le plan');
   String get followUpLabel => _('Follow-up', 'Précision');
+  String get journalPacks => _('Journaling packs', 'Trousses de journal');
+  String get myCheckIn => _('My check-in', 'Mon suivi');
+  String get trackQuestion => _('What do you want to keep track of?', 'Que voulez-vous suivre ?');
+  String get modeLockedQuestions => _('Your check-ins are set to the guided questions.',
+      'Vos suivis sont réglés sur les questions guidées.');
+  String get modeLockedFree => _('Your check-ins are set to writing or a voice memo.',
+      'Vos suivis sont réglés sur l’écriture ou un mémo vocal.');
   String planAnswerLabel(String a) => a == 'yes'
       ? exYes
       : a == 'some'
@@ -1311,7 +1318,18 @@ class S {
       case 'Focus': return 'Concentration';
       case 'Memory': return 'Mémoire';
       case 'Fatigue': return 'Fatigue';
-      case 'Overwhelm': return 'Débordement';
+      case 'Overwhelm': return 'Surcharge';
+      case 'Health': return 'Santé';
+      case 'Money': return 'Argent';
+      case 'Loneliness': return 'Solitude';
+      case 'Anger': return 'Colère';
+      case 'Stiffness': return 'Raideur';
+      case 'Injury': return 'Blessure';
+      case 'Training load': return "Charge d'entraînement";
+      case 'Pressure': return 'Pression';
+      case 'Motivation': return 'Motivation';
+      case 'Mental fatigue': return 'Fatigue mentale';
+      case 'Swallowing': return 'Déglutition';
       case 'Headache': return 'Maux de tête';
       case 'Friends': return 'Amis';
       case 'Daily tasks': return 'Tâches quotidiennes';

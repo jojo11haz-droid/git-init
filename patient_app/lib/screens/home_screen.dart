@@ -81,6 +81,13 @@ class _HomeScreenState extends State<HomeScreen>
   bool _sending = false;
   // "Write or speak" (free) vs. "Answer questions" (guided), mirroring the site.
   bool _questionsMode = false;
+
+  /// A Premium journaling pack picked for this check-in (someone on their
+  /// own), or null for their field's own questions. As on the website.
+  String? _pack;
+
+  List<String> _activeQuestions(DisciplineProfile p, S s) =>
+      packQuestions(_pack, s.isFr) ?? questionsFor(p, s.isFr);
   List<TextEditingController> _answerCtrls = [];
   // "Can't decide?" options — let Between read mood/topic from the check-in.
   bool _moodEstimate = false; // true = let Between estimate the mood / pain
@@ -990,7 +997,7 @@ class _HomeScreenState extends State<HomeScreen>
       final effProfile = app.previewCategory != null
           ? profileByKey(app.previewCategory!)
           : profileFor(app.patient!);
-      final qs = questionsFor(effProfile, s.isFr);
+      final qs = _activeQuestions(effProfile, s);
       final parts = <String>[];
       for (var i = 0; i < qs.length && i < _answerCtrls.length; i++) {
         final a = _answerCtrls[i].text.trim();
@@ -1097,8 +1104,17 @@ class _HomeScreenState extends State<HomeScreen>
     final aiOn = patient.aiConsentEnabled; // "let Between decide" needs AI on
     // Physical rehab rates pain (high = worse), not mood (high = better).
     final painScale = profile.isPainScale;
+    // A professional's lock wins over the toggle (not while previewing).
+    if (state.previewCategory == null) {
+      final lock = patient.checkInModeLock;
+      if (lock == 'questions') _questionsMode = true;
+      if (lock == 'free') _questionsMode = false;
+    }
     _painScale = painScale;
-    _ensureAnswerCtrls(questionsFor(profile, s.isFr).length);
+    final packsOn = !patient.hasClinician && patient.isPremium && state.previewCategory == null;
+    if (!packsOn) _pack = null;
+    final activeQs = _activeQuestions(profile, s);
+    _ensureAnswerCtrls(activeQs.length);
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -1214,15 +1230,47 @@ class _HomeScreenState extends State<HomeScreen>
                     const SizedBox(height: 16),
                     _supportCard(s),
                   ],
+                  // On their own: what they keep track of, as on the
+                  // website (Mind, Body, Sport, Eating). It sets the style of
+                  // check-in (body map and pain for Body), topics and questions.
+                  if (!patient.hasClinician && state.previewCategory == null) ...[
+                    const SizedBox(height: 16),
+                    Text(s.trackQuestion,
+                        style: const TextStyle(
+                            fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final t in kSoloTracks)
+                        ChoiceChip(
+                          label: Text(soloTrackLabel(t, s.isFr)),
+                          selected: state.track == t,
+                          onSelected: (_) {
+                            _tags.clear();
+                            state.setTrack(t);
+                          },
+                        ),
+                    ]),
+                  ],
                   const SizedBox(height: 18),
                   // Write/speak vs. answer a few guided questions — the same
                   // choice the website offers, flavoured per discipline.
-                  _ModeToggle(
-                    questionsMode: _questionsMode,
-                    writeLabel: s.writeOrSpeak,
-                    questionsLabel: s.answerQuestions,
-                    onChanged: (q) => setState(() => _questionsMode = q),
-                  ),
+                  // Their professional can set the style (as on the website):
+                  // the toggle is hidden and a short note says which.
+                  if (state.previewCategory == null &&
+                      patient.checkInModeLock != 'any')
+                    Text(
+                        patient.checkInModeLock == 'questions'
+                            ? s.modeLockedQuestions
+                            : s.modeLockedFree,
+                        style: const TextStyle(
+                            fontSize: 13, color: BtwColors.inkSoft))
+                  else
+                    _ModeToggle(
+                      questionsMode: _questionsMode,
+                      writeLabel: s.writeOrSpeak,
+                      questionsLabel: s.answerQuestions,
+                      onChanged: (q) => setState(() => _questionsMode = q),
+                    ),
                   const SizedBox(height: 16),
                   if (!_questionsMode) ...[
                   Container(
@@ -1320,11 +1368,30 @@ class _HomeScreenState extends State<HomeScreen>
                     ],
                   ),
                   ] else ...[
+                    // Premium journaling packs (on their own), as on the website.
+                    if (packsOn) ...[
+                      Text(s.journalPacks,
+                          style: const TextStyle(
+                              fontSize: 12.5, color: BtwColors.inkSoft)),
+                      const SizedBox(height: 6),
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        ChoiceChip(
+                          label: Text(s.myCheckIn),
+                          selected: _pack == null,
+                          onSelected: (_) => setState(() => _pack = null),
+                        ),
+                        for (final k in kJournalPacks)
+                          ChoiceChip(
+                            label: Text(journalPackLabel(k, s.isFr)),
+                            selected: _pack == k,
+                            onSelected: (_) => setState(() => _pack = k),
+                          ),
+                      ]),
+                      const SizedBox(height: 12),
+                    ],
                     // Guided questions, tailored to the discipline.
-                    for (var i = 0;
-                        i < questionsFor(profile, s.isFr).length;
-                        i++) ...[
-                      Text(questionsFor(profile, s.isFr)[i],
+                    for (var i = 0; i < activeQs.length; i++) ...[
+                      Text(activeQs[i],
                           style: const TextStyle(
                               fontSize: 14, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 8),

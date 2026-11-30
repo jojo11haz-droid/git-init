@@ -22,6 +22,12 @@ class Patient {
   // The clinician who invited this patient, if any (null for solo accounts).
   String? get clinicianAccountType => raw['clinician_account_type'] as String?;
   String? get clinicianDiscipline => raw['clinician_discipline'] as String?;
+  /// The check-in style their professional set: 'questions' (guided only),
+  /// 'free' (writing or a voice memo only) or null/'any' (their choice).
+  String get checkInModeLock {
+    final v = raw['check_in_mode_lock'];
+    return (v == 'questions' || v == 'free') ? v as String : 'any';
+  }
   bool get isPremium => raw['is_premium'] == true;
   // A paid personal plan and where its subscription stands ('active',
   // 'trialing', 'canceling', 'past_due'…). Null for a client whose
@@ -308,6 +314,7 @@ class AppState extends ChangeNotifier {
 
   static const _tokenKey = 'between_patient_token';
   static const _langKey = 'between_patient_lang';
+  static const _trackKey = 'between_solo_track';
   static const _healthKey = 'between_health_connected';
   static const _tourKey = 'between_tour_seen';
 
@@ -368,6 +375,18 @@ class AppState extends ChangeNotifier {
   bool healthConnected = false;
   bool get healthSupported => _health.isSupported;
 
+  /// What someone on their own keeps track of (mind, body, sport, eating),
+  /// as on the website. Changes their check-in style, topics and questions.
+  String get track => soloTrack;
+  Future<void> setTrack(String t) async {
+    if (!kSoloTracks.contains(t)) return;
+    soloTrack = t;
+    notifyListeners();
+    try {
+      await _storage.write(key: _trackKey, value: t);
+    } catch (_) {/* best effort */}
+  }
+
   /// Preview a different discipline's check-in (a testing aid). Null = use the
   /// account's real discipline. Not persisted — it resets on relaunch.
   String? previewCategory;
@@ -399,6 +418,10 @@ class AppState extends ChangeNotifier {
     try {
       healthConnected = (await _storage.read(key: _healthKey)) == '1';
     } catch (_) {/* default off */}
+    try {
+      final t = await _storage.read(key: _trackKey);
+      if (t != null && kSoloTracks.contains(t)) soloTrack = t;
+    } catch (_) {/* default: mind */}
     try {
       tourSeen = (await _storage.read(key: _tourKey)) == '1';
     } catch (_) {/* default: show the tour */}

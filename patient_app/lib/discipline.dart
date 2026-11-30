@@ -6,7 +6,7 @@ import 'app_state.dart';
 enum CheckInKind { mind, body, nutrition, recovery, neuro, speech, school }
 
 class DisciplineProfile {
-  const DisciplineProfile(this.kind, this.themes, this.providerKey);
+  const DisciplineProfile(this.kind, this.themes, this.providerKey, this.field);
 
   final CheckInKind kind;
   final List<String> themes;
@@ -15,17 +15,18 @@ class DisciplineProfile {
   /// for a solo account with no clinician.
   final String? providerKey;
 
+  /// The website's field key behind this check-in (therapy, physio,
+  /// kinesiology, osteo, occupational, sports, fitness, nutrition, recovery,
+  /// schools, neuropsych, speech). Picks the guided questions and the scale.
+  final String field;
+
   bool get isBody => kind == CheckInKind.body;
 
   /// Physical rehab (physio, kinesiology, osteopathy, occupational therapy):
   /// the check-in score is PAIN (1 = mild, 10 = worst), not mood — same rule
-  /// as painMode() on the website.
-  bool get isPainScale => const {
-        'physio',
-        'kinesiologist',
-        'osteopath',
-        'occupational therapist',
-      }.contains(providerKey);
+  /// as painMode() on the website. A solo "Body" tracker counts as physio.
+  bool get isPainScale =>
+      const {'physio', 'kinesiology', 'osteo', 'occupational'}.contains(field);
 }
 
 /// Physical / "muscle" disciplines (vs. mental-health ones). Used to pick
@@ -33,99 +34,174 @@ class DisciplineProfile {
 bool isPhysicalKind(CheckInKind k) =>
     k == CheckInKind.body || k == CheckInKind.nutrition;
 
+// The check-in topics per field, exactly the website's COMPOSER_TAGS, saved
+// as shown (so a professional reads the same word the person tapped).
 const _mindThemes = [
-  'Sleep', 'Work', 'Mood', 'Anxiety', 'Relationships', 'Family', 'Win', 'Social',
+  'Sleep', 'Work', 'Conflict', 'Craving', 'Panic', 'Family', 'Win', 'Social',
+  'Health', 'Money', 'Loneliness', 'Anger',
 ];
+// Physio, kinesiology, osteopathy and personal training: physical.
 const _bodyThemes = [
-  'Pain', 'Soreness', 'Mobility', 'Exercises', 'Sleep', 'Energy', 'Training', 'Win',
+  'Soreness', 'Stiffness', 'Fatigue', 'Injury', 'Sleep', 'Mobility', 'Training load', 'Stress',
 ];
-// Occupational therapy is about daily function, not training.
+// Sports blends body and mind.
+const _sportsThemes = [
+  'Soreness', 'Fatigue', 'Injury', 'Sleep', 'Pressure', 'Confidence', 'Motivation', 'Stress',
+];
+// Occupational therapy is about daily function, not training load.
 const _otThemes = [
-  'Daily tasks', 'Self-care', 'Pain', 'Mobility', 'Exercises', 'Sleep', 'Energy', 'Win',
+  'Daily tasks', 'Self-care', 'Soreness', 'Stiffness', 'Fatigue', 'Sleep', 'Mobility', 'Stress',
 ];
 const _nutritionThemes = [
-  'Energy', 'Cravings', 'Meals', 'Sleep', 'Digestion', 'Mood', 'Hydration', 'Win',
+  'Sleep', 'Meals', 'Digestion', 'Cravings', 'Hydration', 'Energy', 'Win', 'Social',
+  'Health', 'Snacking', 'Stress', 'Habits',
 ];
 const _recoveryThemes = [
-  'Cravings', 'Triggers', 'Mood', 'Sleep', 'Support', 'Stress', 'Social', 'Win',
+  'Sleep', 'Cravings', 'Triggers', 'Meetings', 'Conflict', 'Relationships', 'Win', 'Social',
+  'Health', 'Money', 'Loneliness', 'Anger',
 ];
+// Neuropsychology: cognition and mood, no body.
 const _neuroThemes = [
-  'Focus', 'Memory', 'Fatigue', 'Mood', 'Sleep', 'Overwhelm', 'Headache', 'Win',
+  'Focus', 'Memory', 'Mental fatigue', 'Word-finding', 'Overwhelm', 'Sleep', 'Mood', 'Headache',
 ];
 // Speech therapy: home practice and real speaking moments, no body.
 const _speechThemes = [
-  'Home practice', 'Fluency', 'Clarity', 'Word-finding', 'Voice', 'Confidence', 'Frustration', 'Win',
+  'Home practice', 'Fluency', 'Clarity', 'Word-finding', 'Voice', 'Confidence', 'Frustration', 'Swallowing',
 ];
 const _schoolThemes = [
-  'Focus', 'Mood', 'Friends', 'Sleep', 'Stress', 'Energy', 'Win',
+  'Sleep', 'School', 'Homework', 'Tests', 'Friends', 'Home life', 'Worry', 'Win',
+  'Health', 'Loneliness', 'Anger', 'Conflict',
 ];
 
-/// A couple of profession-specific prompts for the "answer questions" mode,
-/// mirroring betweenpsych.com's guided check-in. Returned as plain localised
-/// strings; the home screen stitches the answers back into one check-in and
-/// sends it with inputMode:'questions'. Body disciplines split into physical
-/// rehab (physio/kinesiology/osteo/occupational) vs. training (coach/trainer).
-List<String> questionsFor(DisciplineProfile p, bool isFr) {
-  List<String> q(String en, String fr) => isFr ? [fr] : [en];
-  switch (p.kind) {
-    case CheckInKind.body:
-      final training = p.providerKey == 'coach' || p.providerKey == 'trainer';
-      if (training) {
-        return [
-          ...q('How did your training go since last time?',
-              'Comment se sont passés vos entraînements depuis la dernière fois ?'),
-          ...q('What felt tough or held you back?',
-              'Qu\'est-ce qui a été dur ou vous a freiné ?'),
-        ];
-      }
-      return [
-        ...q('How has the pain been since last time?',
-            'Comment va la douleur depuis la dernière fois ?'),
-        ...q('How did your exercises go?',
-            'Comment se sont passés vos exercices ?'),
-      ];
-    case CheckInKind.nutrition:
-      return [
-        ...q('How did eating go since last time?',
-            'Comment s\'est passée l\'alimentation depuis la dernière fois ?'),
-        ...q('What felt good or worked well?',
-            'Qu\'est-ce qui a fait du bien ou a bien fonctionné ?'),
-      ];
-    case CheckInKind.recovery:
-      return [
-        ...q('How have the cravings or urges been?',
-            'Comment ont été les envies ou les pulsions ?'),
-        ...q('What helped you stay on track?',
-            'Qu\'est-ce qui vous a aidé à rester sur la bonne voie ?'),
-      ];
-    case CheckInKind.neuro:
-      return [
-        ...q('How has your focus and memory been?',
-            'Comment ont été votre concentration et votre mémoire ?'),
-        ...q('What was tiring or hard to manage?',
-            'Qu\'est-ce qui a été fatigant ou difficile à gérer ?'),
-      ];
-    case CheckInKind.speech:
-      return [
-        ...q('How did your practice go since last time?',
-            'Comment se sont passés vos exercices depuis la dernière fois ?'),
-        ...q('When was speaking hardest?',
-            'Quand la parole a-t-elle été le plus difficile ?'),
-      ];
-    case CheckInKind.school:
-      return [
-        ...q('How have things been at school?',
-            'Comment ça s\'est passé à l\'école ?'),
-        ...q('What went well or helped?',
-            'Qu\'est-ce qui a bien été ou vous a aidé ?'),
-      ];
-    case CheckInKind.mind:
-      return [
-        ...q('What stood out this week?',
-            'Qu\'est-ce qui vous a marqué cette semaine ?'),
-        ...q('What helped, even a little?',
-            'Qu\'est-ce qui a aidé, même un peu ?'),
-      ];
+/// The three guided questions of the "answer questions" mode for each field,
+/// the website's COMPOSE_Q (French in plain, gender-neutral "vous" wording).
+const Map<String, List<List<String>>> _questions = {
+  'therapy': [
+    ['What stood out since last time?', "Qu'est-ce qui a retenu votre attention depuis la dernière fois ?"],
+    ['What was hard?', "Qu'est-ce qui a été difficile ?"],
+    ['What helped or felt good?', "Qu'est-ce qui a aidé ou fait du bien ?"],
+  ],
+  'sports': [
+    ['How did your head feel in training or competition?', "Comment vous sentiez-vous dans votre tête à l'entraînement ou en compétition ?"],
+    ['What added pressure or threw you off?', "Qu'est-ce qui a ajouté de la pression ou vous a fait perdre vos repères ?"],
+    ['What felt strong or in your control?', "Qu'est-ce qui vous a semblé solide ou sous contrôle ?"],
+  ],
+  'recovery': [
+    ['How have the cravings or urges been since last time?', 'Comment ont été les envies ou les pulsions depuis la dernière fois ?'],
+    ['What was a hard moment and how did you get through it?', "Quel a été un moment difficile, et comment l'avez-vous traversé ?"],
+    ['What helped you stay on track?', "Qu'est-ce qui vous a permis de rester sur la bonne voie ?"],
+  ],
+  'schools': [
+    ['How have things been at school since last time?', "Comment ça s'est passé à l'école depuis la dernière fois ?"],
+    ['What felt stressful or hard?', "Qu'est-ce qui a été stressant ou difficile ?"],
+    ['What went well or helped?', "Qu'est-ce qui a bien été ou vous a été utile ?"],
+  ],
+  'fitness': [
+    ['How did your training go since last time?', 'Comment se sont passés vos entraînements depuis la dernière fois ?'],
+    ['What felt tough or held you back?', "Qu'est-ce qui a été dur ou a freiné vos progrès ?"],
+    ['What felt strong or went well?', "Qu'est-ce qui vous a semblé solide ou a bien été ?"],
+  ],
+  'physio': [
+    ['How has the pain been since last time?', 'Comment va la douleur depuis la dernière fois ?'],
+    ['What made it better or worse?', "Qu'est-ce qui l'a améliorée ou aggravée ?"],
+    ['How did your exercises go?', 'Comment se sont passés vos exercices ?'],
+  ],
+  'kinesiology': [
+    ['How has movement felt since last time?', 'Comment se sont passés vos mouvements depuis la dernière fois ?'],
+    ['What made moving easier or harder?', "Qu'est-ce qui a rendu le mouvement plus facile ou plus difficile ?"],
+    ['How did your exercises go?', 'Comment se sont passés vos exercices ?'],
+  ],
+  'osteo': [
+    ['How has your body felt since last time?', "Comment s'est senti votre corps depuis la dernière fois ?"],
+    ['What made things better or worse?', "Qu'est-ce qui a amélioré ou aggravé les choses ?"],
+    ['How did things feel day to day?', "Comment ça s'est passé au quotidien ?"],
+  ],
+  'occupational': [
+    ['How did your daily activities go since last time?', 'Comment se sont passées vos activités quotidiennes depuis la dernière fois ?'],
+    ['What was tiring or hard to manage?', "Qu'est-ce qui a été fatigant ou difficile à gérer ?"],
+    ['What helped you get things done?', "Qu'est-ce qui vous a permis d'accomplir vos tâches ?"],
+  ],
+  'neuropsych': [
+    ['How were your focus and memory since last time?', 'Comment étaient votre concentration et votre mémoire depuis la dernière fois ?'],
+    ['When did mental fatigue hit hardest?', 'Quand la fatigue mentale a-t-elle été la plus forte ?'],
+    ['How has your mood been?', 'Comment a été votre humeur ?'],
+  ],
+  'speech': [
+    ['How did your practice go since last time?', 'Comment se sont passés vos exercices depuis la dernière fois ?'],
+    ['When was speaking hardest?', 'Quand la parole a-t-elle été le plus difficile ?'],
+    ['What went well when you spoke?', "Qu'est-ce qui a bien marché quand vous avez parlé ?"],
+  ],
+  'nutrition': [
+    ['How did eating go since last time?', "Comment s'est passée l'alimentation depuis la dernière fois ?"],
+    ['What was hard around food or energy?', "Qu'est-ce qui a été difficile côté nourriture ou énergie ?"],
+    ['What felt good or worked well?', "Qu'est-ce qui a fait du bien ou a bien fonctionné ?"],
+  ],
+};
+
+/// Premium journaling packs for someone on their own, as on the website
+/// (COMPOSE_PACKS): an alternative question set for one check-in.
+const List<String> kJournalPacks = ['gratitude', 'stress', 'sleep', 'wins'];
+const Map<String, List<List<String>>> _packs = {
+  'gratitude': [
+    ['What are you grateful for today?', "Qu'est-ce qui vous inspire de la gratitude aujourd'hui ?"],
+    ['Who or what made today a little better?', 'Qui ou quoi a rendu la journée un peu meilleure ?'],
+    ['What is one thing you want to remember?', 'Quelle est une chose dont vous voulez vous souvenir ?'],
+  ],
+  'stress': [
+    ['What is weighing on you right now?', "Qu'est-ce qui vous pèse en ce moment ?"],
+    ['Where do you feel it in your body?', 'Où le ressentez-vous dans votre corps ?'],
+    ['What is one small thing that could ease it?', "Quelle petite chose pourrait l'alléger ?"],
+  ],
+  'sleep': [
+    ['How did you sleep last night?', 'Comment avez-vous dormi la nuit dernière ?'],
+    ['What was on your mind at bedtime?', "Qu'aviez-vous en tête au coucher ?"],
+    ['What could make tonight calmer?', "Qu'est-ce qui rendrait cette nuit plus calme ?"],
+  ],
+  'wins': [
+    ['What went well today, big or small?', "Qu'est-ce qui a bien été aujourd'hui, petit ou grand ?"],
+    ['What did you do that you are proud of?', "Qu'avez-vous fait qui vous donne de la fierté ?"],
+    ['What helped you get there?', "Qu'est-ce qui vous a permis d'y arriver ?"],
+  ],
+};
+
+String journalPackLabel(String k, bool isFr) {
+  const en = {'gratitude': 'Gratitude', 'stress': 'Stress', 'sleep': 'Sleep', 'wins': 'Wins'};
+  const fr = {'gratitude': 'Gratitude', 'stress': 'Stress', 'sleep': 'Sommeil', 'wins': 'Réussites'};
+  return (isFr ? fr : en)[k] ?? k;
+}
+
+List<String>? packQuestions(String? pack, bool isFr) =>
+    _packs[pack]?.map((q) => isFr ? q[1] : q[0]).toList();
+
+/// The guided questions for this check-in, localised. The home screen
+/// stitches the answers into one check-in sent with inputMode:'questions'.
+List<String> questionsFor(DisciplineProfile p, bool isFr) =>
+    (_questions[p.field] ?? _questions['therapy']!)
+        .map((q) => isFr ? q[1] : q[0])
+        .toList();
+
+/// What someone on their own chose to keep track of, as on the website's
+/// "What do you want to keep track of?": mind, body, sport or eating. Set by
+/// AppState (remembered on this device).
+String soloTrack = 'mind';
+const List<String> kSoloTracks = ['mind', 'body', 'sport', 'eating'];
+
+String soloTrackLabel(String t, bool isFr) {
+  const en = {'mind': 'Mind', 'body': 'Body', 'sport': 'Sport', 'eating': 'Eating'};
+  const fr = {'mind': 'Esprit', 'body': 'Corps', 'sport': 'Sport', 'eating': 'Alimentation'};
+  return (isFr ? fr : en)[t] ?? t;
+}
+
+DisciplineProfile _soloProfile(String track) {
+  switch (track) {
+    case 'body': // the website maps Body to physio: pain score + body map
+      return const DisciplineProfile(CheckInKind.body, _bodyThemes, null, 'physio');
+    case 'sport':
+      return const DisciplineProfile(CheckInKind.body, _sportsThemes, null, 'sports');
+    case 'eating':
+      return const DisciplineProfile(CheckInKind.nutrition, _nutritionThemes, null, 'nutrition');
+    default:
+      return const DisciplineProfile(CheckInKind.mind, _mindThemes, null, 'therapy');
   }
 }
 
@@ -133,47 +209,38 @@ DisciplineProfile profileFor(Patient p) {
   final acct = p.clinicianAccountType; // therapist|coach|mentor|school|trainer|null
   final disc = p.clinicianDiscipline; // physio|kinesiology|osteo|occupational|neuropsych|speech|nutrition|sports|null
 
-  // Solo / self-serve: no clinician behind them.
-  if (acct == null || acct.isEmpty) {
-    return const DisciplineProfile(CheckInKind.mind, _mindThemes, null);
-  }
+  // Solo / self-serve: no clinician behind them; follows what they track.
+  if (acct == null || acct.isEmpty) return _soloProfile(soloTrack);
 
   switch (acct) {
     case 'coach':
       switch (disc) {
         case 'nutrition':
-          return const DisciplineProfile(
-              CheckInKind.nutrition, _nutritionThemes, 'nutritionist');
+          return const DisciplineProfile(CheckInKind.nutrition, _nutritionThemes, 'nutritionist', 'nutrition');
         case 'neuropsych':
-          return const DisciplineProfile(
-              CheckInKind.neuro, _neuroThemes, 'neuropsychologist');
+          return const DisciplineProfile(CheckInKind.neuro, _neuroThemes, 'neuropsychologist', 'neuropsych');
         case 'speech':
-          return const DisciplineProfile(
-              CheckInKind.speech, _speechThemes, 'speech-language pathologist');
+          return const DisciplineProfile(CheckInKind.speech, _speechThemes, 'speech-language pathologist', 'speech');
         case 'kinesiology':
-          return const DisciplineProfile(
-              CheckInKind.body, _bodyThemes, 'kinesiologist');
+          return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'kinesiologist', 'kinesiology');
         case 'osteo':
-          return const DisciplineProfile(
-              CheckInKind.body, _bodyThemes, 'osteopath');
+          return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'osteopath', 'osteo');
         case 'occupational':
-          return const DisciplineProfile(
-              CheckInKind.body, _otThemes, 'occupational therapist');
+          return const DisciplineProfile(CheckInKind.body, _otThemes, 'occupational therapist', 'occupational');
         case 'sports':
-          return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'coach');
+          return const DisciplineProfile(CheckInKind.body, _sportsThemes, 'coach', 'sports');
         default: // physio
-          return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'physio');
+          return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'physio', 'physio');
       }
     case 'trainer':
-      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'trainer');
+      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'trainer', 'fitness');
     case 'mentor':
-      return const DisciplineProfile(
-          CheckInKind.recovery, _recoveryThemes, 'mentor');
+      return const DisciplineProfile(CheckInKind.recovery, _recoveryThemes, 'mentor', 'recovery');
     case 'school':
-      return const DisciplineProfile(CheckInKind.school, _schoolThemes, 'teacher');
+      return const DisciplineProfile(CheckInKind.school, _schoolThemes, 'teacher', 'schools');
     case 'therapist':
     default:
-      return const DisciplineProfile(CheckInKind.mind, _mindThemes, 'therapist');
+      return const DisciplineProfile(CheckInKind.mind, _mindThemes, 'therapist', 'therapy');
   }
 }
 
@@ -187,8 +254,8 @@ DisciplineProfile profileFor(Patient p) {
 /// On-your-own flavours — no clinician behind them.
 const List<String> kIndividualCategories = [
   'ind_general',
+  'ind_body',
   'ind_sport',
-  'ind_fitness',
   'ind_nutrition',
 ];
 
@@ -211,10 +278,10 @@ const List<String> kProfessionalCategories = [
 /// Human label for a preview category key (localised).
 String previewCategoryLabel(String key, bool isFr) {
   const en = {
-    'ind_general': 'General / mood',
-    'ind_sport': 'Sport',
-    'ind_fitness': 'Fitness',
-    'ind_nutrition': 'Nutrition',
+    'ind_general': 'On my own: Mind',
+    'ind_body': 'On my own: Body',
+    'ind_sport': 'On my own: Sport',
+    'ind_nutrition': 'On my own: Eating',
     'therapist': 'Therapy',
     'physio': 'Physiotherapy',
     'kinesiology': 'Kinesiology',
@@ -229,10 +296,10 @@ String previewCategoryLabel(String key, bool isFr) {
     'school': 'School',
   };
   const fr = {
-    'ind_general': 'Général / humeur',
-    'ind_sport': 'Sport',
-    'ind_fitness': 'Mise en forme',
-    'ind_nutrition': 'Nutrition',
+    'ind_general': 'Seul·e : Esprit',
+    'ind_body': 'Seul·e : Corps',
+    'ind_sport': 'Seul·e : Sport',
+    'ind_nutrition': 'Seul·e : Alimentation',
     'therapist': 'Thérapie',
     'physio': 'Physiothérapie',
     'kinesiology': 'Kinésiologie',
@@ -254,46 +321,40 @@ String previewCategoryLabel(String key, bool isFr) {
 DisciplineProfile profileByKey(String key) {
   switch (key) {
     // On your own — no clinician, so providerKey is null ("Save check-in").
+    case 'ind_body':
+      return _soloProfile('body');
     case 'ind_sport':
-    case 'ind_fitness':
-      return const DisciplineProfile(CheckInKind.body, _bodyThemes, null);
+      return _soloProfile('sport');
     case 'ind_nutrition':
-      return const DisciplineProfile(
-          CheckInKind.nutrition, _nutritionThemes, null);
+      return _soloProfile('eating');
     case 'ind_general':
-      return const DisciplineProfile(CheckInKind.mind, _mindThemes, null);
+      return _soloProfile('mind');
     // With a professional.
     case 'therapist':
-      return const DisciplineProfile(CheckInKind.mind, _mindThemes, 'therapist');
+      return const DisciplineProfile(CheckInKind.mind, _mindThemes, 'therapist', 'therapy');
     case 'physio':
-      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'physio');
+      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'physio', 'physio');
     case 'kinesiology':
-      return const DisciplineProfile(
-          CheckInKind.body, _bodyThemes, 'kinesiologist');
+      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'kinesiologist', 'kinesiology');
     case 'osteo':
-      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'osteopath');
+      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'osteopath', 'osteo');
     case 'occupational':
-      return const DisciplineProfile(
-          CheckInKind.body, _otThemes, 'occupational therapist');
+      return const DisciplineProfile(CheckInKind.body, _otThemes, 'occupational therapist', 'occupational');
     case 'sports':
-      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'coach');
+      return const DisciplineProfile(CheckInKind.body, _sportsThemes, 'coach', 'sports');
     case 'trainer':
-      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'trainer');
+      return const DisciplineProfile(CheckInKind.body, _bodyThemes, 'trainer', 'fitness');
     case 'nutrition':
-      return const DisciplineProfile(
-          CheckInKind.nutrition, _nutritionThemes, 'nutritionist');
+      return const DisciplineProfile(CheckInKind.nutrition, _nutritionThemes, 'nutritionist', 'nutrition');
     case 'recovery':
-      return const DisciplineProfile(
-          CheckInKind.recovery, _recoveryThemes, 'mentor');
+      return const DisciplineProfile(CheckInKind.recovery, _recoveryThemes, 'mentor', 'recovery');
     case 'neuro':
-      return const DisciplineProfile(
-          CheckInKind.neuro, _neuroThemes, 'neuropsychologist');
+      return const DisciplineProfile(CheckInKind.neuro, _neuroThemes, 'neuropsychologist', 'neuropsych');
     case 'speech':
-      return const DisciplineProfile(
-          CheckInKind.speech, _speechThemes, 'speech-language pathologist');
+      return const DisciplineProfile(CheckInKind.speech, _speechThemes, 'speech-language pathologist', 'speech');
     case 'school':
-      return const DisciplineProfile(CheckInKind.school, _schoolThemes, 'teacher');
+      return const DisciplineProfile(CheckInKind.school, _schoolThemes, 'teacher', 'schools');
     default:
-      return const DisciplineProfile(CheckInKind.mind, _mindThemes, null);
+      return _soloProfile('mind');
   }
 }
