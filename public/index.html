@@ -16217,9 +16217,10 @@
         const ready = L.filter(l => open(l) && liState(l) === 'toinvite').sort((a, b) => warm(a) - warm(b) || boss(a) - boss(b) || near(a) - near(b) || byName(a, b));
         const sentToday = leads.filter(l => l.li_at === t).length;
         return [
-          ['Did they accept?', L.filter(l => liState(l) === 'sent').sort((a, b) => a.li_at < b.li_at ? -1 : a.li_at > b.li_at ? 1 : 0), 'due', 'Check LinkedIn. When they accept, click ✓ They accepted. No answer after 3 weeks? Withdraw the invitation in LinkedIn.'],
+          // Not sent yet comes first: that's the day's work.
           ['Invite today', ready.slice(0, 20), '', (sentToday ? sentToday + ' sent today. ' : '') + '10–20 a day is plenty. Copy note, open LinkedIn, send, then click ✓ Invitation sent.'],
           ['More to invite', ready.slice(20), '', 'For the next days.'],
+          ['Did they accept?', L.filter(l => liState(l) === 'sent').sort((a, b) => a.li_at < b.li_at ? -1 : a.li_at > b.li_at ? 1 : 0), 'due', 'Check LinkedIn. When they accept, click ✓ They accepted. No answer after 3 weeks? Withdraw the invitation in LinkedIn.'],
           ['Connected', L.filter(l => liState(l) === 'connected').sort((a, b) => a.li_ok < b.li_ok ? 1 : a.li_ok > b.li_ok ? -1 : 0), 'hot', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.'],
           ['Find their LinkedIn', L.filter(l => open(l) && liState(l) === 'none').sort(byName), '', 'Search LinkedIn, then paste their profile in ⋯ → Edit details. Can’t find them? Click Not found.'],
           ['Not on LinkedIn', L.filter(l => liState(l) === 'notfound').sort(byName), '', 'You looked and couldn’t find them. Click Undo if you find them later.']];
