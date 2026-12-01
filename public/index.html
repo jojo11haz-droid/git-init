@@ -1439,6 +1439,8 @@
   .btw-ainote-text:focus{outline:none;border-color:var(--moss);}
   .btw-ainote-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;}
   .btw-ainote-btns{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0;}
+  /* Phones: the note's buttons go under the "built from" line instead of running off the edge. */
+  @media (max-width:560px){ .btw-ainote-foot{flex-wrap:wrap;} .btw-ainote-btns{flex-shrink:1;justify-content:flex-start;} }
   .btw-hep-caution{font-size:12.8px;line-height:1.5;color:var(--ink);background:var(--amber-bg);border:1px solid var(--amber);border-radius:10px;padding:9px 12px;margin:0 0 10px;}
   .btw-hep-caution b{color:var(--amber);}
   .btw-hep-from{font-size:11.8px;color:var(--ink-soft);margin:6px 0 2px;line-height:1.45;}
@@ -11607,7 +11609,7 @@
   // One video per profession (its title card names the profession). 'On your
   // own' has none: its story is different (no professional's dashboard).
   const VIDEO_FIELDS = { physio:'physio', kinesiology:'kinesiology', osteo:'osteo', occupational:'occupational', sports:'sports', fitness:'fitness',
-    therapy:'therapy', neuropsych:'neuropsych', recovery:'recovery', nutrition:'nutrition', schools:'schools' };
+    therapy:'therapy', neuropsych:'neuropsych', speech:'speech', recovery:'recovery', nutrition:'nutrition', schools:'schools' };
   // The player on Home, where the video stands in for the animated walk-through.
   const videoNarrow = window.matchMedia ? window.matchMedia('(max-width:700px)') : null;
   const videoReduce = (function(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } })();

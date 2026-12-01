@@ -5847,7 +5847,7 @@ app.get('/api/public-config', (req, res) => {
 const demoRequestLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: 'Too many requests: please wait a little while, or email owner@betweenpsych.com.' });
 const DEMO_FIELDS = ['therapy', 'physio', 'kinesiology', 'osteo', 'occupational', 'neuropsych', 'speech', 'nutrition', 'sports', 'fitness', 'recovery', 'schools', 'other'];
 // Field page with that profession's product video (linked from the demo confirmation).
-const DEMO_VIDEO_PATH = { therapy: '/therapy', physio: '/physio', kinesiology: '/kinesiology', osteo: '/osteopathy', occupational: '/occupational-therapy', neuropsych: '/neuropsychology', nutrition: '/nutrition', sports: '/sports', fitness: '/fitness', recovery: '/addiction', schools: '/schools' };
+const DEMO_VIDEO_PATH = { therapy: '/therapy', physio: '/physio', kinesiology: '/kinesiology', osteo: '/osteopathy', occupational: '/occupational-therapy', neuropsych: '/neuropsychology', speech: '/speech-therapy', nutrition: '/nutrition', sports: '/sports', fitness: '/fitness', recovery: '/addiction', schools: '/schools' };
 const FIELD_LABEL = { therapy: 'Psychotherapy / counselling', physio: 'Physiotherapy', kinesiology: 'Kinesiology', osteo: 'Osteopathy', occupational: 'Occupational therapy', neuropsych: 'Neuropsychology', speech: 'Speech therapy', nutrition: 'Nutrition', sports: 'Sports', fitness: 'Fitness', recovery: 'Recovery / addiction', schools: 'Schools', other: 'Other' };
 app.post('/api/demo-request', demoRequestLimiter, async (req, res) => {
   try {
