@@ -101,15 +101,43 @@
   /* Dark mode. Follows the device unless the user forced light; the header
      toggle sets data-theme, which always wins. Only tokens change. */
   @media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
-    --paper:#14171A; --panel:#1D232A; --ink:#ECEBE5; --ink-soft:#9BA3AB;
-    --moss:#5C92D3; --moss-light:#223348; --clay:#E06E5E;
-    --amber:#D7A24E; --amber-bg:#3A2D1A; --line:#2D343C; color-scheme:dark;
+    --paper:#0A0E16; --panel:#121A26; --ink:#EEF2F8; --ink-soft:#97A4B8;
+    --moss:#4F8FF7; --moss-light:#16263F; --clay:#FF7B68;
+    --amber:#F2B65C; --amber-bg:#33260F; --line:#22303F; color-scheme:dark;
   }}
   :root[data-theme="dark"]{
-    --paper:#14171A; --panel:#1D232A; --ink:#ECEBE5; --ink-soft:#9BA3AB;
-    --moss:#5C92D3; --moss-light:#223348; --clay:#E06E5E;
-    --amber:#D7A24E; --amber-bg:#3A2D1A; --line:#2D343C; color-scheme:dark;
+    --paper:#0A0E16; --panel:#121A26; --ink:#EEF2F8; --ink-soft:#97A4B8;
+    --moss:#4F8FF7; --moss-light:#16263F; --clay:#FF7B68;
+    --amber:#F2B65C; --amber-bg:#33260F; --line:#22303F; color-scheme:dark;
   }
+
+  /* Night look: deep blue-black, a glow at the top, cards that float and
+     buttons that light up. Same rules whether the device or the toggle chose dark. */
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){background:radial-gradient(1100px 620px at 12% -12%, rgba(84,140,255,.30), transparent 62%), radial-gradient(900px 520px at 105% 8%, rgba(255,112,92,.14), transparent 60%), radial-gradient(rgba(255,255,255,.045) 1px, transparent 1.2px) 0 0/22px 22px, var(--paper);background-attachment:fixed;}
+    :root:not([data-theme="light"]) .btw-bg-circle{mix-blend-mode:screen;filter:blur(6px) saturate(1.25);}
+    :root:not([data-theme="light"]) [class*="-card"]:not([class*="cards"]), :root:not([data-theme="light"]) .btw-modal, :root:not([data-theme="light"]) .btw-tour-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.055), 0 14px 38px -18px rgba(0,0,0,.7);}
+    :root:not([data-theme="light"]) .btw-send, :root:not([data-theme="light"]) .btw-modal-continue:not(.secondary), :root:not([data-theme="light"]) .btw-onboard-btn, :root:not([data-theme="light"]) .btw-support-btn, :root:not([data-theme="light"]) .btw-tour-next, :root:not([data-theme="light"]) .btw-goals-save, :root:not([data-theme="light"]) .btw-inbox-send, :root:not([data-theme="light"]) .btw-chat-send, :root:not([data-theme="light"]) .btw-ms-ok, :root:not([data-theme="light"]) .btw-mk-send, :root:not([data-theme="light"]) #btwSignupBtn{box-shadow:0 0 0 1px rgba(111,168,255,.30), 0 8px 26px -10px rgba(111,168,255,.65);}
+    :root:not([data-theme="light"]) .btw-send:hover, :root:not([data-theme="light"]) .btw-modal-continue:not(:disabled):not(.secondary):hover, :root:not([data-theme="light"]) .btw-onboard-btn:hover, :root:not([data-theme="light"]) .btw-support-btn:hover, :root:not([data-theme="light"]) .btw-tour-next:hover, :root:not([data-theme="light"]) .btw-inbox-send:hover, :root:not([data-theme="light"]) .btw-chat-send:hover, :root:not([data-theme="light"]) #btwSignupBtn:hover{box-shadow:0 0 0 1px rgba(111,168,255,.45), 0 10px 32px -8px rgba(111,168,255,.85);}
+    :root:not([data-theme="light"]) ::selection{background:rgba(111,168,255,.35);color:#fff;}
+    :root:not([data-theme="light"]) *:focus-visible{outline-color:var(--moss);}
+    :root:not([data-theme="light"]) *{scrollbar-color:#2A3A50 transparent;}
+    :root:not([data-theme="light"]) h1{text-shadow:0 0 46px rgba(111,168,255,.28);}
+    :root:not([data-theme="light"]) .btw-chooser-card{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;}
+    :root:not([data-theme="light"]) .btw-chooser-card:hover, :root:not([data-theme="light"]) .btw-chooser-card:focus-visible{border-color:rgba(111,168,255,.55);box-shadow:0 0 0 1px rgba(111,168,255,.22), 0 14px 42px -14px rgba(111,168,255,.5);transform:translateY(-2px);}
+  }
+  :root[data-theme="dark"]{background:radial-gradient(1100px 620px at 12% -12%, rgba(84,140,255,.30), transparent 62%), radial-gradient(900px 520px at 105% 8%, rgba(255,112,92,.14), transparent 60%), radial-gradient(rgba(255,255,255,.045) 1px, transparent 1.2px) 0 0/22px 22px, var(--paper);background-attachment:fixed;}
+  :root[data-theme="dark"] .btw-bg-circle{mix-blend-mode:screen;filter:blur(6px) saturate(1.25);}
+  :root[data-theme="dark"] [class*="-card"]:not([class*="cards"]), :root[data-theme="dark"] .btw-modal, :root[data-theme="dark"] .btw-tour-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.055), 0 14px 38px -18px rgba(0,0,0,.7);}
+  :root[data-theme="dark"] .btw-send, :root[data-theme="dark"] .btw-modal-continue:not(.secondary), :root[data-theme="dark"] .btw-onboard-btn, :root[data-theme="dark"] .btw-support-btn, :root[data-theme="dark"] .btw-tour-next, :root[data-theme="dark"] .btw-goals-save, :root[data-theme="dark"] .btw-inbox-send, :root[data-theme="dark"] .btw-chat-send, :root[data-theme="dark"] .btw-ms-ok, :root[data-theme="dark"] .btw-mk-send, :root[data-theme="dark"] #btwSignupBtn{box-shadow:0 0 0 1px rgba(111,168,255,.30), 0 8px 26px -10px rgba(111,168,255,.65);}
+  :root[data-theme="dark"] .btw-send:hover, :root[data-theme="dark"] .btw-modal-continue:not(:disabled):not(.secondary):hover, :root[data-theme="dark"] .btw-onboard-btn:hover, :root[data-theme="dark"] .btw-support-btn:hover, :root[data-theme="dark"] .btw-tour-next:hover, :root[data-theme="dark"] .btw-inbox-send:hover, :root[data-theme="dark"] .btw-chat-send:hover, :root[data-theme="dark"] #btwSignupBtn:hover{box-shadow:0 0 0 1px rgba(111,168,255,.45), 0 10px 32px -8px rgba(111,168,255,.85);}
+  :root[data-theme="dark"] ::selection{background:rgba(111,168,255,.35);color:#fff;}
+  :root[data-theme="dark"] *:focus-visible{outline-color:var(--moss);}
+  :root[data-theme="dark"] *{scrollbar-color:#2A3A50 transparent;}
+  :root[data-theme="dark"] h1{text-shadow:0 0 46px rgba(111,168,255,.28);}
+  :root[data-theme="dark"] .btw-chooser-card{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease;}
+  :root[data-theme="dark"] .btw-chooser-card:hover, :root[data-theme="dark"] .btw-chooser-card:focus-visible{border-color:rgba(111,168,255,.55);box-shadow:0 0 0 1px rgba(111,168,255,.22), 0 14px 42px -14px rgba(111,168,255,.5);transform:translateY(-2px);}
+  @media (prefers-reduced-motion:reduce){ .btw-chooser-card:hover{transform:none !important;} }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
   html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden;}
@@ -122,11 +150,11 @@
   .btw-bg-navy{background:radial-gradient(circle, rgba(30,76,134,.34) 0%, rgba(30,76,134,.24) 40%, rgba(30,76,134,.08) 66%, transparent 78%);}
   .btw-bg-clay{background:radial-gradient(circle, rgba(192,57,43,.28) 0%, rgba(192,57,43,.19) 40%, rgba(192,57,43,.06) 66%, transparent 78%);}
   @media (prefers-color-scheme:dark){
-    :root:not([data-theme="light"]) .btw-bg-navy{background:radial-gradient(circle, rgba(92,146,211,.32) 0%, rgba(92,146,211,.21) 40%, rgba(92,146,211,.07) 66%, transparent 78%);}
-    :root:not([data-theme="light"]) .btw-bg-clay{background:radial-gradient(circle, rgba(224,110,94,.27) 0%, rgba(224,110,94,.18) 40%, rgba(224,110,94,.06) 66%, transparent 78%);}
+    :root:not([data-theme="light"]) .btw-bg-navy{background:radial-gradient(circle, rgba(111,168,255,.44) 0%, rgba(111,168,255,.28) 40%, rgba(111,168,255,.09) 66%, transparent 78%);}
+    :root:not([data-theme="light"]) .btw-bg-clay{background:radial-gradient(circle, rgba(255,123,104,.36) 0%, rgba(255,123,104,.22) 40%, rgba(255,123,104,.07) 66%, transparent 78%);}
   }
-  :root[data-theme="dark"] .btw-bg-navy{background:radial-gradient(circle, rgba(92,146,211,.32) 0%, rgba(92,146,211,.21) 40%, rgba(92,146,211,.07) 66%, transparent 78%);}
-  :root[data-theme="dark"] .btw-bg-clay{background:radial-gradient(circle, rgba(224,110,94,.27) 0%, rgba(224,110,94,.18) 40%, rgba(224,110,94,.06) 66%, transparent 78%);}
+  :root[data-theme="dark"] .btw-bg-navy{background:radial-gradient(circle, rgba(111,168,255,.44) 0%, rgba(111,168,255,.28) 40%, rgba(111,168,255,.09) 66%, transparent 78%);}
+  :root[data-theme="dark"] .btw-bg-clay{background:radial-gradient(circle, rgba(255,123,104,.36) 0%, rgba(255,123,104,.22) 40%, rgba(255,123,104,.07) 66%, transparent 78%);}
   /* The red "lens" where the two circles overlap, like the logo's centre. Sits
      on top and fades in as they converge (opacity set from scroll in JS). */
   .btw-bg-lens{width:32vmin;height:32vmin;margin:-16vmin 0 0 -16vmin;filter:blur(6px);opacity:0;background:radial-gradient(circle, rgba(192,57,43,.58) 0%, rgba(192,57,43,.28) 46%, transparent 70%);}
@@ -20301,7 +20329,7 @@
   // --- Personalization ---
   // Preset accents only (light + dark shade each), so a chosen colour can never
   // make buttons unreadable. Mirrors ACCENTS in brand.js and kAccents in the app.
-  const ACCENT_SHADES = { blue:['#1E4C86','#5C92D3'], teal:['#0F6B6B','#4FB3B0'], green:['#2E6B3A','#6DBA7C'], plum:['#6A3D7C','#B48AC6'], berry:['#9B2C55','#E07AA0'], clay:['#A8432E','#E38B72'], slate:['#3D4A5C','#9AA8BC'], indigo:['#3B3F99','#8D92E8'] };
+  const ACCENT_SHADES = { blue:['#1E4C86','#4F8FF7'], teal:['#0F6B6B','#4FB3B0'], green:['#2E6B3A','#6DBA7C'], plum:['#6A3D7C','#B48AC6'], berry:['#9B2C55','#E07AA0'], clay:['#A8432E','#E38B72'], slate:['#3D4A5C','#9AA8BC'], indigo:['#3B3F99','#8D92E8'] };
   const ACCENT_NAMES = { blue:'Blue', teal:'Teal', green:'Green', plum:'Plum', berry:'Berry', clay:'Clay', slate:'Slate', indigo:'Indigo' };
   function mixHex(a, b, w){
     const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
@@ -20319,7 +20347,7 @@
   }
   function accentCss(k){
     const sh = ACCENT_SHADES[k]; if(!sh) return '';
-    const dk = '--moss:' + sh[1] + ';--moss-light:' + mixHex(sh[1], '#14171A', 0.78) + ';';
+    const dk = '--moss:' + sh[1] + ';--moss-light:' + mixHex(sh[1], '#0A0E16', 0.8) + ';';
     return ':root{--moss:' + sh[0] + ';--moss-light:' + mixHex(sh[0], '#FFFFFF', 0.86) + ';}'
       + '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){' + dk + '}}'
       + ':root[data-theme="dark"]{' + dk + '}';
