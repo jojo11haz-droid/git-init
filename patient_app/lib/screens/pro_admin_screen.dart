@@ -434,10 +434,11 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
               ),
             for (final l in ls) _liCard(s, l, t),
           ]);
+    // Not sent yet comes first: that's the day's work (same order as the website).
     return [
-      section(s.tLiAccept, s.tLiAcceptHint, sent),
       section(s.tLiToday, s.tLiTodayHint(sentToday), ready.take(20).toList()),
       section(s.tLiMore, null, ready.skip(20).toList()),
+      section(s.tLiAccept, s.tLiAcceptHint, sent),
       section(s.tLiConnected, null, connected),
     ];
   }
