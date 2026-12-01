@@ -33,7 +33,7 @@ class AdvancedStatsScreen extends StatelessWidget {
     if (list.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(s.statsTitle)),
-        body: Center(child: Text(s.statsEmpty, style: const TextStyle(color: BtwColors.inkSoft))),
+        body: Center(child: Text(s.statsEmpty, style: TextStyle(color: BtwColors.inkSoft))),
       );
     }
     final rated = list.where((c) => c.mood != null).toList();
@@ -120,15 +120,15 @@ class AdvancedStatsScreen extends StatelessWidget {
           width: 156,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: BtwColors.panel,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: BtwColors.line),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l, style: const TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
+            Text(l, style: TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 4),
             Text(v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: color ?? BtwColors.ink)),
-            if (sub != null) Text(sub, style: const TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
+            if (sub != null) Text(sub, style: TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
           ]),
         );
     Widget bar(String k, double frac, String val, {FontWeight weight = FontWeight.w400}) => Padding(

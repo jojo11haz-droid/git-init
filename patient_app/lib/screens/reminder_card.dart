@@ -96,7 +96,7 @@ class _ReminderCardState extends State<ReminderCard> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: BtwColors.line),
       ),
@@ -116,7 +116,7 @@ class _ReminderCardState extends State<ReminderCard> {
                                   fontSize: 16, fontWeight: FontWeight.w600)),
                           const SizedBox(height: 4),
                           Text(s.reminderCardSub,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 13,
                                   color: BtwColors.inkSoft,
                                   height: 1.45)),
@@ -168,13 +168,13 @@ class _ReminderCardState extends State<ReminderCard> {
                 if (_note != null) ...[
                   const SizedBox(height: 10),
                   Text(_note!,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12.5, color: BtwColors.inkSoft, height: 1.4)),
                 ],
                 if (p.enabled && (app.patient?.textRemindersOn ?? false)) ...[
                   const SizedBox(height: 10),
                   Text(s.reminderAlsoTexts,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12.5, color: BtwColors.inkSoft, height: 1.4)),
                   TextButton(
                     onPressed: _busy ? null : _turnOffTexts,

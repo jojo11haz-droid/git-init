@@ -59,14 +59,14 @@ Future<void> pickProField(BuildContext context) async {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(s.proFieldHint,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13, height: 1.4, color: BtwColors.inkSoft)),
             ),
             for (final k in ['', ...ProState.fieldKeys])
               ListTile(
                 title: Text(k.isEmpty ? s.proFieldOwn : s.proFieldName(k)),
                 trailing: (pro.fieldAs ?? '') == k
-                    ? const Icon(Icons.check_rounded, color: BtwColors.moss)
+                    ? Icon(Icons.check_rounded, color: BtwColors.moss)
                     : null,
                 onTap: () => Navigator.of(ctx).pop(k),
               ),
@@ -264,7 +264,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
           content: SizedBox(
             width: double.maxFinite,
             child: ListView(shrinkWrap: true, children: [
-              Text(s.tReviewNamesLead, style: const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+              Text(s.tReviewNamesLead, style: TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
               for (final n in found)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
@@ -466,7 +466,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
                         active.fold<int>(0, (a, c) => a + c.newCount),
                         fresh,
                         flaggedFirst),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14, height: 1.45, color: BtwColors.inkSoft)),
               ],
               // The website's "In clinic today": who has a session today,
@@ -488,7 +488,7 @@ class _ProHomeScreenState extends State<ProHomeScreen>
                   ProCard(
                     title: s.tInClinicToday,
                     trailing: Text(s.tPeopleCount(todays.length),
-                        style: const TextStyle(color: BtwColors.inkSoft, fontSize: 12.5)),
+                        style: TextStyle(color: BtwColors.inkSoft, fontSize: 12.5)),
                     child: Column(children: [
                       for (final c in todays)
                         ListTile(
@@ -548,10 +548,10 @@ class _ProHomeScreenState extends State<ProHomeScreen>
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Text(pro.clientsError!,
-                      style: const TextStyle(color: BtwColors.clay)),
+                      style: TextStyle(color: BtwColors.clay)),
                 ),
               if (pro.loadingClients && pro.clients.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(32),
                   child: Center(
                       child: CircularProgressIndicator(color: BtwColors.moss)),
@@ -560,14 +560,14 @@ class _ProHomeScreenState extends State<ProHomeScreen>
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Text(s.proEmpty,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 15, height: 1.5, color: BtwColors.inkSoft)),
                 )
               else if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Text(s.proNoMatch,
-                      style: const TextStyle(color: BtwColors.inkSoft)),
+                      style: TextStyle(color: BtwColors.inkSoft)),
                 )
               else
                 for (var i = 0; i < list.length; i++)
@@ -577,13 +577,13 @@ class _ProHomeScreenState extends State<ProHomeScreen>
               const SizedBox(height: 18),
               Text(s.proMoreOnWeb,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12.5, height: 1.45, color: BtwColors.inkSoft)),
               Center(
                 child: TextButton(
                   onPressed: openWebsite,
                   child: Text(s.proOpenWebsite,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontWeight: FontWeight.w600, color: BtwColors.moss)),
                 ),
               ),
@@ -616,7 +616,7 @@ class _ClientCard extends StatelessWidget {
       child: Card(
         elevation: 0,
         margin: const EdgeInsets.only(bottom: 10),
-        color: Colors.white,
+        color: BtwColors.panel,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
@@ -648,7 +648,7 @@ class _ClientCard extends StatelessWidget {
                     color: BtwColors.mossLight,
                     borderRadius: BorderRadius.circular(10)),
                 child: Text(s.proReplied,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: BtwColors.moss)),
@@ -661,9 +661,9 @@ class _ClientCard extends StatelessWidget {
                 if (c.lastMood != null && !c.left)
                   pain ? s.proPain(c.lastMood!) : s.proMood(c.lastMood!),
               ].join(' · '),
-              style: const TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
+              style: TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
           trailing: c.needsAttention
-              ? const Icon(Icons.priority_high_rounded, color: BtwColors.clay)
+              ? Icon(Icons.priority_high_rounded, color: BtwColors.clay)
               : c.newCount > 0
                   ? Container(
                       padding: const EdgeInsets.symmetric(
@@ -672,12 +672,12 @@ class _ClientCard extends StatelessWidget {
                           color: BtwColors.mossLight,
                           borderRadius: BorderRadius.circular(20)),
                       child: Text(s.proNewN(c.newCount),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: BtwColors.moss)),
                     )
-                  : const Icon(Icons.chevron_right_rounded,
+                  : Icon(Icons.chevron_right_rounded,
                       color: BtwColors.inkSoft),
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => ProClientScreen(clientId: c.id))),
@@ -704,11 +704,11 @@ class _InviteDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(s.proInviteLead,
-              style: const TextStyle(height: 1.5, color: BtwColors.inkSoft)),
+              style: TextStyle(height: 1.5, color: BtwColors.inkSoft)),
           const SizedBox(height: 14),
           if (code.isNotEmpty)
             SelectableText(code,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 2,
@@ -906,7 +906,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
               ListTile(
                 title: Text(s.tCheckInModeName(m)),
                 trailing: (cur == m || (m == 'any' && cur == 'null'))
-                    ? const Icon(Icons.check_rounded, color: BtwColors.moss)
+                    ? Icon(Icons.check_rounded, color: BtwColors.moss)
                     : null,
                 onTap: () => Navigator.of(ctx).pop(m),
               ),
@@ -978,7 +978,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
               PopupMenuItem(
                   value: 'remove',
                   child: Text(s.tRemoveClient,
-                      style: const TextStyle(color: BtwColors.clay))),
+                      style: TextStyle(color: BtwColors.clay))),
           ],
         ),
         if (!c.left)
@@ -1020,12 +1020,12 @@ class _ProClientScreenState extends State<ProClientScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
                       Text(s.proInviteLead,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 13, color: BtwColors.inkSoft)),
                       const SizedBox(height: 8),
                       Row(children: [
                         SelectableText(c.inviteCode!,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 1.5,
@@ -1061,7 +1061,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(children: [
-                    const Icon(Icons.event_rounded,
+                    Icon(Icons.event_rounded,
                         size: 18, color: BtwColors.moss),
                     const SizedBox(width: 8),
                     Expanded(
@@ -1080,7 +1080,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
                     if (c.nextSession != null)
                       IconButton(
                         tooltip: s.proClearNext,
-                        icon: const Icon(Icons.close_rounded,
+                        icon: Icon(Icons.close_rounded,
                             size: 18, color: BtwColors.inkSoft),
                         onPressed: () => _saveNext(null),
                       ),
@@ -1105,7 +1105,7 @@ class _ProClientScreenState extends State<ProClientScreen> {
               ProClientTools(client: c),
               const SizedBox(height: 14),
               Text(s.proNoteTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
                       letterSpacing: 0.5,
                       fontWeight: FontWeight.w700,
@@ -1127,16 +1127,16 @@ class _ProClientScreenState extends State<ProClientScreen> {
               ),
               const Divider(height: 24),
               if (_error != null)
-                Text(_error!, style: const TextStyle(color: BtwColors.clay))
+                Text(_error!, style: TextStyle(color: BtwColors.clay))
               else if (items == null)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(28),
                   child: Center(
                       child: CircularProgressIndicator(color: BtwColors.moss)),
                 )
               else if (items.isEmpty)
                 Text(s.proNoCheckIns,
-                    style: const TextStyle(color: BtwColors.inkSoft))
+                    style: TextStyle(color: BtwColors.inkSoft))
               else ...[
                 ProTrendsCard(
                     checkIns: items,
@@ -1210,7 +1210,7 @@ class _CheckInTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
             color: ci.risk ? BtwColors.clay : BtwColors.line,
@@ -1221,18 +1221,18 @@ class _CheckInTile extends StatelessWidget {
         children: [
           Row(children: [
             Text(when,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12.5, color: BtwColors.inkSoft)),
             const Spacer(),
             if (ci.mood != null)
               Text((pain ? s.proPain(ci.mood!) : s.proMood(ci.mood!)) + s.est(ci.moodInferred),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       color: BtwColors.moss)),
             PopupMenuButton<String>(
               padding: EdgeInsets.zero,
-              icon: const Icon(Icons.more_vert_rounded,
+              icon: Icon(Icons.more_vert_rounded,
                   size: 18, color: BtwColors.inkSoft),
               onSelected: (v) {
                 if (v == 'photo') _photo(context);
@@ -1244,14 +1244,14 @@ class _CheckInTile extends StatelessWidget {
                 PopupMenuItem(
                     value: 'delete',
                     child: Text(s.tDeleteCheckIn,
-                        style: const TextStyle(color: BtwColors.clay))),
+                        style: TextStyle(color: BtwColors.clay))),
               ],
             ),
           ]),
           if (ci.risk) ...[
             const SizedBox(height: 6),
             Text(s.proFlagged,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: BtwColors.clay)),
@@ -1261,7 +1261,7 @@ class _CheckInTile extends StatelessWidget {
             Text(ci.summary, style: const TextStyle(height: 1.45)),
           ] else if (ci.hasVoice) ...[
             const SizedBox(height: 6),
-            Text(s.proVoice, style: const TextStyle(color: BtwColors.inkSoft)),
+            Text(s.proVoice, style: TextStyle(color: BtwColors.inkSoft)),
           ],
           if (ci.hasVoice) ...[
             const SizedBox(height: 4),
@@ -1295,7 +1295,7 @@ class _CheckInTile extends StatelessWidget {
           if (pm != null) ...[
             const SizedBox(height: 6),
             Text(painSummary(pm, full.painSens, s.isFr),
-                style: const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+                style: TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
           ],
           if ((full.followupQuestion ?? '').isNotEmpty &&
               (full.followupAnswer ?? '').isNotEmpty) ...[
@@ -1475,7 +1475,7 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
                 color: BtwColors.mossLight,
                 padding: const EdgeInsets.all(12),
                 child: Text(s.proNotJoinedMsg,
-                    style: const TextStyle(fontSize: 13, color: BtwColors.ink)),
+                    style: TextStyle(fontSize: 13, color: BtwColors.ink)),
               ),
             Expanded(
               child: _error != null
@@ -1483,10 +1483,10 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
                       child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(_error!,
-                          style: const TextStyle(color: BtwColors.clay)),
+                          style: TextStyle(color: BtwColors.clay)),
                     ))
                   : items == null
-                      ? const Center(
+                      ? Center(
                           child:
                               CircularProgressIndicator(color: BtwColors.moss))
                       : RefreshIndicator(
@@ -1498,7 +1498,7 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
                                   children: [
                                     Text(s.proNoMessages,
                                         textAlign: TextAlign.center,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             height: 1.5,
                                             color: BtwColors.inkSoft)),
                                   ],
@@ -1516,7 +1516,7 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: Text(s.proNotCrisis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11.5, color: BtwColors.inkSoft)),
             ),
             if (widget.client.joined && !widget.client.left)
@@ -1568,7 +1568,7 @@ class _ProMessagesScreenState extends State<ProMessagesScreen> {
                   ),
                   IconButton(
                     tooltip: s.tPolish,
-                    icon: const Icon(Icons.auto_fix_high_rounded,
+                    icon: Icon(Icons.auto_fix_high_rounded,
                         color: BtwColors.moss),
                     onPressed: _sending ? null : _polish,
                   ),
@@ -1608,7 +1608,7 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(12, 9, 12, 7),
         decoration: BoxDecoration(
-          color: mine ? BtwColors.moss : Colors.white,
+          color: mine ? BtwColors.moss : BtwColors.panel,
           borderRadius: BorderRadius.circular(16),
           border: mine ? null : Border.all(color: BtwColors.line),
         ),

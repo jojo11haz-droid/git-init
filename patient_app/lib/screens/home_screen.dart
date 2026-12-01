@@ -181,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen>
         child: Container(
           padding: const EdgeInsets.fromLTRB(8, 8, 12, 10),
           decoration: BoxDecoration(
-            color: on ? BtwColors.mossLight : Colors.white,
+            color: on ? BtwColors.mossLight : BtwColors.panel,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: on ? BtwColors.moss : BtwColors.line),
           ),
@@ -210,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen>
                         if (dose != null && dose.isNotEmpty)
                           TextSpan(
                               text: '  $dose',
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w600,
                                   color: BtwColors.moss)),
@@ -218,7 +218,7 @@ class _HomeScreenState extends State<HomeScreen>
                       if (desc != null && desc.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(desc,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 12.5,
                                 color: BtwColors.inkSoft,
                                 height: 1.4)),
@@ -290,13 +290,13 @@ class _HomeScreenState extends State<HomeScreen>
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: BtwColors.panel,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: BtwColors.line),
         ),
         child: Row(
           children: [
-            const Icon(Icons.forum_outlined, size: 20, color: BtwColors.moss),
+            Icon(Icons.forum_outlined, size: 20, color: BtwColors.moss),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -306,12 +306,12 @@ class _HomeScreenState extends State<HomeScreen>
                       style: const TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w600)),
                   Text(s.topicsWaiting(_openTopics),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12.5, color: BtwColors.inkSoft)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: BtwColors.inkSoft),
+            Icon(Icons.chevron_right_rounded, color: BtwColors.inkSoft),
           ],
         ),
       ),
@@ -349,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen>
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: BtwColors.line),
       ),
@@ -359,7 +359,7 @@ class _HomeScreenState extends State<HomeScreen>
           Text(
             (name.isEmpty ? s.messagesTitle : '${s.messagesTitle} · $name')
                 .toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11,
                 letterSpacing: 0.6,
                 fontWeight: FontWeight.w600,
@@ -378,7 +378,7 @@ class _HomeScreenState extends State<HomeScreen>
           if (shown.isEmpty)
             Text(s.noMessagesYet(name),
                 style:
-                    const TextStyle(fontSize: 13.5, color: BtwColors.inkSoft)),
+                    TextStyle(fontSize: 13.5, color: BtwColors.inkSoft)),
           for (final m in shown) ...[
             _bubble(m, s, name),
             const SizedBox(height: 8),
@@ -428,7 +428,7 @@ class _HomeScreenState extends State<HomeScreen>
               children: [
                 Text(
                   unread ? '$head · ${s.newMessage}' : head,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11.5, color: BtwColors.inkSoft),
                 ),
                 const SizedBox(height: 3),
@@ -444,7 +444,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   if (e.description != null && e.description!.isNotEmpty)
                     Text(e.description!,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12.5, color: BtwColors.inkSoft)),
                 ],
               ],
@@ -573,7 +573,7 @@ class _HomeScreenState extends State<HomeScreen>
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 10, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: BtwColors.moss),
       ),
@@ -595,7 +595,7 @@ class _HomeScreenState extends State<HomeScreen>
               trailing: Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: Text('${_checkInDays.clamp(0, 3)}/3',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: BtwColors.moss)),
@@ -615,7 +615,7 @@ class _HomeScreenState extends State<HomeScreen>
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: Text(pro != null ? s.fwFootPro(pro) : s.fwFootSolo,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12.5, color: BtwColors.inkSoft, height: 1.45)),
           ),
         ],
@@ -649,7 +649,7 @@ class _HomeScreenState extends State<HomeScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: BtwColors.line),
       ),
@@ -695,25 +695,25 @@ class _HomeScreenState extends State<HomeScreen>
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 7, 15, 7),
         decoration: BoxDecoration(
-          color: const Color(0xFFFBEEDD),
+          color: Color(BtwColors.dark ? 0xFF33260F : 0xFFFBEEDD),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: const Color(0xFFEAD9BE)),
+          border: Border.all(color: Color(BtwColors.dark ? 0xFF5A4520 : 0xFFEAD9BE)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.event_available,
-                size: 18, color: Color(0xFFB8701F)),
+            Icon(Icons.event_available,
+                size: 18, color: Color(BtwColors.dark ? 0xFFF2B65C : 0xFFB8701F)),
             const SizedBox(width: 8),
             Text('$_streak',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFFB8701F))),
+                    color: Color(BtwColors.dark ? 0xFFF2B65C : 0xFFB8701F))),
             const SizedBox(width: 6),
             Flexible(
               child: Text('${s.streakUnit(_streak)} · ${s.streakNote(_streak)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13, color: BtwColors.inkSoft)),
             ),
           ],
@@ -750,7 +750,7 @@ class _HomeScreenState extends State<HomeScreen>
                 onPressed: () => _launch(uri),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: BtwColors.clay,
-                  side: const BorderSide(color: BtwColors.clay),
+                  side: BorderSide(color: BtwColors.clay),
                   padding: pad,
                   minimumSize: minSize,
                   shape: shape,
@@ -775,18 +775,18 @@ class _HomeScreenState extends State<HomeScreen>
       decoration: BoxDecoration(
         color: BtwColors.mossLight,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: const Color(0xFFC6D6EC)),
+        border: Border.all(color: Color(BtwColors.dark ? 0xFF2A4166 : 0xFFC6D6EC)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.favorite_border, size: 17, color: BtwColors.moss),
+              Icon(Icons.favorite_border, size: 17, color: BtwColors.moss),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(s.supportTitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: BtwColors.moss)),
@@ -974,14 +974,14 @@ class _HomeScreenState extends State<HomeScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.camera_alt_outlined,
+              leading: Icon(Icons.camera_alt_outlined,
                   color: BtwColors.moss),
               title: Text(s.takePhoto),
               onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
             ),
             ListTile(
               leading:
-                  const Icon(Icons.photo_library_outlined, color: BtwColors.moss),
+                  Icon(Icons.photo_library_outlined, color: BtwColors.moss),
               title: Text(s.chooseFromLibrary),
               onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
             ),
@@ -1152,7 +1152,7 @@ class _HomeScreenState extends State<HomeScreen>
                   Expanded(
                     child: Text(
                         state.previewIndividual ? s.previewIndividualNote : s.previewPatientNote,
-                        style: const TextStyle(fontSize: 12.5, color: BtwColors.moss)),
+                        style: TextStyle(fontSize: 12.5, color: BtwColors.moss)),
                   ),
                   TextButton(
                     onPressed: state.stopPreview,
@@ -1170,7 +1170,7 @@ class _HomeScreenState extends State<HomeScreen>
                     visualDensity: VisualDensity.compact,
                     key: _kProgress,
                     tooltip: s.myProgress,
-                    icon: const Icon(Icons.insights_rounded,
+                    icon: Icon(Icons.insights_rounded,
                         color: BtwColors.inkSoft),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const ProgressScreen()),
@@ -1180,7 +1180,7 @@ class _HomeScreenState extends State<HomeScreen>
                     visualDensity: VisualDensity.compact,
                     key: _kHistory,
                     tooltip: s.myHistory,
-                    icon: const Icon(Icons.history_rounded,
+                    icon: Icon(Icons.history_rounded,
                         color: BtwColors.inkSoft),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const HistoryScreen()),
@@ -1189,7 +1189,7 @@ class _HomeScreenState extends State<HomeScreen>
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     tooltip: s.documentsTooltip,
-                    icon: const Icon(Icons.folder_outlined,
+                    icon: Icon(Icons.folder_outlined,
                         color: BtwColors.inkSoft),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(
@@ -1200,7 +1200,7 @@ class _HomeScreenState extends State<HomeScreen>
                     visualDensity: VisualDensity.compact,
                     key: _kHelp,
                     tooltip: s.guideTooltip,
-                    icon: const Icon(Icons.help_outline_rounded,
+                    icon: Icon(Icons.help_outline_rounded,
                         color: BtwColors.inkSoft),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const GuideScreen()),
@@ -1209,7 +1209,7 @@ class _HomeScreenState extends State<HomeScreen>
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     tooltip: s.myDataSettings,
-                    icon: const Icon(Icons.tune_rounded,
+                    icon: Icon(Icons.tune_rounded,
                         color: BtwColors.inkSoft),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const SettingsScreen()),
@@ -1245,7 +1245,7 @@ class _HomeScreenState extends State<HomeScreen>
                   const SizedBox(height: 6),
                   Text(
                     s.checkInQuestion(profile.providerKey),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16.5,
                         color: BtwColors.inkSoft,
                         height: 1.5),
@@ -1253,7 +1253,7 @@ class _HomeScreenState extends State<HomeScreen>
                   const SizedBox(height: 4),
                   Text(
                     s.checkInWhoSees(profile.providerKey),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13.5, color: BtwColors.inkSoft, height: 1.45),
                   ),
                   if (_checkInDays >= 0 &&
@@ -1303,7 +1303,7 @@ class _HomeScreenState extends State<HomeScreen>
                         patient.checkInModeLock == 'questions'
                             ? s.modeLockedQuestions
                             : s.modeLockedFree,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13, color: BtwColors.inkSoft))
                   else
                     _ModeToggle(
@@ -1317,7 +1317,7 @@ class _HomeScreenState extends State<HomeScreen>
                   Container(
                     key: _kComposer,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: BtwColors.panel,
                       borderRadius: BorderRadius.circular(26),
                       border: Border.all(color: BtwColors.line),
                     ),
@@ -1330,7 +1330,7 @@ class _HomeScreenState extends State<HomeScreen>
                       style: const TextStyle(fontSize: 16.5, height: 1.5),
                       decoration: InputDecoration(
                         hintText: s.tellItHint,
-                        hintStyle: const TextStyle(color: BtwColors.inkSoft),
+                        hintStyle: TextStyle(color: BtwColors.inkSoft),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -1372,26 +1372,26 @@ class _HomeScreenState extends State<HomeScreen>
                         child: _recording
                             ? Text(
                                 s.recordingElapsed(_fmtSeconds(_recordSeconds)),
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 13.5, color: BtwColors.clay),
                               )
                             : _recordingResult != null
                                 ? Row(children: [
-                                    const Icon(Icons.graphic_eq_rounded,
+                                    Icon(Icons.graphic_eq_rounded,
                                         size: 18, color: BtwColors.moss),
                                     const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
                                         s.voiceAttached(
                                             _fmtSeconds(_recordSeconds)),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 13.5,
                                             color: BtwColors.moss),
                                       ),
                                     ),
                                     IconButton(
                                       tooltip: s.close,
-                                      icon: const Icon(Icons.close_rounded,
+                                      icon: Icon(Icons.close_rounded,
                                           size: 18, color: BtwColors.inkSoft),
                                       onPressed: () => setState(() {
                                         _recordingResult = null;
@@ -1401,7 +1401,7 @@ class _HomeScreenState extends State<HomeScreen>
                                   ])
                                 : Text(
                                     s.orRecord,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 13,
                                         color: BtwColors.inkSoft),
                                   ),
@@ -1412,7 +1412,7 @@ class _HomeScreenState extends State<HomeScreen>
                     // Premium journaling packs (on their own), as on the website.
                     if (packsOn) ...[
                       Text(s.journalPacks,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12.5, color: BtwColors.inkSoft)),
                       const SizedBox(height: 6),
                       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -1438,7 +1438,7 @@ class _HomeScreenState extends State<HomeScreen>
                       const SizedBox(height: 8),
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: BtwColors.panel,
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(color: BtwColors.line),
                         ),
@@ -1452,7 +1452,7 @@ class _HomeScreenState extends State<HomeScreen>
                           decoration: InputDecoration(
                             hintText: s.yourAnswerHint,
                             hintStyle:
-                                const TextStyle(color: BtwColors.inkSoft),
+                                TextStyle(color: BtwColors.inkSoft),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
@@ -1474,7 +1474,7 @@ class _HomeScreenState extends State<HomeScreen>
                             fontSize: 14, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(s.planAskedBy(patient.clinicianName),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12.5, color: BtwColors.inkSoft)),
                     const SizedBox(height: 8),
                     for (final q in patient.planQuestions) ...[
@@ -1514,7 +1514,7 @@ class _HomeScreenState extends State<HomeScreen>
                             fontSize: 14, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(s.exercisesInApp(patient.exercisesApp),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12.5, color: BtwColors.inkSoft)),
                     const SizedBox(height: 8),
                     Wrap(
@@ -1541,7 +1541,7 @@ class _HomeScreenState extends State<HomeScreen>
                             fontSize: 14, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(s.tickWhatYouDid,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12.5, color: BtwColors.inkSoft)),
                     const SizedBox(height: 8),
                     for (final e in _exercises) _exerciseTile(e, s),
@@ -1571,7 +1571,7 @@ class _HomeScreenState extends State<HomeScreen>
                         label: Text(s.addSorePhoto),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: BtwColors.moss,
-                          side: const BorderSide(color: BtwColors.line),
+                          side: BorderSide(color: BtwColors.line),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14)),
                           padding: const EdgeInsets.symmetric(
@@ -1593,12 +1593,12 @@ class _HomeScreenState extends State<HomeScreen>
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(s.photoAttached,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 13.5, color: BtwColors.moss)),
                           ),
                           IconButton(
                             tooltip: s.close,
-                            icon: const Icon(Icons.close_rounded,
+                            icon: Icon(Icons.close_rounded,
                                 size: 18, color: BtwColors.inkSoft),
                             onPressed: () =>
                                 setState(() => _photoBytes = null),
@@ -1616,7 +1616,7 @@ class _HomeScreenState extends State<HomeScreen>
                     firstChild: TextButton(
                       onPressed: () => setState(() => _detailsOpen = true),
                       child: Text(s.addMoodTags,
-                          style: const TextStyle(color: BtwColors.moss)),
+                          style: TextStyle(color: BtwColors.moss)),
                     ),
                     secondChild: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1647,7 +1647,7 @@ class _HomeScreenState extends State<HomeScreen>
                                 painScale
                                     ? s.betweenWillReadPain
                                     : s.betweenWillReadMood,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 13,
                                     color: BtwColors.inkSoft,
                                     height: 1.4)),
@@ -1656,7 +1656,7 @@ class _HomeScreenState extends State<HomeScreen>
                           Row(
                             children: [
                               Text(painScale ? s.noPain : s.low,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 12, color: BtwColors.inkSoft)),
                               Expanded(
                                 child: Slider(
@@ -1681,13 +1681,13 @@ class _HomeScreenState extends State<HomeScreen>
                                 ),
                               ),
                               Text(painScale ? s.severe : s.high,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 12, color: BtwColors.inkSoft)),
                             ],
                           ),
                         if (!_moodEstimate && !_moodTouched)
                           Text(aiOn ? s.moodNotSetAi : s.moodNotSetHint,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12.5,
                                   height: 1.4,
                                   color: BtwColors.inkSoft)),
@@ -1713,7 +1713,7 @@ class _HomeScreenState extends State<HomeScreen>
                         const SizedBox(height: 10),
                         if (_topicAuto)
                           Text(s.betweenWillPickTopic,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 13,
                                   color: BtwColors.inkSoft,
                                   height: 1.4))
@@ -1730,7 +1730,7 @@ class _HomeScreenState extends State<HomeScreen>
                                   (states) =>
                                       states.contains(WidgetState.selected)
                                           ? BtwColors.moss
-                                          : Colors.white,
+                                          : BtwColors.panel,
                                 ),
                                 checkmarkColor: Colors.white,
                                 labelStyle: TextStyle(
@@ -1738,11 +1738,11 @@ class _HomeScreenState extends State<HomeScreen>
                                       ? Colors.white
                                       : BtwColors.inkSoft,
                                 ),
-                                backgroundColor: Colors.white,
+                                backgroundColor: BtwColors.panel,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(20),
                                   side:
-                                      const BorderSide(color: BtwColors.line),
+                                      BorderSide(color: BtwColors.line),
                                 ),
                                 onSelected: (sel) => setState(() {
                                   sel ? _tags.add(tag) : _tags.remove(tag);
@@ -1818,7 +1818,7 @@ class _ModeToggle extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active ? Colors.white : Colors.transparent,
+            color: active ? BtwColors.panel : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
@@ -1876,7 +1876,7 @@ class _MiniToggle extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: active ? Colors.white : Colors.transparent,
+          color: active ? BtwColors.panel : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
@@ -1967,7 +1967,7 @@ class _ReplySheetState extends State<_ReplySheet> {
             decoration: InputDecoration(
               hintText: widget.hint,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: BtwColors.panel,
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
@@ -1979,12 +1979,12 @@ class _ReplySheetState extends State<_ReplySheet> {
           ),
           const SizedBox(height: 4),
           Text(s.replyNote,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12.5, height: 1.4, color: BtwColors.inkSoft)),
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(_error!,
-                style: const TextStyle(fontSize: 13, color: BtwColors.clay)),
+                style: TextStyle(fontSize: 13, color: BtwColors.clay)),
           ],
           const SizedBox(height: 14),
           Row(

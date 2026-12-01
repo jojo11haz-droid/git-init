@@ -44,7 +44,7 @@ class CheckInDetailScreen extends StatelessWidget {
             Row(
               children: [
                 Text(_when(c.submittedAt, s.isFr),
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, color: BtwColors.inkSoft)),
                 const Spacer(),
                 if (c.mood != null)
@@ -56,7 +56,7 @@ class CheckInDetailScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text((pain ? s.proPain(c.mood!) : s.mood(c.mood!)) + s.est(c.moodInferred),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12.5, color: BtwColors.moss)),
                   ),
               ],
@@ -64,10 +64,10 @@ class CheckInDetailScreen extends StatelessWidget {
             const SizedBox(height: 16),
             if (c.isAiSummary)
               Row(children: [
-                const Icon(Icons.auto_awesome, size: 14, color: BtwColors.moss),
+                Icon(Icons.auto_awesome, size: 14, color: BtwColors.moss),
                 const SizedBox(width: 5),
                 Text(s.aiSummary,
-                    style: const TextStyle(fontSize: 12, color: BtwColors.moss)),
+                    style: TextStyle(fontSize: 12, color: BtwColors.moss)),
               ]),
             const SizedBox(height: 8),
             Text(c.summary,
@@ -75,24 +75,24 @@ class CheckInDetailScreen extends StatelessWidget {
             if (showRaw) ...[
               const SizedBox(height: 18),
               Text(s.yourWords.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 10.5,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
                       color: BtwColors.inkSoft)),
               const SizedBox(height: 6),
               Text(c.rawText!.trim(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 15, height: 1.5, color: BtwColors.inkSoft)),
             ],
             if (c.hasAudio) ...[
               const SizedBox(height: 14),
               Row(children: [
-                const Icon(Icons.graphic_eq_rounded,
+                Icon(Icons.graphic_eq_rounded,
                     size: 16, color: BtwColors.moss),
                 const SizedBox(width: 6),
                 Text(s.voiceMemo,
-                    style: const TextStyle(fontSize: 13, color: BtwColors.moss)),
+                    style: TextStyle(fontSize: 13, color: BtwColors.moss)),
               ]),
               VoiceMemoPlayer(
                 load: loadAudio ??
@@ -118,7 +118,7 @@ class CheckInDetailScreen extends StatelessWidget {
                         border: Border.all(color: BtwColors.line),
                       ),
                       child: Text(s.tagLabel(tag),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12, color: BtwColors.inkSoft)),
                     ),
                 ],
@@ -127,7 +127,7 @@ class CheckInDetailScreen extends StatelessWidget {
             if (c.exerciseStatus != null) ...[
               const SizedBox(height: 22),
               Text(s.exercisesLabel.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 10.5,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
@@ -139,7 +139,7 @@ class CheckInDetailScreen extends StatelessWidget {
             if (c.planAnswers.isNotEmpty) ...[
               const SizedBox(height: 22),
               Text(s.fromThePlan.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 10.5,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
@@ -156,7 +156,7 @@ class CheckInDetailScreen extends StatelessWidget {
                 (c.followupAnswer ?? '').isNotEmpty) ...[
               const SizedBox(height: 22),
               Text(s.followUpLabel.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 10.5,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
@@ -170,7 +170,7 @@ class CheckInDetailScreen extends StatelessWidget {
             if (painMap != null) ...[
               const SizedBox(height: 22),
               Text(s.painMapLabel.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 10.5,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
@@ -180,14 +180,14 @@ class CheckInDetailScreen extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 painSummary(painMap, c.painSens, s.isFr),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13, color: BtwColors.inkSoft, height: 1.4),
               ),
             ],
             if (c.hasPhoto) ...[
               const SizedBox(height: 22),
               Text(s.photoLabel.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 10.5,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
@@ -250,7 +250,7 @@ class _PhotoState extends State<_Photo> {
               height: 160,
               alignment: Alignment.center,
               color: BtwColors.cream,
-              child: const CircularProgressIndicator(color: BtwColors.moss),
+              child: CircularProgressIndicator(color: BtwColors.moss),
             );
           }
           if (snap.hasError || snap.data == null) {
@@ -259,7 +259,7 @@ class _PhotoState extends State<_Photo> {
               alignment: Alignment.center,
               color: BtwColors.cream,
               child: Text(context.read<AppState>().s.photoUnavailable,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13, color: BtwColors.inkSoft)),
             );
           }

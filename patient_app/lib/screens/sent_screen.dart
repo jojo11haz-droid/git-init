@@ -132,13 +132,13 @@ class _SentScreenState extends State<SentScreen> {
                         const SizedBox(height: 24),
                         Text(
                           s.sentCrisisNote(provider),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 15,
                               height: 1.6,
                               color: BtwColors.inkSoft),
                         ),
                       ] else ...[
-                        const Center(
+                        Center(
                           child: CircleAvatar(
                             radius: 38,
                             backgroundColor: BtwColors.mossLight,
@@ -157,7 +157,7 @@ class _SentScreenState extends State<SentScreen> {
                         Text(
                           s.sentReassure(provider),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 15.5,
                               height: 1.6,
                               color: BtwColors.inkSoft),
@@ -170,14 +170,14 @@ class _SentScreenState extends State<SentScreen> {
                           Container(
                             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: BtwColors.panel,
                               borderRadius: BorderRadius.circular(18),
                               border: Border.all(color: BtwColors.line),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const CircleAvatar(
+                                CircleAvatar(
                                   radius: 20,
                                   backgroundColor: BtwColors.mossLight,
                                   child: Icon(Icons.eco_rounded,
@@ -197,7 +197,7 @@ class _SentScreenState extends State<SentScreen> {
                                       Text(
                                           s.milestoneBody(_milestone!,
                                               app.patient?.clinicianName),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 14,
                                               height: 1.5,
                                               color: BtwColors.inkSoft)),
@@ -227,7 +227,7 @@ class _SentScreenState extends State<SentScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(s.oneQuickQuestion.toUpperCase(),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 10.5,
                                         letterSpacing: 0.6,
                                         fontWeight: FontWeight.w700,
@@ -247,7 +247,7 @@ class _SentScreenState extends State<SentScreen> {
                                   decoration: InputDecoration(
                                     hintText: s.fewWordsOptional,
                                     filled: true,
-                                    fillColor: Colors.white,
+                                    fillColor: BtwColors.panel,
                                     counterText: '',
                                   ),
                                 ),
@@ -265,7 +265,7 @@ class _SentScreenState extends State<SentScreen> {
                                           ? null
                                           : () => setState(() => _fuDone = true),
                                       child: Text(s.skip,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               color: BtwColors.inkSoft)),
                                     ),
                                   ],
@@ -296,7 +296,7 @@ class _SentScreenState extends State<SentScreen> {
                   onPressed: _undoing ? null : _undo,
                   child: Text(
                     _undoing ? s.removing : s.undo,
-                    style: const TextStyle(color: BtwColors.inkSoft),
+                    style: TextStyle(color: BtwColors.inkSoft),
                   ),
                 ),
               ],
@@ -331,12 +331,12 @@ class _FutureNoteCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.favorite_rounded,
+              Icon(Icons.favorite_rounded,
                   size: 14, color: BtwColors.amberInk),
               const SizedBox(width: 6),
               Text(
                 s.aNoteYouLeft.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
                   letterSpacing: 0.6,
                   fontWeight: FontWeight.w700,
@@ -347,7 +347,7 @@ class _FutureNoteCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(note,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 15, height: 1.5, color: BtwColors.ink)),
         ],
       ),
@@ -380,12 +380,12 @@ class _AiSummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome_rounded,
+              Icon(Icons.auto_awesome_rounded,
                   size: 14, color: BtwColors.moss),
               const SizedBox(width: 6),
               Text(
                 s.aiSummaryLabel.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
                   letterSpacing: 0.6,
                   fontWeight: FontWeight.w700,
@@ -397,14 +397,14 @@ class _AiSummaryCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             checkIn.summary,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 14.5, height: 1.5, color: BtwColors.ink),
           ),
           if (checkIn.moodInferred && checkIn.mood != null) ...[
             const SizedBox(height: 10),
             Text(
               '${s.aiReadMood} ${checkIn.mood}/10',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12.5, color: BtwColors.inkSoft),
             ),
           ],
@@ -419,13 +419,13 @@ class _AiSummaryCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: BtwColors.panel,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: BtwColors.line),
                     ),
                     child: Text(
                       s.tagLabel(t),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12, color: BtwColors.inkSoft),
                     ),
                   ),
@@ -435,7 +435,7 @@ class _AiSummaryCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             s.aiSummaryNote,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11.5, height: 1.4, color: BtwColors.inkSoft),
           ),
         ],

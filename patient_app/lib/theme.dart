@@ -8,17 +8,25 @@ import 'strings.dart';
 /// Between's palette — matched to the betweenpsych.com website so the app and
 /// site look like one product: the brand blue ("moss"), the clay-red accent,
 /// and the soft off-white "paper" background. (The CSS var names are kept.)
+///
+/// Dark mode uses the website's night palette (deep blue-black, electric blue,
+/// coral). The values follow [dark], which the app sets from the person's
+/// Appearance choice (or the phone's setting) before each frame is built.
 class BtwColors {
-  static const cream = Color(0xFFF5F4F1); // site --paper (background)
-  static const moss = Color(0xFF1E4C86); // site --moss (brand blue, primary)
-  static const mossLight = Color(0xFFDDE6F2); // soft blue tint
-  static const ink = Color(0xFF1A1E1C); // site --ink (text)
-  static const inkSoft = Color(0xFF5A6169); // site --ink-soft (muted)
-  static const line = Color(0xFFE4E3DD); // site --line (borders)
-  static const clay = Color(0xFFC0392B); // site --clay (red accent)
-  static const amber = Color(0xFFE7C3BC); // crisis card border (clay-rose)
-  static const amberBg = Color(0xFFFBEFEC); // crisis card background
-  static const amberInk = Color(0xFF7A2C20); // crisis card text
+  static bool dark = false;
+  static Color _p(int light, int night) => Color(dark ? night : light);
+
+  static Color get cream => _p(0xFFF5F4F1, 0xFF0A0E16); // site --paper (background)
+  static Color get panel => _p(0xFFFFFFFF, 0xFF121A26); // cards, fields, sheets
+  static Color get moss => _p(0xFF1E4C86, 0xFF4F8FF7); // site --moss (brand blue, primary)
+  static Color get mossLight => _p(0xFFDDE6F2, 0xFF16263F); // soft blue tint
+  static Color get ink => _p(0xFF1A1E1C, 0xFFEEF2F8); // site --ink (text)
+  static Color get inkSoft => _p(0xFF5A6169, 0xFF97A4B8); // site --ink-soft (muted)
+  static Color get line => _p(0xFFE4E3DD, 0xFF22303F); // site --line (borders)
+  static Color get clay => _p(0xFFC0392B, 0xFFFF7B68); // site --clay (red accent)
+  static Color get amber => _p(0xFFE7C3BC, 0xFF5A2E28); // crisis card border (clay-rose)
+  static Color get amberBg => _p(0xFFFBEFEC, 0xFF2A1714); // crisis card background
+  static Color get amberInk => _p(0xFF7A2C20, 0xFFFFB4A6); // crisis card text
 }
 
 /// Preset accents a professional (for their clients) or a Premium individual
@@ -34,26 +42,52 @@ const Map<String, Color> kAccents = {
   'indigo': Color(0xFF3B3F99),
 };
 
-ThemeData buildTheme({Color? accent}) {
-  final primary = accent ?? BtwColors.moss;
+/// An accent lifted for dark mode so buttons and links stay vivid and
+/// readable on the night background.
+Color nightAccent(Color c) => Color.lerp(c, const Color(0xFFFFFFFF), 0.28)!;
+
+ThemeData buildTheme({Color? accent, bool dark = false}) {
+  final was = BtwColors.dark;
+  BtwColors.dark = dark; // read the right palette while building this theme
+  try {
+    return _buildTheme(accent: accent, dark: dark);
+  } finally {
+    BtwColors.dark = was;
+  }
+}
+
+ThemeData _buildTheme({Color? accent, required bool dark}) {
+  final primary = accent == null ? BtwColors.moss : (dark ? nightAccent(accent) : accent);
   final base = ThemeData(
     useMaterial3: true,
+    brightness: dark ? Brightness.dark : Brightness.light,
     fontFamily: 'Roboto', // bundled — see pubspec.yaml
     colorScheme: ColorScheme.fromSeed(
       seedColor: primary,
+      brightness: dark ? Brightness.dark : Brightness.light,
       primary: primary,
+      onPrimary: Colors.white,
       surface: BtwColors.cream,
+      onSurface: BtwColors.ink,
     ),
     scaffoldBackgroundColor: BtwColors.cream,
+    dividerColor: BtwColors.line,
+    cardColor: BtwColors.panel,
+    canvasColor: BtwColors.cream,
+    dialogTheme: DialogThemeData(backgroundColor: BtwColors.panel),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: BtwColors.panel, modalBackgroundColor: BtwColors.panel),
+    cardTheme: CardThemeData(color: BtwColors.panel, surfaceTintColor: Colors.transparent),
+    chipTheme: ChipThemeData(backgroundColor: BtwColors.panel, side: BorderSide(color: BtwColors.line)),
   );
   return base.copyWith(
     textTheme: base.textTheme.apply(
       bodyColor: BtwColors.ink,
       displayColor: BtwColors.ink,
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: BtwColors.cream,
       foregroundColor: BtwColors.ink,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       centerTitle: false,
     ),
@@ -70,23 +104,23 @@ ThemeData buildTheme({Color? accent}) {
       style: OutlinedButton.styleFrom(
         foregroundColor: BtwColors.ink,
         minimumSize: const Size.fromHeight(58),
-        side: const BorderSide(color: BtwColors.line, width: 1.5),
+        side: BorderSide(color: BtwColors.line, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: BtwColors.panel,
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: BtwColors.line),
+        borderSide: BorderSide(color: BtwColors.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
-        borderSide: const BorderSide(color: BtwColors.line),
+        borderSide: BorderSide(color: BtwColors.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(18),
@@ -94,7 +128,8 @@ ThemeData buildTheme({Color? accent}) {
       ),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: BtwColors.ink,
+      backgroundColor: dark ? const Color(0xFF1E2A3B) : BtwColors.ink,
+      contentTextStyle: const TextStyle(color: Colors.white),
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
@@ -211,7 +246,7 @@ class CrisisFooter extends StatelessWidget {
                 : s.crisisFooterPhysical)
             : s.crisisFooter,
         textAlign: TextAlign.center,
-        style: const TextStyle(
+        style: TextStyle(
             fontSize: 12.5, color: BtwColors.inkSoft, height: 1.5),
       ),
     );
@@ -253,7 +288,7 @@ class LanguageToggle extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: BtwColors.panel,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: BtwColors.line),
         ),
@@ -263,6 +298,88 @@ class LanguageToggle extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+/// Appearance: follow the phone, light or dark (the website's night look).
+class AppearanceToggle extends StatelessWidget {
+  const AppearanceToggle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final s = state.s;
+    Widget seg(IconData icon, String label, String value) {
+      final selected = state.themePref == value;
+      return Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: GestureDetector(
+          onTap: () => state.setThemePref(value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: selected ? BtwColors.moss : Colors.transparent,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 15, color: selected ? Colors.white : BtwColors.inkSoft),
+              const SizedBox(width: 5),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Colors.white : BtwColors.inkSoft)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: BtwColors.panel,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: BtwColors.line),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        seg(Icons.brightness_auto_rounded, s.themeSystem, 'system'),
+        seg(Icons.light_mode_rounded, s.themeLight, 'light'),
+        seg(Icons.dark_mode_rounded, s.themeDark, 'dark'),
+      ]),
+    );
+  }
+}
+
+/// Keeps the app's palette ([BtwColors.dark]) in step with the theme in use,
+/// and redraws everything once when it changes (without losing any screen).
+class ThemeSync extends StatefulWidget {
+  const ThemeSync({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<ThemeSync> createState() => _ThemeSyncState();
+}
+
+class _ThemeSyncState extends State<ThemeSync> {
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (BtwColors.dark != dark) {
+      BtwColors.dark = dark;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        void redraw(Element e) {
+          e.markNeedsBuild();
+          e.visitChildren(redraw);
+        }
+        (context as Element).visitChildren(redraw);
+      });
+    }
+    return widget.child;
   }
 }
 
@@ -289,7 +406,7 @@ class CrisisCard extends StatelessWidget {
           Text(
             (crisis['message'] as String?) ??
                 'If you\'re in immediate danger, please reach out now.',
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 15.5, height: 1.5, color: BtwColors.amberInk),
           ),
           const SizedBox(height: 14),
@@ -301,7 +418,7 @@ class CrisisCard extends StatelessWidget {
                 children: [
                   Text(
                     line['number'] as String? ?? '',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
                       color: BtwColors.amberInk,
@@ -313,7 +430,7 @@ class CrisisCard extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 7),
                       child: Text(
                         line['name'] as String? ?? '',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13.5, color: BtwColors.amberInk),
                       ),
                     ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -315,6 +316,7 @@ class AppState extends ChangeNotifier {
   static const _tokenKey = 'between_patient_token';
   static const _langKey = 'between_patient_lang';
   static const _trackKey = 'between_solo_track';
+  static const _themeKey = 'between_theme';
   static const _healthKey = 'between_health_connected';
   static const _tourKey = 'between_tour_seen';
 
@@ -447,6 +449,24 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Appearance: 'system' (follow the phone), 'light' or 'dark'.
+  String themePref = 'system';
+
+  ThemeMode get themeMode => themePref == 'dark'
+      ? ThemeMode.dark
+      : themePref == 'light'
+          ? ThemeMode.light
+          : ThemeMode.system;
+
+  Future<void> setThemePref(String value) async {
+    if (!const ['system', 'light', 'dark'].contains(value) || value == themePref) return;
+    themePref = value;
+    notifyListeners();
+    try {
+      await _storage.write(key: _themeKey, value: value);
+    } catch (_) {/* best effort */}
+  }
+
   Future<void> setLang(AppLang value) async {
     if (lang == value) return;
     lang = value;
@@ -462,6 +482,10 @@ class AppState extends ChangeNotifier {
       final storedLang = await _storage.read(key: _langKey);
       if (storedLang != null) lang = langFromCode(storedLang);
     } catch (_) {/* fall back to device language */}
+    try {
+      final th = await _storage.read(key: _themeKey);
+      if (th == 'light' || th == 'dark') themePref = th!;
+    } catch (_) {/* follow the phone */}
     try {
       healthConnected = (await _storage.read(key: _healthKey)) == '1';
     } catch (_) {/* default off */}

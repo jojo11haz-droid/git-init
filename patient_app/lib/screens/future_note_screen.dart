@@ -95,12 +95,12 @@ class _FutureNoteScreenState extends State<FutureNoteScreen> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(s.futureNoteIntro,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 15, height: 1.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 6),
             // Who can read these: only them, never their professional.
             Text(s.futureNotePrivacy(profileFor(state.patient!).providerKey),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13.5,
                     height: 1.45,
                     fontWeight: FontWeight.w600,
@@ -109,7 +109,7 @@ class _FutureNoteScreenState extends State<FutureNoteScreen> {
             if (canWrite) ...[
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: BtwColors.panel,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: BtwColors.line),
                 ),
@@ -122,7 +122,7 @@ class _FutureNoteScreenState extends State<FutureNoteScreen> {
                   style: const TextStyle(fontSize: 15.5, height: 1.45),
                   decoration: InputDecoration(
                     hintText: s.futureNoteHint,
-                    hintStyle: const TextStyle(color: BtwColors.inkSoft),
+                    hintStyle: TextStyle(color: BtwColors.inkSoft),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -145,19 +145,19 @@ class _FutureNoteScreenState extends State<FutureNoteScreen> {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(s.futureNotePremium,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13.5, height: 1.45, color: BtwColors.ink)),
               ),
             const SizedBox(height: 24),
             if (_loading)
-              const Center(
+              Center(
                   child: Padding(
                 padding: EdgeInsets.all(20),
                 child: CircularProgressIndicator(color: BtwColors.moss),
               ))
             else if (_notes.isEmpty)
               Text(s.futureNoteEmpty,
-                  style: const TextStyle(fontSize: 14, color: BtwColors.inkSoft))
+                  style: TextStyle(fontSize: 14, color: BtwColors.inkSoft))
             else
               for (final n in _notes) _noteCard(s, n),
           ],
@@ -171,7 +171,7 @@ class _FutureNoteScreenState extends State<FutureNoteScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: BtwColors.line),
       ),
@@ -184,10 +184,10 @@ class _FutureNoteScreenState extends State<FutureNoteScreen> {
             alignment: Alignment.centerRight,
             child: TextButton.icon(
               onPressed: () => _delete((n['id'] as String)),
-              icon: const Icon(Icons.delete_outline_rounded,
+              icon: Icon(Icons.delete_outline_rounded,
                   size: 16, color: BtwColors.inkSoft),
               label: Text(s.delete,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12.5, color: BtwColors.inkSoft)),
             ),
           ),

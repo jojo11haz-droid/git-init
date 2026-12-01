@@ -80,19 +80,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   padding: const EdgeInsets.all(28),
                   child: Text(snapshot.error.toString(),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: BtwColors.inkSoft)),
+                      style: TextStyle(color: BtwColors.inkSoft)),
                 ),
               );
             }
             if (!snapshot.hasData) {
-              return const Center(
+              return Center(
                   child: CircularProgressIndicator(color: BtwColors.moss));
             }
             final items = snapshot.data!;
             if (items.isEmpty) {
               return Center(
                 child: Text(s.noCheckIns,
-                    style: const TextStyle(
+                    style: TextStyle(
                         color: BtwColors.inkSoft, fontSize: 15)),
               );
             }
@@ -110,7 +110,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: BtwColors.panel,
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(color: BtwColors.line),
                   ),
@@ -120,7 +120,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       Row(
                         children: [
                           Text(_when(c.submittedAt, s.isFr),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12.5, color: BtwColors.inkSoft)),
                           const Spacer(),
                           if (c.mood != null)
@@ -132,7 +132,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(s.mood(c.mood!) + s.est(c.moodInferred),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 12, color: BtwColors.moss)),
                             ),
                         ],
@@ -144,11 +144,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       if (c.hasAudio) ...[
                         const SizedBox(height: 6),
                         Row(children: [
-                          const Icon(Icons.graphic_eq_rounded,
+                          Icon(Icons.graphic_eq_rounded,
                               size: 15, color: BtwColors.moss),
                           const SizedBox(width: 5),
                           Text(s.voiceMemo,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12, color: BtwColors.moss)),
                         ]),
                       ],
@@ -169,7 +169,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                       Border.all(color: BtwColors.line),
                                 ),
                                 child: Text(s.tagLabel(tag),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 11.5,
                                         color: BtwColors.inkSoft)),
                               ),
@@ -179,7 +179,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       if (c.seenByPro) ...[
                         const SizedBox(height: 10),
                         Row(children: [
-                          const Icon(Icons.done_rounded,
+                          Icon(Icons.done_rounded,
                               size: 15, color: BtwColors.moss),
                           const SizedBox(width: 5),
                           Text(
@@ -187,7 +187,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   .read<AppState>()
                                   .patient
                                   ?.clinicianName),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: BtwColors.moss)),
@@ -197,16 +197,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         const SizedBox(height: 10),
                         Row(
                           children: [
-                            const Icon(Icons.auto_awesome,
+                            Icon(Icons.auto_awesome,
                                 size: 14, color: BtwColors.inkSoft),
                             const SizedBox(width: 5),
                             Text(s.aiSummary,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 12, color: BtwColors.inkSoft)),
                             const Spacer(),
                             c.flaggedInaccurate
                                 ? Text(s.flaggedInaccurate,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 12, color: BtwColors.clay))
                                 : TextButton(
                                     style: TextButton.styleFrom(
@@ -216,7 +216,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     onPressed: () => _flag(c),
                                     child: Text(
                                         s.notAccurate,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 12.5,
                                             color: BtwColors.clay)),
                                   ),

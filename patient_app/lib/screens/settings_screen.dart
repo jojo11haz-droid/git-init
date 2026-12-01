@@ -45,12 +45,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
               child: Text(s.notNow,
-                  style: const TextStyle(color: BtwColors.inkSoft)),
+                  style: TextStyle(color: BtwColors.inkSoft)),
             ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(true),
               child: Text(s.iConsent,
-                  style: const TextStyle(color: BtwColors.moss)),
+                  style: TextStyle(color: BtwColors.moss)),
             ),
           ],
         ),
@@ -104,12 +104,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(s.keepIt,
-                style: const TextStyle(color: BtwColors.inkSoft)),
+                style: TextStyle(color: BtwColors.inkSoft)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(s.deleteEverything,
-                style: const TextStyle(color: BtwColors.clay)),
+                style: TextStyle(color: BtwColors.clay)),
           ),
         ],
       ),
@@ -191,14 +191,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
               child: Text(s.keepIt,
-                  style: const TextStyle(color: BtwColors.inkSoft)),
+                  style: TextStyle(color: BtwColors.inkSoft)),
             ),
             TextButton(
               onPressed: ctrl.text.trim().toUpperCase() == s.deleteConfirmWord
                   ? () => Navigator.of(ctx).pop(true)
                   : null,
               child: Text(s.deleteAccountButton,
-                  style: const TextStyle(color: BtwColors.clay)),
+                  style: TextStyle(color: BtwColors.clay)),
             ),
           ],
         ),
@@ -262,7 +262,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: Text(s.shareEarlier,
                       style: const TextStyle(fontSize: 14)),
                   subtitle: Text(s.shareEarlierOff,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12, color: BtwColors.inkSoft)),
                 ),
                 if (canStop)
@@ -281,7 +281,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
               child: Text(s.cancel,
-                  style: const TextStyle(color: BtwColors.inkSoft)),
+                  style: TextStyle(color: BtwColors.inkSoft)),
             ),
             TextButton(
               onPressed: () {
@@ -292,7 +292,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Navigator.of(ctx).pop(true);
               },
               child: Text(s.connectButton,
-                  style: const TextStyle(color: BtwColors.moss)),
+                  style: TextStyle(color: BtwColors.moss)),
             ),
           ],
         ),
@@ -333,12 +333,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(s.cancel,
-                style: const TextStyle(color: BtwColors.inkSoft)),
+                style: TextStyle(color: BtwColors.inkSoft)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(s.disconnectButton,
-                style: const TextStyle(color: BtwColors.clay)),
+                style: TextStyle(color: BtwColors.clay)),
           ),
         ],
       ),
@@ -389,14 +389,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             _Section(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(s.appearance,
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600)),
+                  ),
+                  const AppearanceToggle(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _Section(
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.help_outline_rounded,
+                leading: Icon(Icons.help_outline_rounded,
                     color: BtwColors.moss),
                 title: Text(s.guideTitle,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600)),
-                trailing: const Icon(Icons.chevron_right_rounded,
+                trailing: Icon(Icons.chevron_right_rounded,
                     color: BtwColors.inkSoft),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const GuideScreen()),
@@ -410,7 +423,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _Section(
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.workspace_premium_rounded,
+                leading: Icon(Icons.workspace_premium_rounded,
                     color: BtwColors.moss),
                 title: Text(s.plansTitle,
                     style: const TextStyle(
@@ -419,10 +432,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     (context.watch<AppState>().patient?.isPremium ?? false)
                         ? s.currentPlanPremium
                         : s.currentPlanFree,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5, color: BtwColors.inkSoft)),
                 trailing: canShowPurchase
-                    ? const Icon(Icons.chevron_right_rounded,
+                    ? Icon(Icons.chevron_right_rounded,
                         color: BtwColors.inkSoft)
                     : null,
                 onTap: canShowPurchase
@@ -440,12 +453,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _Section(
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.palette_outlined,
+                  leading: Icon(Icons.palette_outlined,
                       color: BtwColors.moss),
                   title: Text(s.personalize,
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w600)),
-                  trailing: const Icon(Icons.chevron_right_rounded,
+                  trailing: Icon(Icons.chevron_right_rounded,
                       color: BtwColors.inkSoft),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -458,12 +471,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _Section(
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.info_outline_rounded,
+                leading: Icon(Icons.info_outline_rounded,
                     color: BtwColors.moss),
                 title: Text(s.aboutTitle,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600)),
-                trailing: const Icon(Icons.chevron_right_rounded,
+                trailing: Icon(Icons.chevron_right_rounded,
                     color: BtwColors.inkSoft),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AboutScreen()),
@@ -484,7 +497,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         const SizedBox(height: 4),
                         Text(
                           s.aiSummariesDesc(state.providerKey),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 13,
                               color: BtwColors.inkSoft,
                               height: 1.45),
@@ -515,7 +528,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const SizedBox(height: 4),
                           Text(
                             s.appleHealthDesc,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 13,
                                 color: BtwColors.inkSoft,
                                 height: 1.45),
@@ -542,9 +555,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600)),
                 subtitle: Text(s.futureNoteIntro,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, color: BtwColors.inkSoft, height: 1.4)),
-                trailing: const Icon(Icons.chevron_right_rounded,
+                trailing: Icon(Icons.chevron_right_rounded,
                     color: BtwColors.inkSoft),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const FutureNoteScreen()),
@@ -561,9 +574,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(
                   s.whatsOnFileDesc(state.providerKey),
                   style:
-                      const TextStyle(fontSize: 13, color: BtwColors.inkSoft),
+                      TextStyle(fontSize: 13, color: BtwColors.inkSoft),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded,
+                trailing: Icon(Icons.chevron_right_rounded,
                     color: BtwColors.inkSoft),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const HistoryScreen()),
@@ -580,9 +593,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(
                   s.downloadMyDataDesc,
                   style:
-                      const TextStyle(fontSize: 13, color: BtwColors.inkSoft),
+                      TextStyle(fontSize: 13, color: BtwColors.inkSoft),
                 ),
-                trailing: const Icon(Icons.download_rounded,
+                trailing: Icon(Icons.download_rounded,
                     color: BtwColors.inkSoft),
                 onTap: _busy ? null : _downloadData,
               ),
@@ -592,14 +605,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(s.requestDeletion,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: BtwColors.clay)),
                 subtitle: Text(
                   s.requestDeletionDesc,
                   style:
-                      const TextStyle(fontSize: 13, color: BtwColors.inkSoft),
+                      TextStyle(fontSize: 13, color: BtwColors.inkSoft),
                 ),
                 onTap: _busy ? null : _requestDeletion,
               ),
@@ -617,7 +630,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontSize: 16, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text(s.previewCategoryDesc,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13,
                           color: BtwColors.inkSoft,
                           height: 1.45)),
@@ -655,9 +668,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600)),
                 subtitle: Text(s.viewHomepageDesc,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, color: BtwColors.inkSoft)),
-                trailing: const Icon(Icons.chevron_right_rounded,
+                trailing: Icon(Icons.chevron_right_rounded,
                     color: BtwColors.inkSoft),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -686,13 +699,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       patient.connected
                           ? '${s.connectedTo(patient.clinicianName ?? s.yourProfessionalFallback)} ${patient.historyPrivateBefore != null ? s.privateBefore(_fmtDate(patient.historyPrivateBefore!, s.isFr)) : s.historyShared}'
                           : s.connectProDesc,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13, color: BtwColors.inkSoft)),
                   trailing: patient.connected
                       ? Text(s.disconnectButton,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 13, color: BtwColors.clay))
-                      : const Icon(Icons.chevron_right_rounded,
+                      : Icon(Icons.chevron_right_rounded,
                           color: BtwColors.inkSoft),
                   onTap: _busy
                       ? null
@@ -709,7 +722,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         fontSize: 16, fontWeight: FontWeight.w600)),
                 subtitle: Text(
                   patient.raw['email'] as String? ?? '',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13, color: BtwColors.inkSoft),
                 ),
                 onTap: _logout,
@@ -720,12 +733,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(s.deleteAccount,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: BtwColors.clay)),
                 subtitle: Text(s.deleteAccountDesc,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, color: BtwColors.inkSoft)),
                 onTap: _busy ? null : _deleteAccount,
               ),
@@ -751,7 +764,7 @@ class _Section extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: BtwColors.line),
       ),
@@ -770,7 +783,7 @@ class _PreviewGroupLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 10.5,
         letterSpacing: 0.6,
         fontWeight: FontWeight.w700,
@@ -822,7 +835,7 @@ class _PreviewChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? BtwColors.moss : Colors.white,
+          color: selected ? BtwColors.moss : BtwColors.panel,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
               color: selected ? BtwColors.moss : BtwColors.line),

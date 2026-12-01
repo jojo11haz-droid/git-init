@@ -62,7 +62,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: TextButton(
                 onPressed: _finish,
                 child: Text(widget.replay ? s.onbDone : s.skip,
-                    style: const TextStyle(color: BtwColors.inkSoft)),
+                    style: TextStyle(color: BtwColors.inkSoft)),
               ),
             ),
             Expanded(
@@ -116,7 +116,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           Container(
             width: 84,
             height: 84,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
                 color: BtwColors.mossLight, shape: BoxShape.circle),
             child: Icon(slide.icon, size: 40, color: BtwColors.moss),
           ),
@@ -128,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: 12),
           Text(slide.body,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 16, height: 1.55, color: BtwColors.inkSoft)),
         ],
       ),

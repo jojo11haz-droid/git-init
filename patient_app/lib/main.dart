@@ -44,6 +44,11 @@ class BetweenPatientApp extends StatelessWidget {
       // individual's own; the default brand blue otherwise.
       theme: buildTheme(
           accent: kAccents[context.watch<AppState>().patient?.accentKey]),
+      darkTheme: buildTheme(
+          accent: kAccents[context.watch<AppState>().patient?.accentKey], dark: true),
+      // Appearance in Settings: follow the phone, light or dark.
+      themeMode: context.watch<AppState>().themeMode,
+      builder: (context, child) => ThemeSync(child: child ?? const SizedBox.shrink()),
       home: const _Gate(),
     );
   }
@@ -59,7 +64,7 @@ class _Gate extends StatelessWidget {
     final state = context.watch<AppState>();
     final pro = context.watch<ProState>();
     if (state.restoring || pro.restoring) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(child: CircularProgressIndicator(color: BtwColors.moss)),
       );
     }

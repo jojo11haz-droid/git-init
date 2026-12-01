@@ -117,21 +117,21 @@ class _VoiceMemoPlayerState extends State<VoiceMemoPlayer> {
         TextButton.icon(
           onPressed: _loading ? null : _toggle,
           icon: _loading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: BtwColors.moss))
               : Icon(_playing ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded,
                   size: 20, color: BtwColors.moss),
           label: Text(_playing ? widget.pauseLabel : widget.playLabel,
-              style: const TextStyle(color: BtwColors.moss)),
+              style: TextStyle(color: BtwColors.moss)),
         ),
         if (_ready && _dur > Duration.zero)
           Text('${_fmt(_pos)} / ${_fmt(_dur)}',
-              style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+              style: TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
       ]),
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(left: 8, bottom: 4),
-          child: Text(_error!, style: const TextStyle(fontSize: 12, color: BtwColors.clay)),
+          child: Text(_error!, style: TextStyle(fontSize: 12, color: BtwColors.clay)),
         ),
     ]);
   }

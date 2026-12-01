@@ -80,7 +80,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         border: Border.all(color: BtwColors.line),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -99,7 +99,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               Expanded(
                 child: Text(
                   d.filename ?? s.documentsTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w600, color: BtwColors.ink),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -107,24 +107,24 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               if (d.uploadedBy != 'clinician')
                 IconButton(
                   tooltip: s.deleteAction,
-                  icon: const Icon(Icons.delete_outline,
+                  icon: Icon(Icons.delete_outline,
                       size: 20, color: BtwColors.clay),
                   onPressed: () => _delete(d),
                 ),
             ],
           ),
           Text(who,
-              style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+              style: TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
           if (d.aiStatus == 'done') ...[
             const SizedBox(height: 8),
             if ((d.aiSummary ?? '').isNotEmpty)
               Text(d.aiSummary!,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13, height: 1.4, color: BtwColors.ink)),
             if ((d.primaryConcern ?? '').isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(d.primaryConcern!,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13,
                       height: 1.4,
                       color: BtwColors.ink,
@@ -134,14 +134,14 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text('${h.key}: ${h.value}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5, height: 1.35, color: BtwColors.inkSoft)),
               ),
           ] else if (status != null) ...[
             const SizedBox(height: 6),
             Text(status,
                 style:
-                    const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+                    TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
           ],
         ],
       ),
@@ -163,7 +163,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Text(s.documentsIntro,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13, height: 1.5, color: BtwColors.inkSoft)),
             ),
             Expanded(
@@ -183,7 +183,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                         padding: const EdgeInsets.all(24),
                         child: Text(s.documentsEmpty,
                             style:
-                                const TextStyle(color: BtwColors.inkSoft)),
+                                TextStyle(color: BtwColors.inkSoft)),
                       ),
                     );
                   }

@@ -96,7 +96,7 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
           padding: const EdgeInsets.all(28),
           children: [
             Text(_needCode ? s.proCodeLead : s.proSignInLead,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14.5, height: 1.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 18),
             if (!_needCode) ...[
@@ -125,7 +125,7 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
             if (_error != null) ...[
               const SizedBox(height: 14),
               Text(_error!,
-                  style: const TextStyle(color: BtwColors.clay, fontSize: 14)),
+                  style: TextStyle(color: BtwColors.clay, fontSize: 14)),
             ],
             const SizedBox(height: 22),
             FilledButton(
@@ -139,7 +139,7 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
                 child: TextButton(
                   onPressed: _busy ? null : _forgot,
                   child: Text(s.forgotPassword,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13, color: BtwColors.inkSoft)),
                 ),
               ),
@@ -149,7 +149,7 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
                 onPressed: openWebsite,
                 child: Text(s.proNoAccount,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13.5, color: BtwColors.inkSoft)),
               ),
             ),

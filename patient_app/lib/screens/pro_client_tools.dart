@@ -48,7 +48,7 @@ class ProClientTools extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: BtwColors.panel,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: BtwColors.line),
               ),
@@ -200,7 +200,7 @@ class _DraftBox extends StatelessWidget {
         builder: (_, v, __) => Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(
             tooltip: s.tPdf,
-            icon: const Icon(Icons.picture_as_pdf_outlined, color: BtwColors.moss),
+            icon: Icon(Icons.picture_as_pdf_outlined, color: BtwColors.moss),
             onPressed: v.text.isEmpty ? null : () => proPrintText(context, title, v.text),
           ),
           ProCopyButton(v.text),
@@ -271,7 +271,7 @@ class _ProNoteScreenState extends State<ProNoteScreen> {
       ProCard(
         title: s.tNoteFindings,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s.tNoteFindingsHint, style: const TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
+          Text(s.tNoteFindingsHint, style: TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
           const SizedBox(height: 6),
           for (final f in [(_findings, s.tFindings), (_assessment, s.tAssessment), (_plan, s.tPlanSec)])
             TextField(
@@ -281,7 +281,7 @@ class _ProNoteScreenState extends State<ProNoteScreen> {
               maxLength: 1500,
               decoration: InputDecoration(labelText: f.$2),
             ),
-          Text(s.tDictateHint, style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+          Text(s.tDictateHint, style: TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton(
@@ -579,18 +579,18 @@ class _ProProgramScreenState extends State<ProProgramScreen> {
       title: '${s.tProgram} · ${widget.name}',
       onRefresh: _load,
       children: [
-        if (_error != null) Text(_error!, style: const TextStyle(color: BtwColors.clay)),
+        if (_error != null) Text(_error!, style: TextStyle(color: BtwColors.clay)),
         if (items == null && _error == null)
-          const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(color: BtwColors.moss))),
+          Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(color: BtwColors.moss))),
         if (hint.isNotEmpty) ProCard(child: Text(hint, style: const TextStyle(height: 1.45))),
         if (caution.isNotEmpty)
-          ProCard(title: s.tCaution, child: Text(caution, style: const TextStyle(height: 1.45, color: BtwColors.amberInk))),
+          ProCard(title: s.tCaution, child: Text(caution, style: TextStyle(height: 1.45, color: BtwColors.amberInk))),
         if (items != null)
           ProCard(
             title: s.tProgram,
             trailing: IconButton(tooltip: s.tAddItem, icon: const Icon(Icons.add_rounded), onPressed: () => _add()),
             child: items.isEmpty
-                ? Text(s.tProgramEmpty, style: const TextStyle(color: BtwColors.inkSoft))
+                ? Text(s.tProgramEmpty, style: TextStyle(color: BtwColors.inkSoft))
                 : Column(children: [
                     for (final e in items)
                       _itemTile(e,
@@ -599,7 +599,7 @@ class _ProProgramScreenState extends State<ProProgramScreen> {
                               : s.tAdherence(_adherence('${e['id']}').n, _adherence('${e['id']}').of),
                           trailing: IconButton(
                             tooltip: s.tDelete,
-                            icon: const Icon(Icons.delete_outline_rounded, color: BtwColors.inkSoft),
+                            icon: Icon(Icons.delete_outline_rounded, color: BtwColors.inkSoft),
                             onPressed: () => _remove('${e['id']}'),
                           )),
                   ]),
@@ -643,7 +643,7 @@ class _ProProgramScreenState extends State<ProProgramScreen> {
               label: Text(s.tReview),
             ),
         ]),
-        if (_busy) const Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator(color: BtwColors.moss)),
+        if (_busy) Padding(padding: EdgeInsets.all(16), child: LinearProgressIndicator(color: BtwColors.moss)),
         if (_suggestions.isNotEmpty)
           ProCard(
             title: s.tSuggest,
@@ -652,7 +652,7 @@ class _ProProgramScreenState extends State<ProProgramScreen> {
                 _itemTile(e,
                     trailing: IconButton(
                       tooltip: s.tAdd,
-                      icon: const Icon(Icons.add_circle_outline_rounded, color: BtwColors.moss),
+                      icon: Icon(Icons.add_circle_outline_rounded, color: BtwColors.moss),
                       onPressed: () => _add(e),
                     )),
             ]),
@@ -671,7 +671,7 @@ class _ProProgramScreenState extends State<ProProgramScreen> {
                             style: const TextStyle(fontWeight: FontWeight.w600)),
                         if ('${r['dosage'] ?? ''}'.isNotEmpty) Text('${r['dosage']}'),
                         if ('${r['reason'] ?? ''}'.isNotEmpty)
-                          Text('${r['reason']}', style: const TextStyle(color: BtwColors.inkSoft, fontSize: 13)),
+                          Text('${r['reason']}', style: TextStyle(color: BtwColors.inkSoft, fontSize: 13)),
                       ]),
                     ),
                     TextButton(onPressed: () => _applyReview(r), child: Text(s.tApply)),
@@ -751,7 +751,7 @@ class _ProPlanQuestionsScreenState extends State<ProPlanQuestionsScreen> {
     return ProPage(title: '${s.tPlanQuestions} · ${widget.client.name}', children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Text(s.tPlanQuestionsLead, style: const TextStyle(color: BtwColors.inkSoft, height: 1.45)),
+        child: Text(s.tPlanQuestionsLead, style: TextStyle(color: BtwColors.inkSoft, height: 1.45)),
       ),
       ProCard(
         title: s.tPlan,
@@ -785,7 +785,7 @@ class _ProPlanQuestionsScreenState extends State<ProPlanQuestionsScreen> {
               ),
               IconButton(
                 tooltip: s.tDelete,
-                icon: const Icon(Icons.close_rounded, color: BtwColors.inkSoft),
+                icon: Icon(Icons.close_rounded, color: BtwColors.inkSoft),
                 onPressed: () => setState(() => _qs.removeAt(i).dispose()),
               ),
             ]),
@@ -819,9 +819,9 @@ class ProTopicsScreen extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(s.tTopicsLead, style: const TextStyle(color: BtwColors.inkSoft)),
+            child: Text(s.tTopicsLead, style: TextStyle(color: BtwColors.inkSoft)),
           ),
-          if (topics.isEmpty) Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft)),
+          if (topics.isEmpty) Text(s.tNothingYet, style: TextStyle(color: BtwColors.inkSoft)),
           for (final t in topics)
             ProCard(
               child: CheckboxListTile(
@@ -930,7 +930,7 @@ class _ProDocumentsScreenState extends State<ProDocumentsScreen> {
         title: '${s.tDocuments} · $name',
         onRefresh: reload,
         children: [
-          Text(s.tDocHelp, style: const TextStyle(fontSize: 13, height: 1.45, color: BtwColors.inkSoft)),
+          Text(s.tDocHelp, style: TextStyle(fontSize: 13, height: 1.45, color: BtwColors.inkSoft)),
           const SizedBox(height: 10),
           FilledButton.tonalIcon(
             onPressed: _uploading ? null : () => _upload(ctx, reload),
@@ -938,7 +938,7 @@ class _ProDocumentsScreenState extends State<ProDocumentsScreen> {
             label: Text(_uploading ? s.tDocReviewing : s.tAddDocPhoto),
           ),
           const SizedBox(height: 12),
-          if (docs.isEmpty) Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft)),
+          if (docs.isEmpty) Text(s.tNothingYet, style: TextStyle(color: BtwColors.inkSoft)),
           for (final d in docs)
             ProCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -950,7 +950,7 @@ class _ProDocumentsScreenState extends State<ProDocumentsScreen> {
                   onTap: () => _open(ctx, d),
                   trailing: IconButton(
                     tooltip: s.tDelete,
-                    icon: const Icon(Icons.delete_outline_rounded, color: BtwColors.inkSoft),
+                    icon: Icon(Icons.delete_outline_rounded, color: BtwColors.inkSoft),
                     onPressed: () async {
                       if (!await proConfirm(ctx, title: s.tDelete, body: s.tAreYouSure, action: s.tDelete)) return;
                       if (!ctx.mounted) return;
@@ -995,9 +995,9 @@ class ProHealthScreen extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(s.tHealthLead, style: const TextStyle(color: BtwColors.inkSoft)),
+            child: Text(s.tHealthLead, style: TextStyle(color: BtwColors.inkSoft)),
           ),
-          if (rows.isEmpty) Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft)),
+          if (rows.isEmpty) Text(s.tNothingYet, style: TextStyle(color: BtwColors.inkSoft)),
           if (rows.isNotEmpty)
             ProCard(
               child: SingleChildScrollView(
@@ -1088,9 +1088,9 @@ class _ProEncouragementScreenState extends State<ProEncouragementScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Text(s.tEncouragementLead, style: const TextStyle(color: BtwColors.inkSoft, height: 1.45)),
+          child: Text(s.tEncouragementLead, style: TextStyle(color: BtwColors.inkSoft, height: 1.45)),
         ),
-        if (_busy) const LinearProgressIndicator(color: BtwColors.moss),
+        if (_busy) LinearProgressIndicator(color: BtwColors.moss),
         if (_needsData) ProCard(child: Text(s.tNeedsData)),
         ProCard(
           child: TextField(
@@ -1177,12 +1177,12 @@ class ProTrendsCard extends StatelessWidget {
             border: Border.all(color: BtwColors.line),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
+            Text(label, style: TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 4),
             Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color ?? BtwColors.ink)),
             if (sub.isNotEmpty) ...[
               const SizedBox(height: 2),
-              Text(sub, style: const TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
+              Text(sub, style: TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
             ],
           ]),
         );

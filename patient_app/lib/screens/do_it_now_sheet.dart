@@ -131,19 +131,19 @@ class _DoItNowState extends State<_DoItNow> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(s.doItNow.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 11,
                     letterSpacing: 0.8,
                     fontWeight: FontWeight.w600,
                     color: BtwColors.moss)),
             const SizedBox(height: 6),
             Text(e.name,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 22, fontWeight: FontWeight.w700, color: BtwColors.ink)),
             if (dose != null && dose.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(dose,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       color: BtwColors.moss)),
@@ -151,7 +151,7 @@ class _DoItNowState extends State<_DoItNow> {
             if (how != null && how.isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(how,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 15, height: 1.5, color: BtwColors.ink)),
             ],
             if (_breathing) ...[
@@ -173,7 +173,7 @@ class _DoItNowState extends State<_DoItNow> {
                     child: Text(
                         _running ? (_inhale ? s.breatheIn : s.breatheOut) : '',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: BtwColors.moss)),
@@ -184,7 +184,7 @@ class _DoItNowState extends State<_DoItNow> {
             const SizedBox(height: 12),
             Text(_finished ? s.timeIsUp : _fmt(_total > 0 ? _left : _up),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 44,
                     fontWeight: FontWeight.w600,
                     color: BtwColors.ink)),

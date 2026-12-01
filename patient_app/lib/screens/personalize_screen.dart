@@ -64,7 +64,7 @@ class _PersonalizeScreenState extends State<PersonalizeScreen> {
           padding: const EdgeInsets.all(20),
           children: [
             Text(premium ? s.personalizeLede : s.personalizeLocked,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 15, height: 1.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 20),
             Text(s.colourLabel,
@@ -95,7 +95,7 @@ class _PersonalizeScreenState extends State<PersonalizeScreen> {
                             border: Border.all(
                               color: _accent == e.key
                                   ? BtwColors.ink
-                                  : Colors.white,
+                                  : BtwColors.panel,
                               width: 3,
                             ),
                           ),
@@ -140,12 +140,12 @@ class _PersonalizeScreenState extends State<PersonalizeScreen> {
             else
               Text(s.premiumFeatureNote,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: BtwColors.inkSoft)),
+                  style: TextStyle(color: BtwColors.inkSoft)),
             if (_status != null) ...[
               const SizedBox(height: 10),
               Text(_status!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: BtwColors.inkSoft)),
+                  style: TextStyle(color: BtwColors.inkSoft)),
             ],
           ],
         ),

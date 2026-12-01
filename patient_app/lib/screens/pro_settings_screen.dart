@@ -37,7 +37,7 @@ class ProSettingsScreen extends StatelessWidget {
     Widget section(List<Widget> children) => Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: BtwColors.panel,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: BtwColors.line),
           ),
@@ -87,6 +87,14 @@ class ProSettingsScreen extends StatelessWidget {
                 title: Text(s.proSettingsLanguage),
                 trailing: const LanguageToggle(),
               ),
+              ListTile(
+                leading: const Icon(Icons.dark_mode_outlined),
+                title: Text(s.appearance),
+                subtitle: const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Align(alignment: Alignment.centerLeft, child: AppearanceToggle()),
+                ),
+              ),
               go(Icons.verified_user_outlined, s.tTwoStep, () => const ProTwoStepScreen(),
                   subtitle: mfaOn ? s.tTwoStepOn : s.tTwoStepOff),
               ListTile(
@@ -127,8 +135,8 @@ class ProSettingsScreen extends StatelessWidget {
             ]),
             section([
               ListTile(
-                leading: const Icon(Icons.logout_rounded, color: BtwColors.clay),
-                title: Text(s.proSignOut, style: const TextStyle(color: BtwColors.clay)),
+                leading: Icon(Icons.logout_rounded, color: BtwColors.clay),
+                title: Text(s.proSignOut, style: TextStyle(color: BtwColors.clay)),
                 onTap: () async {
                   Navigator.of(context).pop();
                   await pro.logout();
@@ -208,14 +216,14 @@ class _ProBrandScreenState extends State<ProBrandScreen> {
     return ProPage(title: s.tWelcomeCard, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Text(s.tWelcomeCardLead, style: const TextStyle(color: BtwColors.inkSoft, height: 1.45)),
+        child: Text(s.tWelcomeCardLead, style: TextStyle(color: BtwColors.inkSoft, height: 1.45)),
       ),
       ProCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (!pro.brandPremium)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(s.tPremiumOnly, style: const TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
+              child: Text(s.tPremiumOnly, style: TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
             ),
           ProLabel(s.tLogo),
           Row(children: [
@@ -235,11 +243,11 @@ class _ProBrandScreenState extends State<ProBrandScreen> {
               child: Wrap(spacing: 8, children: [
                 OutlinedButton(onPressed: pro.brandPremium ? _pickLogo : null, child: Text(s.tLogoChoose)),
                 if (logoV.isNotEmpty)
-                  TextButton(onPressed: _removeLogo, child: Text(s.tLogoRemove, style: const TextStyle(color: BtwColors.clay))),
+                  TextButton(onPressed: _removeLogo, child: Text(s.tLogoRemove, style: TextStyle(color: BtwColors.clay))),
               ]),
             ),
           ]),
-          Text(s.tLogoHint, style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+          Text(s.tLogoHint, style: TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
           ProLabel(s.tAccent),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final e in kAccents.entries)
@@ -316,7 +324,7 @@ class _ProCalendarScreenState extends State<ProCalendarScreen> {
     return ProPage(title: s.tCalendar, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Text(s.tCalendarLead, style: const TextStyle(color: BtwColors.inkSoft, height: 1.45)),
+        child: Text(s.tCalendarLead, style: TextStyle(color: BtwColors.inkSoft, height: 1.45)),
       ),
       ProLoader<Map<String, dynamic>>(
         key: ValueKey(_gen),
@@ -331,14 +339,14 @@ class _ProCalendarScreenState extends State<ProCalendarScreen> {
                 if ('${d['error'] ?? ''}'.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('${d['error']}', style: const TextStyle(color: BtwColors.clay)),
+                    child: Text('${d['error']}', style: TextStyle(color: BtwColors.clay)),
                   ),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, children: [
                   OutlinedButton(onPressed: _sync, child: Text(s.tCalendarSync)),
                   TextButton(
                       onPressed: () => _put(''),
-                      child: Text(s.tCalendarDisconnect, style: const TextStyle(color: BtwColors.clay))),
+                      child: Text(s.tCalendarDisconnect, style: TextStyle(color: BtwColors.clay))),
                 ]),
               ] else ...[
                 TextField(
@@ -408,7 +416,7 @@ class _ProTeamScreenState extends State<ProTeamScreen> {
               title: '${d['practice_name'] ?? s.tTeam}',
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(s.tTeamSeats(seats.length + pending.length, cap),
-                    style: const TextStyle(color: BtwColors.inkSoft)),
+                    style: TextStyle(color: BtwColors.inkSoft)),
                 for (final m in seats)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -418,7 +426,7 @@ class _ProTeamScreenState extends State<ProTeamScreen> {
                         ? null
                         : IconButton(
                             tooltip: s.tDelete,
-                            icon: const Icon(Icons.person_remove_outlined, color: BtwColors.inkSoft),
+                            icon: Icon(Icons.person_remove_outlined, color: BtwColors.inkSoft),
                             onPressed: () async {
                               if (!await proConfirm(ctx, title: s.tDelete, body: s.tAreYouSure, action: s.tDelete)) return;
                               if (!ctx.mounted) return;
@@ -546,7 +554,7 @@ class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () => _submit(false),
-                child: Text(s.tTurnOff, style: const TextStyle(color: BtwColors.clay)),
+                child: Text(s.tTurnOff, style: TextStyle(color: BtwColors.clay)),
               ),
             ),
           ] else if (_secret == null)

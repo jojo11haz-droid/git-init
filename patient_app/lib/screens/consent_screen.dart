@@ -70,7 +70,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: BtwColors.panel,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: BtwColors.line),
               ),
@@ -85,7 +85,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
                                 fontSize: 16, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 4),
                         Text(s.offByDefault,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 13, color: BtwColors.inkSoft)),
                       ],
                     ),
@@ -108,7 +108,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
               ),
               child: Text(
                 s.consentCrisis,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13.5, height: 1.5, color: BtwColors.amberInk),
               ),
             ),
@@ -129,7 +129,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(_error!,
                     style:
-                        const TextStyle(color: BtwColors.clay, fontSize: 14)),
+                        TextStyle(color: BtwColors.clay, fontSize: 14)),
               ),
             FilledButton(
               onPressed: (_agreed && !_busy) ? _continue : null,
@@ -155,7 +155,7 @@ class _Bullet extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 7),
             child: Icon(Icons.circle, size: 7, color: BtwColors.moss),
           ),

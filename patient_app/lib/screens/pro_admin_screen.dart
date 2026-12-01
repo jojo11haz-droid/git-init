@@ -60,13 +60,13 @@ class ProAdminScreen extends StatelessWidget {
         title: s.tPreviewLead,
         child: Column(children: [
           ListTile(
-            leading: const Icon(Icons.person_outline_rounded, color: BtwColors.moss),
+            leading: Icon(Icons.person_outline_rounded, color: BtwColors.moss),
             title: Text(s.tPreviewPatient),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => preview(false),
           ),
           ListTile(
-            leading: const Icon(Icons.self_improvement_rounded, color: BtwColors.moss),
+            leading: Icon(Icons.self_improvement_rounded, color: BtwColors.moss),
             title: Text(s.tPreviewIndividual),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => preview(true),
@@ -136,14 +136,14 @@ class _OverviewScreen extends StatelessWidget {
               width: 150,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: BtwColors.panel,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: BtwColors.line),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${counts[k] ?? 0}',
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: BtwColors.moss)),
-                Text(proHumanKey(k), style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: BtwColors.moss)),
+                Text(proHumanKey(k), style: TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
               ]),
             );
         return ProPage(title: s.tOverview, onRefresh: reload, children: [
@@ -177,7 +177,7 @@ class _LicenceScreenState extends State<_LicenceScreen> {
         title: s.tLicence,
         onRefresh: reload,
         children: [
-          if (rows.isEmpty) Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft)),
+          if (rows.isEmpty) Text(s.tNothingYet, style: TextStyle(color: BtwColors.inkSoft)),
           for (final c in rows)
             ProCard(
               title: '${c['name'] ?? ''}',
@@ -197,7 +197,7 @@ class _LicenceScreenState extends State<_LicenceScreen> {
                             await proRun(ctx, () => proApi(ctx).post('/api/admin/clinicians/${c['id']}/verify', {'verified': false}));
                             setState(() => _gen++);
                           },
-                          child: Text(s.tUnverify, style: const TextStyle(color: BtwColors.clay)),
+                          child: Text(s.tUnverify, style: TextStyle(color: BtwColors.clay)),
                         )
                       : FilledButton(
                           onPressed: () async {
@@ -251,7 +251,7 @@ class _StorageScreenState extends State<_StorageScreen> {
       ),
       Wrap(spacing: 8, runSpacing: 8, children: [
         OutlinedButton(onPressed: () => _run(true), child: Text(s.tPurgePreview)),
-        TextButton(onPressed: () => _run(false), child: Text(s.tPurge, style: const TextStyle(color: BtwColors.clay))),
+        TextButton(onPressed: () => _run(false), child: Text(s.tPurge, style: TextStyle(color: BtwColors.clay))),
       ]),
       if (_purge != null) ProCard(child: ProJsonView(_purge)),
     ]);
@@ -430,7 +430,7 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
             if (hint != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text(hint, style: const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+                child: Text(hint, style: TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
               ),
             for (final l in ls) _liCard(s, l, t),
           ]);
@@ -453,8 +453,8 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
     ].where((x) => x.isNotEmpty).join(' · ');
     return Card(
       elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: BtwColors.line)),
+      color: BtwColors.panel,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: BtwColors.line)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -462,7 +462,7 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
             onTap: () => _open(l),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${l['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              if (who.isNotEmpty) Text(who, style: const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+              if (who.isNotEmpty) Text(who, style: TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
             ]),
           ),
           Wrap(spacing: 4, children: [
@@ -532,9 +532,9 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 96),
             children: [
-              if (_error != null) Text(_error!, style: const TextStyle(color: BtwColors.clay)),
+              if (_error != null) Text(_error!, style: TextStyle(color: BtwColors.clay)),
               if (_leads == null && _error == null)
-                const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(color: BtwColors.moss))),
+                Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator(color: BtwColors.moss))),
               TextField(
                 controller: _search,
                 onChanged: (_) => setState(() {}),
@@ -584,9 +584,9 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
               for (final l in shown)
                 Card(
                   elevation: 0,
-                  color: Colors.white,
+                  color: BtwColors.panel,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14), side: const BorderSide(color: BtwColors.line)),
+                      borderRadius: BorderRadius.circular(14), side: BorderSide(color: BtwColors.line)),
                   child: ListTile(
                     title: Text('${l['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text([
@@ -841,10 +841,10 @@ class _LeadScreenState extends State<_LeadScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text('“${_opener!['quote']}”',
-                          style: const TextStyle(color: BtwColors.inkSoft, fontStyle: FontStyle.italic)),
+                          style: TextStyle(color: BtwColors.inkSoft, fontStyle: FontStyle.italic)),
                     ),
                   if ('${_opener!['source'] ?? ''}'.isNotEmpty)
-                    Text('${_opener!['source']}', style: const TextStyle(color: BtwColors.inkSoft, fontSize: 12)),
+                    Text('${_opener!['source']}', style: TextStyle(color: BtwColors.inkSoft, fontSize: 12)),
                 ]),
               ),
             if (_apolloOn == false) ProCard(child: Text(s.tLeadApolloOff)),
@@ -852,7 +852,7 @@ class _LeadScreenState extends State<_LeadScreen> {
               ProCard(
                 title: s.tLeadApollo,
                 child: _apollo!.isEmpty
-                    ? Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft))
+                    ? Text(s.tNothingYet, style: TextStyle(color: BtwColors.inkSoft))
                     : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         for (final e in _apollo!)
                           ExpansionTile(
@@ -871,7 +871,7 @@ class _LeadScreenState extends State<_LeadScreen> {
                                 child: SelectableText('${e['body'] ?? ''}', style: const TextStyle(height: 1.45)),
                               ),
                               if ('${e['failure'] ?? ''}'.isNotEmpty)
-                                Text('${e['failure']}', style: const TextStyle(color: BtwColors.clay)),
+                                Text('${e['failure']}', style: TextStyle(color: BtwColors.clay)),
                             ],
                           ),
                       ]),

@@ -599,7 +599,7 @@ class _BodyMapState extends State<BodyMap> {
             ? _fill[level]
             : BtwColors.moss.withValues(alpha: 0.88),
         border: Border.all(
-            color: selected ? BtwColors.ink : Colors.white,
+            color: selected ? BtwColors.ink : BtwColors.panel,
             width: selected ? 2.5 : 2),
         boxShadow: const [
           BoxShadow(color: Color(0x55000000), blurRadius: 3, offset: Offset(0, 1)),
@@ -648,7 +648,7 @@ class _BodyMapState extends State<BodyMap> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
             decoration: BoxDecoration(
-              color: on ? BtwColors.moss : Colors.white,
+              color: on ? BtwColors.moss : BtwColors.panel,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: on ? BtwColors.moss : BtwColors.line),
             ),
@@ -721,7 +721,7 @@ class _BodyMapState extends State<BodyMap> {
                     isFr
                         ? 'Touchez le point exact (facultatif).'
                         : 'Tap the exact point (optional).',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13, color: BtwColors.inkSoft),
                   ),
                   const SizedBox(height: 10),
@@ -797,7 +797,7 @@ class _BodyMapState extends State<BodyMap> {
                       ? '0 = aucune, 10 = la pire'
                       : '0 = none, 10 = worst',
                   style:
-                      const TextStyle(fontSize: 13, color: BtwColors.inkSoft),
+                      TextStyle(fontSize: 13, color: BtwColors.inkSoft),
                 ),
                 const SizedBox(height: 16),
                 Wrap(
@@ -812,7 +812,7 @@ class _BodyMapState extends State<BodyMap> {
                           height: 44,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: i == 0 ? Colors.white : _fill[i],
+                            color: i == 0 ? BtwColors.panel : _fill[i],
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: i == lvl ? BtwColors.ink : BtwColors.line,
@@ -856,7 +856,7 @@ class _BodyMapState extends State<BodyMap> {
                                 horizontal: 14, vertical: 9),
                             decoration: BoxDecoration(
                               color:
-                                  sc == s.code ? BtwColors.moss : Colors.white,
+                                  sc == s.code ? BtwColors.moss : BtwColors.panel,
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                   color: sc == s.code
@@ -887,7 +887,7 @@ class _BodyMapState extends State<BodyMap> {
                             .pop(_PickResult(keyOf(cur), 0, null)),
                         child: Text(
                           widget.isFr ? 'Retirer' : 'Remove',
-                          style: const TextStyle(
+                          style: TextStyle(
                               color: BtwColors.clay,
                               fontWeight: FontWeight.w600),
                         ),
@@ -926,7 +926,7 @@ class _BodyMapState extends State<BodyMap> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
           decoration: BoxDecoration(
-            color: sel ? BtwColors.moss : Colors.white,
+            color: sel ? BtwColors.moss : BtwColors.panel,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: sel ? BtwColors.moss : BtwColors.line),
           ),
@@ -976,13 +976,13 @@ class _BodyMapState extends State<BodyMap> {
         ),
         const SizedBox(height: 10),
         Text(_summary(),
-            style: const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+            style: TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
         const SizedBox(height: 6),
         Text(
           widget.isFr
               ? 'Astuce : touchez un genou, une épaule, une cheville ou une main pour zoomer et choisir le point exact.'
               : 'Tip: tap a knee, shoulder, ankle or hand to zoom in and pick the exact spot.',
-          style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft),
+          style: TextStyle(fontSize: 12, color: BtwColors.inkSoft),
         ),
       ],
     );
@@ -997,7 +997,7 @@ class _BodyMapState extends State<BodyMap> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
-            color: sel ? BtwColors.moss : Colors.white,
+            color: sel ? BtwColors.moss : BtwColors.panel,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: sel ? BtwColors.moss : BtwColors.line),
           ),
@@ -1107,7 +1107,7 @@ class _BodyPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
           text: t,
-          style: const TextStyle(
+          style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: BtwColors.inkSoft)),

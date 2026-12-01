@@ -97,7 +97,7 @@ class _TopicsScreenState extends State<TopicsScreen> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
             Text(s.topicsSub,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14.5, height: 1.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 14),
             Row(
@@ -112,7 +112,7 @@ class _TopicsScreenState extends State<TopicsScreen> {
                       hintText: isBody ? s.topicsHintBody : s.topicsHint,
                       counterText: '',
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: BtwColors.panel,
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 12),
                       border: OutlineInputBorder(
@@ -130,7 +130,7 @@ class _TopicsScreenState extends State<TopicsScreen> {
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(_error!,
-                  style: const TextStyle(fontSize: 13, color: BtwColors.clay)),
+                  style: TextStyle(fontSize: 13, color: BtwColors.clay)),
             ],
             const SizedBox(height: 16),
             if (_loading)
@@ -140,7 +140,7 @@ class _TopicsScreenState extends State<TopicsScreen> {
                       child: CircularProgressIndicator()))
             else if (open.isEmpty && done.isEmpty)
               Text(s.topicsNone,
-                  style: const TextStyle(fontSize: 14, color: BtwColors.inkSoft))
+                  style: TextStyle(fontSize: 14, color: BtwColors.inkSoft))
             else ...[
               for (final t in open)
                 _row(t, trailing: IconButton(
@@ -151,7 +151,7 @@ class _TopicsScreenState extends State<TopicsScreen> {
               for (final t in done)
                 _row(t,
                     trailing: Text(s.topicsTalkedAbout,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12, color: BtwColors.inkSoft)),
                     faded: true),
             ],
@@ -167,7 +167,7 @@ class _TopicsScreenState extends State<TopicsScreen> {
       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
       constraints: const BoxConstraints(minHeight: 48),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: BtwColors.line),
       ),

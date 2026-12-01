@@ -47,7 +47,7 @@ Future<bool> proConfirm(BuildContext context,
             child: Text(s.tCancel)),
         TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(action, style: const TextStyle(color: BtwColors.clay))),
+            child: Text(action, style: TextStyle(color: BtwColors.clay))),
       ],
     ),
   );
@@ -119,7 +119,7 @@ class ProCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: BtwColors.line),
       ),
@@ -154,7 +154,7 @@ class ProLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 6, bottom: 6),
         child: Text(text.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11.5,
                 letterSpacing: 0.6,
                 fontWeight: FontWeight.w700,
@@ -175,7 +175,7 @@ class ProBullets extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 7, right: 8),
                   child: Icon(Icons.circle, size: 6, color: BtwColors.moss),
                 ),
@@ -264,7 +264,7 @@ class _ProLoaderState<T> extends State<ProLoader<T>> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>().s;
     if (_loading && _data == null) {
-      return _framed(const Padding(
+      return _framed(Padding(
         padding: EdgeInsets.all(32),
         child: Center(child: CircularProgressIndicator(color: BtwColors.moss)),
       ));
@@ -273,7 +273,7 @@ class _ProLoaderState<T> extends State<ProLoader<T>> {
       return _framed(Padding(
         padding: const EdgeInsets.all(20),
         child: Column(children: [
-          Text(_error!, style: const TextStyle(color: BtwColors.clay)),
+          Text(_error!, style: TextStyle(color: BtwColors.clay)),
           const SizedBox(height: 8),
           TextButton(onPressed: _reload, child: Text(s.tRetry)),
         ]),
@@ -363,7 +363,7 @@ class ProJsonView extends StatelessWidget {
                   Expanded(
                     flex: 5,
                     child: Text(proHumanKey('${e.key}'),
-                        style: const TextStyle(color: BtwColors.inkSoft, fontSize: 13.5)),
+                        style: TextStyle(color: BtwColors.inkSoft, fontSize: 13.5)),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -379,7 +379,7 @@ class ProJsonView extends StatelessWidget {
     if (v is List) {
       if (v.isEmpty) {
         final s = context.watch<AppState>().s;
-        return Text(s.tNothingYet, style: const TextStyle(color: BtwColors.inkSoft));
+        return Text(s.tNothingYet, style: TextStyle(color: BtwColors.inkSoft));
       }
       return Column(
         children: [
@@ -390,7 +390,7 @@ class ProJsonView extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: depth == 0 ? Colors.white : BtwColors.cream,
+                      color: depth == 0 ? BtwColors.panel : BtwColors.cream,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: BtwColors.line),
                     ),

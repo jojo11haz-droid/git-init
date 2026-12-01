@@ -96,7 +96,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Text(s.welcomeTagline,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 15.5, height: 1.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 24),
             // A static preview of the product — mirrors the website's demo so
@@ -105,7 +105,7 @@ class AboutScreen extends StatelessWidget {
             _PreviewSection(fr: fr),
             const SizedBox(height: 26),
             Text(s.featuresHead.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 11.5,
                     letterSpacing: 0.6,
                     fontWeight: FontWeight.w700,
@@ -128,13 +128,13 @@ class AboutScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(s.goPremium,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
                           color: BtwColors.moss)),
                   const SizedBox(height: 4),
                   Text(s.plansHeroBody,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13, height: 1.45, color: BtwColors.inkSoft)),
                   Align(
                     alignment: Alignment.centerLeft,
@@ -145,7 +145,7 @@ class AboutScreen extends StatelessWidget {
                       style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 6)),
                       child: Text(s.seePlans,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                               color: BtwColors.moss)),
@@ -156,7 +156,7 @@ class AboutScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(s.faqHead.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 11.5,
                     letterSpacing: 0.6,
                     fontWeight: FontWeight.w700,
@@ -166,7 +166,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 18),
             Text(s.trustLine,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 11.5, height: 1.4, color: BtwColors.inkSoft)),
             const SizedBox(height: 6),
             Center(child: WebsiteLink(label: s.visitWebsite)),
@@ -205,7 +205,7 @@ class _PreviewSectionState extends State<_PreviewSection> {
               child: Text(
                   (fr ? 'En action' : 'See it in action')
                       .toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11.5,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
@@ -231,7 +231,7 @@ class _PreviewSectionState extends State<_PreviewSection> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: sel ? BtwColors.moss : Colors.white,
+          color: sel ? BtwColors.moss : BtwColors.panel,
           borderRadius: BorderRadius.circular(100),
           border: Border.all(color: sel ? BtwColors.moss : BtwColors.line),
         ),
@@ -246,7 +246,7 @@ class _PreviewSectionState extends State<_PreviewSection> {
 
   Widget _cardShell({required Widget child}) => Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: BtwColors.panel,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: BtwColors.line),
         ),
@@ -260,7 +260,7 @@ class _PreviewSectionState extends State<_PreviewSection> {
             color: BtwColors.mossLight,
             borderRadius: BorderRadius.circular(100)),
         child: Text(text,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
                 color: BtwColors.moss)),
@@ -296,7 +296,7 @@ class _PreviewSectionState extends State<_PreviewSection> {
         Row(
           children: [
             Text(fr ? 'VOTRE SUIVI' : 'YOUR CHECK-IN',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 10.5,
                     letterSpacing: 0.5,
                     fontWeight: FontWeight.w700,
@@ -307,7 +307,7 @@ class _PreviewSectionState extends State<_PreviewSection> {
         ),
         const SizedBox(height: 10),
         Text(entry,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 14.5,
                 height: 1.4,
                 color: BtwColors.ink,
@@ -351,7 +351,7 @@ class _PreviewSectionState extends State<_PreviewSection> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 10.5,
                   letterSpacing: 0.5,
                   fontWeight: FontWeight.w700,
@@ -364,7 +364,7 @@ class _PreviewSectionState extends State<_PreviewSection> {
           ),
           const SizedBox(height: 10),
           Text(caption,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13, height: 1.4, color: BtwColors.inkSoft)),
         ],
       ),
@@ -433,7 +433,7 @@ class _Feature extends StatelessWidget {
           Container(
             width: 38,
             height: 38,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
                 color: BtwColors.mossLight, shape: BoxShape.circle),
             child: Icon(icon, size: 20, color: BtwColors.moss),
           ),
@@ -447,7 +447,7 @@ class _Feature extends StatelessWidget {
                         fontSize: 15, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(body,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 13.5, height: 1.45, color: BtwColors.inkSoft)),
               ],
             ),
@@ -473,13 +473,13 @@ class _Faq extends StatelessWidget {
         iconColor: BtwColors.moss,
         collapsedIconColor: BtwColors.inkSoft,
         title: Text(question,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w600,
                 color: BtwColors.ink)),
         children: [
           Text(answer,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13.5, height: 1.5, color: BtwColors.inkSoft)),
         ],
       ),

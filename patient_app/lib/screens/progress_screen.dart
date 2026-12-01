@@ -229,7 +229,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   Widget _body(S s, bool isBody) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: BtwColors.moss));
+      return Center(child: CircularProgressIndicator(color: BtwColors.moss));
     }
     if (_error != null) {
       return Center(
@@ -246,7 +246,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.insights_rounded, size: 44, color: BtwColors.moss),
+              Icon(Icons.insights_rounded, size: 44, color: BtwColors.moss),
               const SizedBox(height: 16),
               Text(s.progressEmptyTitle,
                   textAlign: TextAlign.center,
@@ -254,7 +254,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               const SizedBox(height: 8),
               Text(s.progressEmptyBody,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 14.5, height: 1.5, color: BtwColors.inkSoft)),
             ],
           ),
@@ -270,7 +270,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
       children: [
         Text(s.progressLede,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 15.5, height: 1.5, color: BtwColors.inkSoft)),
         const SizedBox(height: 20),
         if (patient?.isPremium == true &&
@@ -468,7 +468,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(17, 15, 17, 15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: BtwColors.line),
       ),
@@ -490,7 +490,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(17, 15, 17, 15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: BtwColors.line),
       ),
@@ -509,7 +509,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                       width: 7,
                       height: 7,
                       margin: const EdgeInsets.only(top: 6, right: 10),
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                           color: BtwColors.moss, shape: BoxShape.circle),
                     ),
                     Expanded(
@@ -520,7 +520,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
               )),
           Text(s.patternsFoot,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 11,
                   fontStyle: FontStyle.italic,
                   color: BtwColors.inkSoft,
@@ -635,7 +635,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         },
         style: OutlinedButton.styleFrom(
           foregroundColor: BtwColors.moss,
-          side: const BorderSide(color: BtwColors.line),
+          side: BorderSide(color: BtwColors.line),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -655,7 +655,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       onPressed: () => _printProgress(s),
       style: OutlinedButton.styleFrom(
         foregroundColor: BtwColors.moss,
-        side: const BorderSide(color: BtwColors.line),
+        side: BorderSide(color: BtwColors.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       ),
@@ -782,7 +782,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       style: const TextStyle(fontSize: 14.5),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: BtwColors.inkSoft),
+        hintStyle: TextStyle(color: BtwColors.inkSoft),
         counterText: '',
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -790,13 +790,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
         fillColor: BtwColors.cream,
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(9),
-            borderSide: const BorderSide(color: BtwColors.line)),
+            borderSide: BorderSide(color: BtwColors.line)),
         enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(9),
-            borderSide: const BorderSide(color: BtwColors.line)),
+            borderSide: BorderSide(color: BtwColors.line)),
         focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(9),
-            borderSide: const BorderSide(color: BtwColors.moss)),
+            borderSide: BorderSide(color: BtwColors.moss)),
       ),
     );
   }
@@ -807,7 +807,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(17, 15, 17, 15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: BtwColors.line),
       ),
@@ -828,7 +828,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     setState(() => _goalsEditing = true);
                   },
                   child: Text(s.goalsEdit,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12.5,
                           color: BtwColors.moss,
                           decoration: TextDecoration.underline)),
@@ -838,7 +838,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           if (editing) ...[
             const SizedBox(height: 4),
             Text(s.goalsSub,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12.5, color: BtwColors.inkSoft, height: 1.5)),
             const SizedBox(height: 12),
             _goalField(_goal0, s.goalHint1),
@@ -856,7 +856,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   GestureDetector(
                     onTap: () => setState(() => _goalsEditing = false),
                     child: Text(s.cancel,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12.5, color: BtwColors.inkSoft)),
                   ),
                 ],
@@ -867,7 +867,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(_goalsError!,
                     style:
-                        const TextStyle(fontSize: 12, color: BtwColors.clay)),
+                        TextStyle(fontSize: 12, color: BtwColors.clay)),
               ),
           ] else ...[
             const SizedBox(height: 8),
@@ -902,7 +902,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Widget _reflectionCard(S s) {
     Widget body;
     if (_reflecting) {
-      body = const Padding(
+      body = Padding(
         padding: EdgeInsets.symmetric(vertical: 6),
         child: SizedBox(
             height: 20,
@@ -912,18 +912,18 @@ class _ProgressScreenState extends State<ProgressScreen> {
       );
     } else if (_reflectError != null) {
       body = Text(_reflectError!,
-          style: const TextStyle(
+          style: TextStyle(
               fontSize: 13, height: 1.5, color: BtwColors.inkSoft));
     } else if (_reflection != null) {
       body = Text(_reflection!,
           style: const TextStyle(fontSize: 14, height: 1.6));
     } else if (_reflectDone) {
       body = Text(s.reflectNeedsData,
-          style: const TextStyle(
+          style: TextStyle(
               fontSize: 13, height: 1.5, color: BtwColors.inkSoft));
     } else {
       body = Text(s.reflectHint,
-          style: const TextStyle(
+          style: TextStyle(
               fontSize: 13, height: 1.5, color: BtwColors.inkSoft));
     }
     return _Card(
@@ -932,7 +932,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome_rounded,
+              Icon(Icons.auto_awesome_rounded,
                   size: 16, color: BtwColors.moss),
               const SizedBox(width: 8),
               Text(s.weeklyReflectionTitle,
@@ -982,10 +982,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
             children: [
               Text(s.low,
                   style:
-                      const TextStyle(fontSize: 11, color: BtwColors.inkSoft)),
+                      TextStyle(fontSize: 11, color: BtwColors.inkSoft)),
               Text(s.high,
                   style:
-                      const TextStyle(fontSize: 11, color: BtwColors.inkSoft)),
+                      TextStyle(fontSize: 11, color: BtwColors.inkSoft)),
             ],
           ),
         ],
@@ -1003,18 +1003,18 @@ class _ProgressScreenState extends State<ProgressScreen> {
           _CardLabel(s.yourRecovery),
           const SizedBox(height: 4),
           Text(s.recoverySub,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13, height: 1.4, color: BtwColors.inkSoft)),
           const SizedBox(height: 16),
           if (latest.isEmpty)
             Row(
               children: [
-                const Icon(Icons.check_circle_rounded,
+                Icon(Icons.check_circle_rounded,
                     color: BtwColors.moss, size: 22),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(s.recoveryAllClear,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 14.5, height: 1.4, color: BtwColors.ink)),
                 ),
               ],
@@ -1024,7 +1024,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             const SizedBox(height: 10),
             Text(painSummary(latest, _latestSens, s.isFr),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13, height: 1.4, color: BtwColors.inkSoft)),
           ],
           const SizedBox(height: 16),
@@ -1070,7 +1070,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ),
           ),
           Text('${s.wasLabel} ${a.first} · ${s.nowLabel} ${a.now}',
-              style: const TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
+              style: TextStyle(fontSize: 12.5, color: BtwColors.inkSoft)),
           const SizedBox(width: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -1106,7 +1106,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ),
           const SizedBox(height: 12),
           Text(s.checkedInDays(_daysActiveLast7),
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13, height: 1.4, color: BtwColors.inkSoft)),
         ],
       ),
@@ -1131,7 +1131,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             const SizedBox(height: 3),
             Text(label,
                 style:
-                    const TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
+                    TextStyle(fontSize: 11.5, color: BtwColors.inkSoft)),
           ],
         ),
       ),
@@ -1148,7 +1148,7 @@ class _Card extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: BtwColors.line),
       ),
@@ -1211,7 +1211,7 @@ class _CardLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 10.5,
         letterSpacing: 0.6,
         fontWeight: FontWeight.w700,

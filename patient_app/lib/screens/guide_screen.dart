@@ -42,7 +42,7 @@ class GuideScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
           children: [
             Text(s.guideSub,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 15.5, height: 1.55, color: BtwColors.inkSoft)),
             const SizedBox(height: 24),
             for (var i = 0; i < steps.length; i++) ...[
@@ -65,7 +65,7 @@ class GuideScreen extends StatelessWidget {
                           fontSize: 14, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
                   Text(s.guideGoodBody,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13.5,
                           height: 1.55,
                           color: BtwColors.inkSoft)),
@@ -85,11 +85,11 @@ class GuideScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Text(s.guideContact,
                 style:
-                    const TextStyle(fontSize: 13.5, color: BtwColors.inkSoft)),
+                    TextStyle(fontSize: 13.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 4),
             GestureDetector(
               onTap: _emailUs,
-              child: const Text(
+              child: Text(
                 _contactEmail,
                 style: TextStyle(
                     fontSize: 15,
@@ -119,7 +119,7 @@ class _Step extends StatelessWidget {
           height: 26,
           alignment: Alignment.center,
           decoration:
-              const BoxDecoration(color: BtwColors.moss, shape: BoxShape.circle),
+              BoxDecoration(color: BtwColors.moss, shape: BoxShape.circle),
           child: Text('$n',
               style: const TextStyle(
                   color: Colors.white,

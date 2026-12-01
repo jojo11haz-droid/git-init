@@ -245,7 +245,7 @@ class MessageIdeasRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Text(label.toUpperCase(),
-                  style: const TextStyle(fontSize: 10.5, letterSpacing: .6, color: BtwColors.inkSoft)),
+                  style: TextStyle(fontSize: 10.5, letterSpacing: .6, color: BtwColors.inkSoft)),
             ),
           ),
           for (final it in ideas)
@@ -255,8 +255,8 @@ class MessageIdeasRow extends StatelessWidget {
                 message: it.text,
                 child: ActionChip(
                   label: Text(it.label, style: const TextStyle(fontSize: 12.5)),
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: BtwColors.line),
+                  backgroundColor: BtwColors.panel,
+                  side: BorderSide(color: BtwColors.line),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => onPick(it),
                 ),

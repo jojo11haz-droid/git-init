@@ -40,14 +40,14 @@ class PlansScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(22, 10, 22, 10),
           children: [
             Text(s.plansHeroTitle,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 24,
                     height: 1.2,
                     fontWeight: FontWeight.w800,
                     color: BtwColors.ink)),
             const SizedBox(height: 8),
             Text(s.plansHeroBody,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14.5, height: 1.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 16),
             if (signedIn) _StatusChip(isPremium: isPremium, s: s),
@@ -79,7 +79,7 @@ class PlansScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(s.annualNote,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 12.5, height: 1.45, color: BtwColors.inkSoft)),
             const SizedBox(height: 20),
             if (!isPremium)
@@ -92,7 +92,7 @@ class PlansScreen extends StatelessWidget {
             if (!isPremium)
               Text(s.managedOnWeb,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12, height: 1.45, color: BtwColors.inkSoft)),
             const SizedBox(height: 18),
             const CrisisFooter(),
@@ -136,12 +136,12 @@ class _ManageSubscriptionState extends State<_ManageSubscription> {
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
               child: Text(s.keepSubscription,
-                  style: const TextStyle(color: BtwColors.moss)),
+                  style: TextStyle(color: BtwColors.moss)),
             ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(true),
               child: Text(s.cancelSubscription,
-                  style: const TextStyle(color: BtwColors.clay)),
+                  style: TextStyle(color: BtwColors.clay)),
             ),
           ],
         ),
@@ -169,7 +169,7 @@ class _ManageSubscriptionState extends State<_ManageSubscription> {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: BtwColors.line),
       ),
@@ -182,7 +182,7 @@ class _ManageSubscriptionState extends State<_ManageSubscription> {
                   : (app.patient?.subscriptionLapsed ?? false)
                       ? s.subLapsed
                       : s.subActive,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 13.5, height: 1.45, color: BtwColors.ink)),
           Align(
             alignment: Alignment.centerLeft,
@@ -198,7 +198,7 @@ class _ManageSubscriptionState extends State<_ManageSubscription> {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(_error!,
-                  style: const TextStyle(fontSize: 12.5, color: BtwColors.clay)),
+                  style: TextStyle(fontSize: 12.5, color: BtwColors.clay)),
             ),
         ],
       ),
@@ -216,7 +216,7 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: isPremium ? BtwColors.mossLight : Colors.white,
+        color: isPremium ? BtwColors.mossLight : BtwColors.panel,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: BtwColors.line),
       ),
@@ -227,7 +227,7 @@ class _StatusChip extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(isPremium ? s.currentPlanPremium : s.currentPlanFree,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: BtwColors.ink)),
@@ -257,7 +257,7 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BtwColors.panel,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
             color: featured ? BtwColors.moss : BtwColors.line,
@@ -270,7 +270,7 @@ class _PlanCard extends StatelessWidget {
           Row(
             children: [
               Text(tier.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11.5,
                       letterSpacing: 0.6,
                       fontWeight: FontWeight.w700,
@@ -284,7 +284,7 @@ class _PlanCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(100),
                 ),
                 child: Text(trial,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: BtwColors.moss)),
@@ -293,7 +293,7 @@ class _PlanCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(name,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 16, fontWeight: FontWeight.w700, color: BtwColors.ink)),
           const SizedBox(height: 8),
           Row(
@@ -301,13 +301,13 @@ class _PlanCard extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(price,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
                       color: BtwColors.ink)),
               const SizedBox(width: 7),
               Text(unit,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12.5, color: BtwColors.inkSoft)),
             ],
           ),
@@ -318,7 +318,7 @@ class _PlanCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(top: 1),
                     child: Icon(Icons.check_rounded,
                         size: 16, color: BtwColors.moss),
@@ -326,7 +326,7 @@ class _PlanCard extends StatelessWidget {
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(b,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13.5,
                             height: 1.4,
                             color: BtwColors.ink)),

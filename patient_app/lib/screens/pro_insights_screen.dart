@@ -65,7 +65,7 @@ class _ProInsightsScreenState extends State<ProInsightsScreen> {
               title: s.tNeedsToday,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (items.isEmpty)
-                  Text(s.tNeedsNone, style: const TextStyle(color: BtwColors.inkSoft)),
+                  Text(s.tNeedsNone, style: TextStyle(color: BtwColors.inkSoft)),
                 for (final it in items)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -95,7 +95,7 @@ class _ProInsightsScreenState extends State<ProInsightsScreen> {
           builder: (ctx, alerts, reload) => ProCard(
             title: s.tAlerts,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (alerts.isEmpty) Text(s.tAlertsNone, style: const TextStyle(color: BtwColors.inkSoft)),
+              if (alerts.isEmpty) Text(s.tAlertsNone, style: TextStyle(color: BtwColors.inkSoft)),
               for (final a in alerts.take(30))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -117,7 +117,7 @@ class _ProInsightsScreenState extends State<ProInsightsScreen> {
                           },
                           child: Text(s.tMarkViewed),
                         )
-                      : Text(s.tViewed, style: const TextStyle(color: BtwColors.inkSoft, fontSize: 12)),
+                      : Text(s.tViewed, style: TextStyle(color: BtwColors.inkSoft, fontSize: 12)),
                 ),
             ]),
           ),
@@ -159,7 +159,7 @@ class _ProInsightsScreenState extends State<ProInsightsScreen> {
             Widget stat(String label, Object? n, Color c) => Expanded(
                   child: Column(children: [
                     Text('${n ?? 0}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: c)),
-                    Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
+                    Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: BtwColors.inkSoft)),
                   ]),
                 );
             return ProCard(
@@ -178,7 +178,7 @@ class _ProInsightsScreenState extends State<ProInsightsScreen> {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       title: Text('${m['name'] ?? ''}'),
-                      trailing: Text('+${m['delta']}', style: const TextStyle(color: BtwColors.moss, fontWeight: FontWeight.w700)),
+                      trailing: Text('+${m['delta']}', style: TextStyle(color: BtwColors.moss, fontWeight: FontWeight.w700)),
                       onTap: () => _openClient('${m['id']}'),
                     ),
                 ],
@@ -189,7 +189,7 @@ class _ProInsightsScreenState extends State<ProInsightsScreen> {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       title: Text('${m['name'] ?? ''}'),
-                      trailing: Text('${m['delta']}', style: const TextStyle(color: BtwColors.clay, fontWeight: FontWeight.w700)),
+                      trailing: Text('${m['delta']}', style: TextStyle(color: BtwColors.clay, fontWeight: FontWeight.w700)),
                       onTap: () => _openClient('${m['id']}'),
                     ),
                 ],
@@ -206,17 +206,17 @@ class _ProInsightsScreenState extends State<ProInsightsScreen> {
             return ProCard(
               title: s.tTimeSaved,
               child: items.isEmpty
-                  ? Text(s.tTimeSavedEmpty, style: const TextStyle(color: BtwColors.inkSoft))
+                  ? Text(s.tTimeSavedEmpty, style: TextStyle(color: BtwColors.inkSoft))
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(s.tLast30('${d['label'] ?? ''}'),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: BtwColors.moss)),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: BtwColors.moss)),
                       const SizedBox(height: 6),
                       for (final it in items)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2),
                           child: Row(children: [
                             Expanded(child: Text(s.tTimeKind('${it['kind']}', (it['count'] as num?)?.toInt() ?? 0))),
-                            Text('${it['minutes']} min', style: const TextStyle(color: BtwColors.inkSoft)),
+                            Text('${it['minutes']} min', style: TextStyle(color: BtwColors.inkSoft)),
                           ]),
                         ),
                     ]),

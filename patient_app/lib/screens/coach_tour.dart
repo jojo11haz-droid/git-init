@@ -131,7 +131,7 @@ class _CoachTourOverlayState extends State<_CoachTourOverlay> {
         width: cardW,
         padding: const EdgeInsets.fromLTRB(18, 15, 14, 13),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: BtwColors.panel,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -157,7 +157,7 @@ class _CoachTourOverlayState extends State<_CoachTourOverlay> {
                 ),
                 GestureDetector(
                   onTap: widget.onFinish,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(2),
                     child: Icon(Icons.close_rounded,
                         size: 20, color: BtwColors.inkSoft),
@@ -167,7 +167,7 @@ class _CoachTourOverlayState extends State<_CoachTourOverlay> {
             ),
             const SizedBox(height: 6),
             Text(step.body,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14.5, height: 1.5, color: BtwColors.inkSoft)),
             const SizedBox(height: 14),
             Row(
@@ -187,7 +187,7 @@ class _CoachTourOverlayState extends State<_CoachTourOverlay> {
                   TextButton(
                     onPressed: _back,
                     child: Text(s.tourBack,
-                        style: const TextStyle(color: BtwColors.inkSoft)),
+                        style: TextStyle(color: BtwColors.inkSoft)),
                   ),
                 const SizedBox(width: 2),
                 FilledButton(

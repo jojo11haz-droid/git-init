@@ -30,10 +30,10 @@ class WebsiteLink extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextButton.icon(
       onPressed: openWebsite,
-      icon: const Icon(Icons.open_in_new_rounded,
+      icon: Icon(Icons.open_in_new_rounded,
           size: 15, color: BtwColors.inkSoft),
       label: Text(label,
-          style: const TextStyle(fontSize: 13.5, color: BtwColors.inkSoft)),
+          style: TextStyle(fontSize: 13.5, color: BtwColors.inkSoft)),
     );
   }
 }
@@ -57,7 +57,7 @@ class WelcomeScreen extends StatelessWidget {
               Container(
                 width: 38,
                 height: 38,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                     color: BtwColors.mossLight, shape: BoxShape.circle),
                 child: Icon(icon, size: 20, color: BtwColors.moss),
               ),
@@ -71,7 +71,7 @@ class WelcomeScreen extends StatelessWidget {
                             fontSize: 15, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(body,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13.5,
                             height: 1.45,
                             color: BtwColors.inkSoft)),
@@ -92,7 +92,7 @@ class WelcomeScreen extends StatelessWidget {
                 children: [
                   if (preview)
                     IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded,
+                      icon: Icon(Icons.arrow_back_rounded,
                           color: BtwColors.inkSoft),
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
@@ -111,13 +111,13 @@ class WelcomeScreen extends StatelessWidget {
                   Text(
                     s.welcomeTagline,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 17, height: 1.55, color: BtwColors.inkSoft),
                   ),
                   const SizedBox(height: 28),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: BtwColors.panel,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(color: BtwColors.line),
                     ),
@@ -126,7 +126,7 @@ class WelcomeScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(s.howItWorks.toUpperCase(),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 11.5,
                                 letterSpacing: 0.6,
                                 fontWeight: FontWeight.w700,
@@ -156,11 +156,11 @@ class WelcomeScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.star_rounded,
+                            Icon(Icons.star_rounded,
                                 size: 18, color: BtwColors.moss),
                             const SizedBox(width: 8),
                             Text(s.goPremium,
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w700,
                                     color: BtwColors.moss)),
@@ -168,7 +168,7 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(s.plansHeroBody,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 13,
                                 height: 1.45,
                                 color: BtwColors.inkSoft)),
@@ -186,12 +186,12 @@ class WelcomeScreen extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(s.seePlans,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w600,
                                         color: BtwColors.moss)),
                                 const SizedBox(width: 4),
-                                const Icon(Icons.arrow_forward_rounded,
+                                Icon(Icons.arrow_forward_rounded,
                                     size: 16, color: BtwColors.moss),
                               ],
                             ),
@@ -221,18 +221,18 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     child: Text(s.haveInvite,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14, color: BtwColors.inkSoft)),
                   ),
                   TextButton.icon(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const ProLoginScreen()),
                     ),
-                    icon: const Icon(Icons.medical_services_outlined,
+                    icon: Icon(Icons.medical_services_outlined,
                         size: 17, color: BtwColors.moss),
                     label: Text(s.proEntry,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: BtwColors.moss)),
@@ -244,7 +244,7 @@ class WelcomeScreen extends StatelessWidget {
                         MaterialPageRoute(builder: (_) => const AboutScreen()),
                       ),
                       child: Text(s.learnMore,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w600,
                               color: BtwColors.moss)),
@@ -254,7 +254,7 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(s.trustLine,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11.5,
                           height: 1.4,
                           color: BtwColors.inkSoft)),
@@ -329,7 +329,7 @@ class _LoginScreenState extends State<LoginScreen> {
             if (_error != null) ...[
               const SizedBox(height: 14),
               Text(_error!,
-                  style: const TextStyle(color: BtwColors.clay, fontSize: 14)),
+                  style: TextStyle(color: BtwColors.clay, fontSize: 14)),
             ],
             const SizedBox(height: 22),
             FilledButton(
@@ -372,19 +372,19 @@ class _LoginScreenState extends State<LoginScreen> {
                           }
                         },
                         child: Text(s.forgotPasswordSend,
-                            style: const TextStyle(color: BtwColors.moss)),
+                            style: TextStyle(color: BtwColors.moss)),
                       ),
                       TextButton(
                         onPressed: () => Navigator.of(ctx).pop(),
                         child: Text(s.gotIt,
-                            style: const TextStyle(color: BtwColors.moss)),
+                            style: TextStyle(color: BtwColors.moss)),
                       ),
                     ],
                   ),
                 ),
                 child: Text(s.forgotPassword,
                     style:
-                        const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+                        TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
               ),
             ),
             const SizedBox(height: 8),
@@ -459,7 +459,7 @@ class _InviteScreenState extends State<InviteScreen> {
           padding: const EdgeInsets.all(28),
           children: [
             Text(s.inviteIntro,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 15, height: 1.6, color: BtwColors.inkSoft)),
             const SizedBox(height: 22),
             TextField(
@@ -496,13 +496,13 @@ class _InviteScreenState extends State<InviteScreen> {
               contentPadding: EdgeInsets.zero,
               activeColor: BtwColors.moss,
               title: Text(s.ageConfirm,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13.5, height: 1.4, color: BtwColors.inkSoft)),
             ),
             if (_error != null) ...[
               const SizedBox(height: 14),
               Text(_error!,
-                  style: const TextStyle(color: BtwColors.clay, fontSize: 14)),
+                  style: TextStyle(color: BtwColors.clay, fontSize: 14)),
             ],
             const SizedBox(height: 22),
             FilledButton(
@@ -581,7 +581,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           padding: const EdgeInsets.all(28),
           children: [
             Text(s.soloIntro,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 15, height: 1.6, color: BtwColors.inkSoft)),
             const SizedBox(height: 22),
             TextField(
@@ -614,13 +614,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
               contentPadding: EdgeInsets.zero,
               activeColor: BtwColors.moss,
               title: Text(s.ageConfirm,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 13.5, height: 1.4, color: BtwColors.inkSoft)),
             ),
             if (_error != null) ...[
               const SizedBox(height: 6),
               Text(_error!,
-                  style: const TextStyle(color: BtwColors.clay, fontSize: 14)),
+                  style: TextStyle(color: BtwColors.clay, fontSize: 14)),
             ],
             const SizedBox(height: 18),
             FilledButton(
