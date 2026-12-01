@@ -16182,7 +16182,11 @@
         // they'll recognize the name. Nobody who said no or is already a customer.
         const warm = l => l.status === 'replied' ? 0 : ['emailed', 'followup1', 'followup2'].indexOf(l.status) >= 0 ? 1 : inSeq(l) ? 2 : 3;
         const open = l => l.status !== 'not_interested' && l.status !== 'customer';
-        const ready = L.filter(l => open(l) && liState(l) === 'toinvite').sort((a, b) => warm(a) - warm(b) || byName(a, b));
+        // Then the people who decide (owners, founders, directors), then the
+        // Montreal area, where a coffee or a drop-in can follow the invitation.
+        const boss = l => /owner|propri|founder|fondat|direct|presiden|présiden|ceo|co-owner|copropri|partner|associ|head|\bdg\b/i.test(l.contact || '') ? 0 : 1;
+        const near = l => /montr[ée]al|laval|longueuil|brossard|pointe-claire|westmount|verdun|saint-laurent|outremont|ahuntsic|rosemont|plateau|lasalle|lachine|dorval|kirkland|beaconsfield|vaudreuil|boucherville|terrebonne|blainville|repentigny|saint-lambert|ndg|hochelaga|saint-henri|mont-royal|anjou|pierrefonds|candiac|chambly|mirabel|saint-j[ée]r[ôo]me|sainte-th[ée]r[èe]se|saint-constant|villeray/i.test(l.city || '') ? 0 : 1;
+        const ready = L.filter(l => open(l) && liState(l) === 'toinvite').sort((a, b) => warm(a) - warm(b) || boss(a) - boss(b) || near(a) - near(b) || byName(a, b));
         const sentToday = leads.filter(l => l.li_at === t).length;
         return [
           ['Did they accept?', L.filter(l => liState(l) === 'sent').sort((a, b) => a.li_at < b.li_at ? -1 : a.li_at > b.li_at ? 1 : 0), 'due', 'Check LinkedIn. When they accept, click ✓ They accepted. No answer after 3 weeks? Withdraw the invitation in LinkedIn.'],
