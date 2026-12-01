@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../pro_state.dart';
 import '../pro_strings.dart';
+import '../strings.dart';
 import '../theme.dart';
 import 'pro_widgets.dart';
 
@@ -328,6 +329,7 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
   List<Map<String, dynamic>>? _leads;
   String? _error;
   String _status = '';
+  bool _li = false; // the LinkedIn invitation list (the website's LinkedIn tab)
   final _search = TextEditingController();
 
   @override
@@ -350,6 +352,149 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
     } catch (e) {
       if (mounted) setState(() => _error = e is Exception ? '$e' : s.offlineError);
     }
+  }
+
+  // ---- LinkedIn invitations: same lists, order and note as the website ----
+  static String _today() {
+    final d = DateTime.now();
+    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  String _liState(Map<String, dynamic> l) {
+    String v(String k) => '${l[k] ?? ''}';
+    if (v('li_ok').isNotEmpty) return 'connected';
+    if (v('li_at').isNotEmpty) return 'sent';
+    if (v('li_none').isNotEmpty) return 'notfound';
+    return v('linkedin').isNotEmpty ? 'toinvite' : 'none';
+  }
+
+  bool _liOpen(Map<String, dynamic> l) => l['status'] != 'not_interested' && l['status'] != 'customer';
+  bool _inSeq(Map<String, dynamic> l) =>
+      l['status'] == 'to_contact' && '${l['notes'] ?? ''}'.contains('[Apollo sequence]');
+
+  // Warm leads first (replied, then emailed), then the people who decide, then
+  // the Montreal area, then by name.
+  int _liRank(Map<String, dynamic> a, Map<String, dynamic> b) {
+    int warm(Map<String, dynamic> l) => l['status'] == 'replied'
+        ? 0
+        : const ['emailed', 'followup1', 'followup2'].contains(l['status'])
+            ? 1
+            : _inSeq(l)
+                ? 2
+                : 3;
+    final bossRe = RegExp(r'owner|propri|founder|fondat|direct|presiden|présiden|ceo|copropri|partner|associ|head|\bdg\b', caseSensitive: false);
+    final nearRe = RegExp(
+        r'montr[ée]al|laval|longueuil|brossard|pointe-claire|westmount|verdun|saint-laurent|outremont|ahuntsic|rosemont|plateau|lasalle|lachine|dorval|kirkland|beaconsfield|vaudreuil|boucherville|terrebonne|blainville|repentigny|saint-lambert|ndg|hochelaga|saint-henri|mont-royal|anjou|pierrefonds|candiac|chambly|mirabel|saint-j[ée]r[ôo]me|sainte-th[ée]r[èe]se|saint-constant|villeray',
+        caseSensitive: false);
+    int boss(Map<String, dynamic> l) => bossRe.hasMatch('${l['contact'] ?? ''}') ? 0 : 1;
+    int near(Map<String, dynamic> l) => nearRe.hasMatch('${l['city'] ?? ''}') ? 0 : 1;
+    final c = warm(a) - warm(b);
+    if (c != 0) return c;
+    final d = boss(a) - boss(b);
+    if (d != 0) return d;
+    final e = near(a) - near(b);
+    if (e != 0) return e;
+    return '${a['name']}'.compareTo('${b['name']}');
+  }
+
+  /// The connection note, word for word as the website writes it.
+  String _liNote(Map<String, dynamic> l) {
+    final first = '${l['contact'] ?? ''}'.split('(').first.trim().split(RegExp(r'\s+')).first.replaceAll(RegExp(r"[^\p{L}'-]", unicode: true), '');
+    final mailed = _inSeq(l) || const ['emailed', 'followup1', 'followup2'].contains(l['status']);
+    final hi = first.isEmpty ? '' : ' $first';
+    if (l['lang'] == 'en') {
+      return "Hi$hi, I'm Jack, founder of Between, a Montréal tool that helps clinics like yours see how clients are doing between sessions."
+          "${mailed ? ' I sent you a short email this week; happy to connect here too.' : ' Happy to connect.'}";
+    }
+    return 'Bonjour$hi, je suis Jack, fondateur de Between, un outil montréalais qui aide les cliniques à suivre leurs clients entre les séances.'
+        "${mailed ? ' Je vous ai écrit un court courriel cette semaine; ravi de vous suivre ici aussi.' : " Au plaisir d'échanger."}";
+  }
+
+  Future<void> _liMark(Map<String, dynamic> l, Map<String, dynamic> patch) async {
+    final d = await proRun(context, () => proApi(context).patch('/api/admin/outreach/${l['id']}', patch));
+    if (d != null) await _load();
+  }
+
+  List<Widget> _liSections(S s, List<Map<String, dynamic>> all) {
+    final t = _today();
+    final ready = all.where((l) => _liOpen(l) && _liState(l) == 'toinvite').toList()..sort(_liRank);
+    final sent = all.where((l) => _liState(l) == 'sent').toList()
+      ..sort((a, b) => '${a['li_at']}'.compareTo('${b['li_at']}'));
+    final connected = all.where((l) => _liState(l) == 'connected').toList()
+      ..sort((a, b) => '${b['li_ok']}'.compareTo('${a['li_ok']}'));
+    final sentToday = all.where((l) => l['li_at'] == t).length;
+    Widget section(String title, String? hint, List<Map<String, dynamic>> ls) => ls.isEmpty
+        ? const SizedBox.shrink()
+        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            ProLabel('$title · ${ls.length}'),
+            if (hint != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(hint, style: const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+              ),
+            for (final l in ls) _liCard(s, l, t),
+          ]);
+    return [
+      section(s.tLiAccept, s.tLiAcceptHint, sent),
+      section(s.tLiToday, s.tLiTodayHint(sentToday), ready.take(20).toList()),
+      section(s.tLiMore, null, ready.skip(20).toList()),
+      section(s.tLiConnected, null, connected),
+    ];
+  }
+
+  Widget _liCard(S s, Map<String, dynamic> l, String t) {
+    final st = _liState(l);
+    final who = [
+      '${l['contact'] ?? ''}'.trim(),
+      '${l['city'] ?? ''}'.trim(),
+      if (st == 'sent') '${s.tLiSent} ${l['li_at']}',
+      if (st == 'connected') '${s.tLiAccepted} ${l['li_ok']}',
+    ].where((x) => x.isNotEmpty).join(' · ');
+    return Card(
+      elevation: 0,
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: BtwColors.line)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          InkWell(
+            onTap: () => _open(l),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${l['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (who.isNotEmpty) Text(who, style: const TextStyle(fontSize: 13, color: BtwColors.inkSoft)),
+            ]),
+          ),
+          Wrap(spacing: 4, children: [
+            if (st == 'toinvite')
+              TextButton.icon(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  if (await proCopy(_liNote(l))) messenger.showSnackBar(SnackBar(content: Text(s.tLiNoteCopied)));
+                },
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: Text(s.tLiCopyNote),
+              ),
+            TextButton.icon(
+              onPressed: () => launchUrl(Uri.parse('${l['linkedin']}'), mode: LaunchMode.externalApplication),
+              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              label: Text(s.tLiProfile),
+            ),
+            if (st == 'toinvite')
+              TextButton.icon(
+                onPressed: () => _liMark(l, {'li_at': t}),
+                icon: const Icon(Icons.send_rounded, size: 16),
+                label: Text(s.tLiSent),
+              ),
+            if (st == 'sent')
+              TextButton.icon(
+                onPressed: () => _liMark(l, {'li_at': '${l['li_at']}', 'li_ok': t}),
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: Text(s.tLiAccepted),
+              ),
+          ]),
+        ]),
+      ),
+    );
   }
 
   Future<void> _open(Map<String, dynamic>? lead) async {
@@ -401,9 +546,21 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
+                      avatar: const Icon(Icons.people_alt_outlined, size: 16),
+                      label: Text('LinkedIn ${all.where((l) => _liOpen(l) && (_liState(l) == 'toinvite' || _liState(l) == 'sent')).length}'),
+                      selected: _li,
+                      onSelected: (_) => setState(() => _li = !_li),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
                       label: Text('${s.tAll} ${all.length}'),
-                      selected: _status.isEmpty,
-                      onSelected: (_) => setState(() => _status = ''),
+                      selected: _status.isEmpty && !_li,
+                      onSelected: (_) => setState(() {
+                        _status = '';
+                        _li = false;
+                      }),
                     ),
                   ),
                   for (final st in _statuses)
@@ -411,13 +568,18 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
                         label: Text('${s.tOutreachStatus(st)} ${count(st)}'),
-                        selected: _status == st,
-                        onSelected: (_) => setState(() => _status = st),
+                        selected: _status == st && !_li,
+                        onSelected: (_) => setState(() {
+                          _status = st;
+                          _li = false;
+                        }),
                       ),
                     ),
                 ]),
               ),
               const SizedBox(height: 10),
+              if (_li) ..._liSections(s, all),
+              if (!_li)
               for (final l in shown)
                 Card(
                   elevation: 0,

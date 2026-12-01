@@ -494,6 +494,21 @@ extension ProStrings on S {
   String get tVerified => _t('Verified', 'Vérifié');
   String get tPending => _t('Pending', 'En attente');
   String get tOutreach => _t('Outreach', 'Prospection');
+  // LinkedIn invitations (the website's LinkedIn tab on the outreach page).
+  String get tLiAccept => _t('Did they accept?', 'Ont-ils accepté ?');
+  String get tLiAcceptHint => _t('Check LinkedIn. No answer after 3 weeks? Withdraw the invitation there.',
+      'Vérifiez dans LinkedIn. Pas de réponse après 3 semaines ? Retirez l’invitation.');
+  String get tLiToday => _t('Invite today', 'À inviter aujourd’hui');
+  String tLiTodayHint(int sent) => _t(
+      '${sent > 0 ? '$sent sent today. ' : ''}10 to 20 a day is plenty. Copy the note, open the profile, send, then tap Invitation sent.',
+      '${sent > 0 ? '$sent envoyée${sent > 1 ? 's' : ''} aujourd’hui. ' : ''}10 à 20 par jour, c’est assez. Copiez la note, ouvrez le profil, envoyez, puis touchez Invitation envoyée.');
+  String get tLiMore => _t('More to invite', 'Autres à inviter');
+  String get tLiConnected => _t('Connected', 'Connectés');
+  String get tLiCopyNote => _t('Copy note', 'Copier la note');
+  String get tLiProfile => _t('Profile', 'Profil');
+  String get tLiSent => _t('Invitation sent', 'Invitation envoyée');
+  String get tLiAccepted => _t('They accepted', 'Accepté');
+  String get tLiNoteCopied => _t('Note copied. Paste it in LinkedIn.', 'Note copiée. Collez-la dans LinkedIn.');
   String get tEngagement => _t('Engagement', 'Participation');
   String get tSiteStats => _t('Website traffic', 'Trafic du site');
   String get tDemos => _t('Demo requests', 'Demandes de démo');
