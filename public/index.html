@@ -16495,6 +16495,24 @@
     $o('btwOrLiF').addEventListener('click', function(e){ if(!e.target.closest('[data-orli]')) return; liF = 'all'; if(liPrevTab){ tab = liPrevTab; liPrevTab = null; } render(); });
     $o('btwOrProfs').addEventListener('click', function(e){ const b = e.target.closest('[data-orprof]'); if(!b) return; prof = b.dataset.orprof; try { localStorage.setItem('btw_or_prof', prof); } catch(_){} render(); });
     // Banner chips: open the tab that holds the clinic, then scroll to and flash its card.
+    // iPhone / iPad: open LinkedIn links in the LinkedIn app (Safari often keeps
+    // them in the browser). Profiles and company pages go straight to the app;
+    // if the app isn't installed, the page opens in the browser as before.
+    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if(isIOS) ov.addEventListener('click', function(e){
+      const a = e.target.closest('a[href*="linkedin.com/"]'); if(!a) return;
+      const m = a.href.match(/linkedin\.com\/(in|company)\/([^/?#]+)/i); if(!m) return;   // searches stay on the web
+      e.preventDefault();
+      const web = a.href;
+      let left = false;
+      const gone = function(){ if(document.hidden) left = true; };
+      document.addEventListener('visibilitychange', gone);
+      window.location.href = 'linkedin://' + m[1].toLowerCase() + '/' + m[2];
+      setTimeout(function(){
+        document.removeEventListener('visibilitychange', gone);
+        if(!left && !document.hidden) window.location.href = web;   // no app: open it here (a delayed new tab would be blocked)
+      }, 1500);
+    });
     ov.addEventListener('click', function(e){
       const b = e.target.closest('[data-orjump]'); if(!b) return;
       tab = 'today'; prof = 'all'; liF = 'all'; $o('btwOrSearch').value = ''; render();
