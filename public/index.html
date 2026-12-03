@@ -3415,6 +3415,18 @@
   .btw-or-libadge.ok{background:#0A66C2;color:#fff;}
   .btw-or-libadge.integ{color:#7a5a12;border-color:#c9a24a;background:#fbf4e3;}
   .btw-or-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:10px;}
+  /* Shorter screens (an iPad, a laptop): the whole outreach window scrolls, so the
+     counters and alerts at the top scroll away and the list gets the full height.
+     The tabs and search stay pinned at the top while scrolling. */
+  @media (max-height:1100px){
+    .btw-or-modal{overflow-y:auto !important;-webkit-overflow-scrolling:touch;}
+    .btw-or-modal .btw-or-body{flex:none;overflow:visible;min-height:auto;}
+    .btw-or-modal .btw-or-head{display:contents;}
+    .btw-or-modal > .btw-modal-close{position:sticky !important;top:-14px;align-self:flex-end;margin:-8px -10px -28px 0;z-index:5;flex:none;}
+    .btw-or-modal .btw-or-tools{position:sticky;top:-22px;z-index:3;background:var(--panel);padding:8px 52px 6px 0;}
+    .btw-or-modal .btw-or-right{min-width:180px;}
+    .btw-or-modal:has(.btw-or-sheet:not([hidden])){overflow:hidden !important;}
+  }
   .btw-or-tabs{display:flex;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:3px;}
   .btw-or-profs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;}
   .btw-or-profs button{font:inherit;font-size:12px;font-weight:600;color:var(--ink-soft);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
@@ -6053,7 +6065,6 @@
         <div class="btw-or-funnel" id="btwOrFunnel"></div>
         <div class="btw-or-funnel btw-or-lifunnel" id="btwOrLiFunnel"></div>
         <div class="btw-or-hot" id="btwOrHot" hidden></div>
-        <div class="btw-or-hot li" id="btwOrLiNew" hidden></div>
         <div class="btw-or-hot bounce" id="btwOrBounce" hidden></div>
         <details class="btw-or-work" id="btwOrWork" hidden><summary>What’s working</summary><div id="btwOrWorkBody"></div></details>
         <div class="btw-or-tools">
@@ -15554,7 +15565,7 @@
     'You looked and couldn’t find them. Click Undo if you find them later.':'Vous avez cherché sans les trouver. Cliquez Annuler si vous les trouvez plus tard.',
     'Check LinkedIn. When they accept, click ✓ They accepted. No answer after 3 weeks? Withdraw the invitation in LinkedIn.':'Vérifiez LinkedIn. Quand elles acceptent, cliquez ✓ Acceptée. Pas de réponse après 3 semaines ? Retirez l’invitation dans LinkedIn.',
     '10–20 a day is plenty. Copy note, open LinkedIn, send, then click ✓ Invitation sent.':'10 à 20 par jour, c’est assez. Copiez la note, ouvrez LinkedIn, envoyez, puis cliquez ✓ Invitation envoyée.',
-    'For the next days.':'Pour les prochains jours.', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.':'Remerciez, ou partagez la vidéo d’une minute dans un message LinkedIn au bon moment.', 'Message them':'À leur écrire', 'Messaged':'Message envoyé', 'They accepted. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Ces personnes ont accepté. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'You sent them a message. If they answer, log it as Replied.':'Vous leur avez écrit. En cas de réponse, notez-la comme Répondu.', 'Copy message':'Copier le message', '✓ Messaged':'✓ Message envoyé',
+    'For the next days.':'Pour les prochains jours.', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.':'Remerciez, ou partagez la vidéo d’une minute dans un message LinkedIn au bon moment.', 'Message them':'À leur écrire', 'Recent in':'Récents in', 'Accepted, message them':'Acceptées : à leur écrire', 'Accepted, messaged':'Acceptées : message envoyé', 'Accepted in the last 14 days. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Acceptées ces 14 derniers jours. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'Sent in the last 14 days, not accepted yet.':'Envoyées ces 14 derniers jours, pas encore acceptées.', 'Messaged':'Message envoyé', 'They accepted. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Ces personnes ont accepté. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'You sent them a message. If they answer, log it as Replied.':'Vous leur avez écrit. En cas de réponse, notez-la comme Répondu.', 'Copy message':'Copier le message', '✓ Messaged':'✓ Message envoyé',
     'Search LinkedIn, then paste their profile in ⋯ → Edit details.':'Cherchez sur LinkedIn, puis collez leur profil dans ⋯ → Modifier les détails.',
     'Apollo sends their emails. Don’t email them by hand.':'Apollo leur envoie les courriels. Ne leur écrivez pas à la main.',
     'Apollo sends the emails':'Apollo envoie les courriels', 'Find their email first':"Trouvez d'abord leur courriel",
@@ -16342,6 +16353,17 @@
         ['Apollo sends their follow-ups', L.filter(apolloFu).sort(byName), '', 'You sent the first email. Apollo sends the follow-ups: don’t email them by hand.'],
         ['In Apollo sequence', L.filter(inSeq).sort(byName), '', 'Apollo sends their emails. Don’t email them by hand.'],
         ['On trial', L.filter(l => l.status === 'trial').sort(byName), '', 'Check in with them during the trial.']];
+      if(tab === 'lirecent'){
+        // LinkedIn in the last 14 days, newest first: who accepted (still to
+        // message first), then the invitations sent that haven't been accepted yet.
+        const since = addDays(t, -14);
+        const desc = k => (a, b) => a[k] < b[k] ? 1 : a[k] > b[k] ? -1 : 0;
+        const acc = L.filter(l => l.li_ok && l.li_ok >= since);
+        return [
+          ['Accepted, message them', acc.filter(l => !l.li_msg).sort(desc('li_ok')), 'hot', 'Accepted in the last 14 days. Copy the message, send it in LinkedIn, then click ✓ Messaged.'],
+          ['Accepted, messaged', acc.filter(l => l.li_msg).sort(desc('li_ok')), '', ''],
+          ['Invitations sent', L.filter(l => !l.li_ok && l.li_at && l.li_at >= since).sort(desc('li_at')), 'due', 'Sent in the last 14 days, not accepted yet.']];
+      }
       if(tab === 'closed') return [
         ['Customers', L.filter(l => l.status === 'customer').sort(byName), '', ''],
         ['No reply after 3 emails', L.filter(l => l.status === 'followup2').sort(byName), '', 'You can try again in a few months.'],
@@ -16379,7 +16401,9 @@
       const waiting = P.filter(l => (OPEN[l.status] && l.status !== 'to_contact' && !isDue(l)) || l.status === 'trial' || inSeq(l)).length;
       const closed = P.filter(l => l.status === 'customer' || l.status === 'followup2' || l.status === 'not_interested').length;
       const li = P.filter(l => (liState(l) === 'sent' || liState(l) === 'toinvite') && l.status !== 'not_interested' && l.status !== 'customer').length;
-      return { today: todo, replied, waiting, closed, linkedin: li, all: P.length };
+      const since = addDays(today(), -14);
+      const lirecent = P.filter(l => (l.li_ok && l.li_ok >= since) || (!l.li_ok && l.li_at && l.li_at >= since)).length;
+      return { today: todo, replied, waiting, closed, linkedin: li, lirecent, all: P.length };
     }
 
     /* ---- render ---- */
@@ -16406,17 +16430,6 @@
       const hotL = leads.filter(l => l.status === 'replied'), bncL = leads.filter(bounced);
       const hot = $o('btwOrHot'), bnc = $o('btwOrBounce');
       hot.hidden = !hotL.length; bnc.hidden = !bncL.length;
-      // Accepted on LinkedIn in the last 14 days, newest first: the ones still to
-      // message stand out, the ones already messaged carry a check.
-      const liNew = $o('btwOrLiNew'), since = addDays(today(), -14);
-      const liNewL = leads.filter(l => l.li_ok && l.li_ok >= since).sort((a, b) => (!!a.li_msg - !!b.li_msg) || (a.li_ok < b.li_ok ? 1 : a.li_ok > b.li_ok ? -1 : 0));
-      liNew.hidden = !liNewL.length;
-      if(liNewL.length){
-        const toMsg = liNewL.filter(l => !l.li_msg).length;
-        liNew.innerHTML = '<span><b>' + (fr ? liNewL.length + (liNewL.length > 1 ? ' ont accepté sur LinkedIn' : ' a accepté sur LinkedIn') : liNewL.length + ' accepted on LinkedIn') + '</b>' +
-          esc(fr ? ' ces 14 derniers jours' + (toMsg ? ' : ' + toMsg + ' à qui écrire.' : '.') : ' in the last 14 days' + (toMsg ? ': ' + toMsg + ' to message.' : '.')) + '</span>' +
-          '<span class="who">' + liNewL.map(l => '<button type="button" data-orjump="' + esc(l.id) + '" data-ortabjump="linkedin"' + (l.li_msg ? ' class="done"' : '') + ' title="' + esc((fr ? 'Acceptée le ' : 'Accepted ') + fmt(l.li_ok)) + '">' + (l.li_msg ? '✓ ' : '') + esc(firstName(l) ? firstName(l) + ' · ' + l.name : l.name) + '</button>').join('') + '</span>';
-      }
       if(hotL.length) hot.innerHTML = '<span>🔥 <b>' + (fr ? hotL.length + (hotL.length > 1 ? ' cliniques ont répondu' : ' clinique a répondu') : hotL.length + (hotL.length > 1 ? ' clinics replied' : ' clinic replied')) + '</b>' + esc(fr ? ' : répondez-leur aujourd’hui.' : ': answer them today.') + '</span>' + chips(hotL);
       // What's working: replies per profession and per language, among clinics you've emailed.
       const ANS = { replied:1, trial:1, customer:1, not_interested:1 };
@@ -16442,7 +16455,7 @@
       }
       if(bncL.length) bnc.innerHTML = '<span>⚠️ <b>' + (fr ? bncL.length + (bncL.length > 1 ? ' courriels ont rebondi' : ' courriel a rebondi') : bncL.length + (bncL.length > 1 ? ' emails bounced' : ' email bounced')) + '</b>' + esc(fr ? ' : appelez plutôt.' : ': call them instead.') + '</span>' + chips(bncL);
       const c = counts();
-      $o('btwOrTabs').innerHTML = [['today','Today'],['replied','Replied'],['waiting','Waiting'],['closed','Done'],['linkedin','LinkedIn'],['all','All']].map(([k, lab]) =>
+      $o('btwOrTabs').innerHTML = [['today','Today'],['replied','Replied'],['waiting','Waiting'],['closed','Done'],['linkedin','LinkedIn'],['lirecent','Recent in'],['all','All']].map(([k, lab]) =>
         '<button type="button" role="tab" aria-selected="' + (tab === k) + '" data-ortab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + lab + '<span class="c">' + c[k] + '</span></button>').join('');
       const q = ($o('btwOrSearch').value || '').trim().toLowerCase();
       // Profession chips: every profession that has at least one clinic, with its count.
@@ -16674,7 +16687,13 @@
       const el = $o('btwOrList').querySelector('.btw-or-lead[data-id="' + (window.CSS && CSS.escape ? CSS.escape(b.dataset.orjump) : b.dataset.orjump) + '"]');
       if(el){ el.scrollIntoView({ block:'center', behavior:'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); }
     });
-    $o('btwOrTabs').addEventListener('click', function(e){ const b = e.target.closest('[data-ortab]'); if(!b) return; tab = b.dataset.ortab; $o('btwOrSearch').value = ''; render(); $o('btwOrList').scrollTop = 0; });
+    $o('btwOrTabs').addEventListener('click', function(e){ const b = e.target.closest('[data-ortab]'); if(!b) return; tab = b.dataset.ortab; $o('btwOrSearch').value = ''; render(); $o('btwOrList').scrollTop = 0;
+      // When the whole window scrolls, bring the new tab's list into view under the pinned tabs.
+      const md = ov.querySelector('.btw-or-modal'); if(md && md.scrollHeight > md.clientHeight){ const tools = ov.querySelector('.btw-or-tools'); if(tools && md.scrollTop > tools.offsetTop) md.scrollTop = tools.offsetTop; } });
+    // A sheet (email, call, edit) covers the window: start it at the top.
+    (function(){ const md = ov.querySelector('.btw-or-modal'); if(!md || !window.MutationObserver) return;
+      new MutationObserver(function(){ if(ov.querySelector('.btw-or-sheet:not([hidden])')) md.scrollTop = 0; })
+        .observe(md, { subtree: true, attributes: true, attributeFilter: ['hidden'] }); })();
     $o('btwOrSearch').addEventListener('input', render);
 
     /* ---- call sheet ---- */
@@ -16846,11 +16865,12 @@
       try {
         const open = ov.style.display === 'flex';
         if(!open){ sessionStorage.removeItem(OR_KEY); return; }
-        sessionStorage.setItem(OR_KEY, JSON.stringify({ tab: tab, prof: prof, liF: liF, q: $o('btwOrSearch').value || '', y: $o('btwOrList').scrollTop || 0, at: Date.now() }));
+        sessionStorage.setItem(OR_KEY, JSON.stringify({ tab: tab, prof: prof, liF: liF, q: $o('btwOrSearch').value || '', y: $o('btwOrList').scrollTop || 0, my: (ov.querySelector('.btw-or-modal') || {}).scrollTop || 0, at: Date.now() }));
       } catch(_){}
     }
     let spotT = null;
     $o('btwOrList').addEventListener('scroll', function(){ clearTimeout(spotT); spotT = setTimeout(saveSpot, 250); }, { passive:true });
+    const orMd = ov.querySelector('.btw-or-modal'); if(orMd) orMd.addEventListener('scroll', function(){ clearTimeout(spotT); spotT = setTimeout(saveSpot, 250); }, { passive:true });
     ov.addEventListener('click', function(){ setTimeout(saveSpot, 0); });
     ov.addEventListener('input', function(){ setTimeout(saveSpot, 0); });
     window.addEventListener('pagehide', saveSpot);
@@ -16863,7 +16883,7 @@
       closeSheets(); tab = st.tab || 'today'; prof = st.prof || 'all'; liF = st.liF || 'all'; $o('btwOrSearch').value = st.q || '';
       ov.style.display = 'flex';
       await load();
-      requestAnimationFrame(function(){ $o('btwOrList').scrollTop = st.y || 0; });
+      requestAnimationFrame(function(){ $o('btwOrList').scrollTop = st.y || 0; const md = ov.querySelector('.btw-or-modal'); if(md) md.scrollTop = st.my || 0; });
     };
   })();
 
