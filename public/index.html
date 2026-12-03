@@ -16207,7 +16207,9 @@
         ['Customers', L.filter(l => l.status === 'customer').sort(byName), '', ''],
         ['No reply after 3 emails', L.filter(l => l.status === 'followup2').sort(byName), '', 'You can try again in a few months.'],
         ['Not interested', L.filter(l => l.status === 'not_interested').sort(byName), '', 'Don’t email them again.']];
-      if(tab === 'linkedin'){
+      // The LinkedIn funnel filters (On LinkedIn, Invitations sent, Connected) use the same
+      // work-list order, so people not invited yet come before the ones already sent.
+      if(tab === 'linkedin' || (tab === 'all' && liF !== 'all')){
         // LinkedIn, as its own work list. Clinics already emailed come first:
         // they'll recognize the name. Nobody who said no or is already a customer.
         const warm = l => l.status === 'replied' ? 0 : ['emailed', 'followup1', 'followup2'].indexOf(l.status) >= 0 ? 1 : inSeq(l) ? 2 : 3;
