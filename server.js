@@ -4,7 +4,7 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import {
-  dbEnabled, initDb, createPatient, countActivePatients, setPatientConsent, getPatient, listPatients, markPatientReviewed, updatePatientNote, setPatientCheckInMode, setPatientNextSession,
+  dbEnabled, initDb, createPatient, countActivePatients, setPatientConsent, getPatient, listSkippedDocumentIds, listPatients, markPatientReviewed, updatePatientNote, setPatientCheckInMode, setPatientNextSession,
   createCheckIn, createHistoricalCheckIn, listCheckIns, setPlanQuestions, markVisit, deleteOwnPatientAccount, connectOwnAccount, disconnectOwnAccount, caseloadOutcomes, countRecentCheckIns, softDeleteCheckIn, deleteAllCheckIns,
   upsertHealthDay, listRecentHealth, deleteAllHealth,
   getEngagementStats, getOwnerOverview, getOwnerNotifications,
@@ -2446,6 +2446,7 @@ app.post('/api/patients/:id/consent', requireDb, requireAuth, requireVerifiedCli
     const { enabled } = req.body || {};
     const patient = await setPatientConsent(req.clinician.id, req.params.id, !!enabled, 'v1-clinician-recorded');
     if (!patient) return res.status(404).json({ error: 'Patient not found.' });
+    if (enabled) readSkippedDocuments(patient.id, req.clinician.id);
     res.json(patient);
   } catch (err) {
     console.error('Error updating consent:', err);
@@ -4654,6 +4655,7 @@ app.post('/api/patient/consent', requireDb, requirePatientAuth, async (req, res)
   try {
     const { enabled } = req.body || {};
     const patient = await setOwnConsent(req.patient.id, !!enabled, CONSENT_VERSION);
+    if (enabled) readSkippedDocuments(req.patient.id, req.patient.clinician_id);
     res.json({ patient: publicPatient(await withClinicianInfo(patient, req.patient)) });
   } catch (err) {
     console.error('Error recording patient consent:', err);
@@ -4915,6 +4917,33 @@ async function runDocInterpretation(documentId) {
     console.error('Document interpretation failed:', err.message);
     return await setDocumentInterpretation(documentId, { summary: null, fields: null, status: 'error', modelVersion: null });
   }
+}
+
+// Once a patient agrees to AI review, read the documents that were kept unread
+// until then (imported charts, earlier uploads). One at a time, in the background.
+function readSkippedDocuments(patientId, clinicianId) {
+  (async () => {
+    try {
+      for (const id of await listSkippedDocumentIds(patientId)) {
+        const doc = await runDocInterpretation(id);
+        if (clinicianId && doc && doc.uploaded_by === 'clinician') await noteFromChart(clinicianId, patientId, doc);
+      }
+    }
+    catch (e) { console.error('Reading skipped documents failed:', e && e.message); }
+  })();
+}
+
+// A chart the clinician brought in, once read: put its main concern and key facts
+// in their private note, only when that note is still empty.
+async function noteFromChart(clinicianId, patientId, doc) {
+  if (!doc || doc.ai_status !== 'done' || !doc.ai_fields) return;
+  const f = typeof doc.ai_fields === 'string' ? JSON.parse(doc.ai_fields) : doc.ai_fields;
+  const current = await getPatient(clinicianId, patientId);
+  if (!current || String(current.clinician_note || '').trim()) return;
+  const lines = [];
+  if (f.primary_concern) lines.push(f.primary_concern);
+  for (const h of (f.highlights || [])) lines.push(h.label + ': ' + h.value);
+  if (lines.length) await updatePatientNote(clinicianId, patientId, ('From the imported chart: ' + lines.join('\n')).slice(0, 2000));
 }
 
 // Step 1 (patient): a signed URL to PUT the document to.
@@ -5320,6 +5349,55 @@ app.post('/api/patients/import-document',
     } catch (err) {
       console.error('Error importing patient document:', err);
       res.status(500).json({ error: 'Could not add this patient.' });
+    }
+  });
+
+// Bulk chart import, one file per request: a patient's chart or notes exported from
+// the clinic's software (PDF or a photo). Attached to an existing patient
+// (patientId) or a new one (first name). With consent=1 the clinic records that the
+// patient agreed to AI review, so Between reads the chart now and writes the main
+// concern and key facts into the private note (only if that note is empty);
+// without it the file waits, unread, until the patient agrees.
+app.post('/api/patients/import-chart',
+  express.raw({ type: () => true, limit: DOC_MAX_BYTES }),
+  requireDb, requireAuth, requireVerifiedClinician, requireClinicianSubscription,
+  async (req, res) => {
+    try {
+      const mime = (req.headers['content-type'] || '').split(';')[0].trim();
+      if (mime !== PDF_MIME && !DOC_IMAGE_MIMES.includes(mime)) {
+        return res.status(415).json({ error: 'Please upload a PDF or an image (JPG or PNG).' });
+      }
+      if (!req.body || !req.body.length) return res.status(400).json({ error: 'No file received.' });
+      let patient = null, created = false;
+      const pid = (req.query.patientId || '').toString();
+      if (pid) {
+        patient = await getPatient(req.clinician.id, pid);
+        if (!patient) return res.status(404).json({ error: 'Patient not found.' });
+      } else {
+        const name = (req.query.name || '').toString().trim().split(/\s+/)[0].slice(0, 40);
+        if (!name) return res.status(400).json({ error: 'A first name is required.' });
+        const cap = patientCapForClinician(req.clinician);
+        if (cap != null && (await countActivePatients(req.clinician.id)) >= cap) {
+          return res.status(403).json({ error: `You've reached the ${cap}-patient limit on your plan.`, code: 'patient_limit_reached', limit: cap });
+        }
+        patient = await createPatient(req.clinician.id, name, generateInviteCode(), clinicianPatientNoun(req.clinician));
+        created = true;
+      }
+      // Record the clinic's consent, but never over a patient's own "no".
+      const wantsConsent = req.query.consent === '1';
+      const declined = !!patient.consent_recorded_at && !patient.ai_consent_enabled;
+      if (wantsConsent && !patient.ai_consent_enabled && !declined) {
+        patient = (await setPatientConsent(req.clinician.id, patient.id, true, 'v1-clinician-recorded-import')) || patient;
+      }
+      const docId = await storePatientDocument(patient.id, { uploadedBy: 'clinician', filename: safeDocFilename(req.headers['x-filename']), mime, data: req.body });
+      const reading = !!patient.ai_consent_enabled;
+      const clinicianId = req.clinician.id, patientId = patient.id;
+      (async () => { await noteFromChart(clinicianId, patientId, await runDocInterpretation(docId)); })()
+        .catch(e => console.error('Chart import review failed:', e && e.message));
+      res.status(201).json({ patient: { id: patient.id, display_name: patient.display_name }, created, reading, declined });
+    } catch (err) {
+      console.error('Error importing chart:', err);
+      res.status(500).json({ error: 'Could not import this chart.' });
     }
   });
 

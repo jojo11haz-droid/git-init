@@ -260,6 +260,7 @@ const FR = {
   "Could not add patients.": "Impossible d'ajouter les patients.",
   "A first name is required.": "Un prénom est requis.",
   "Could not add this patient.": "Impossible d'ajouter cette personne.",
+  "Could not import this chart.": "Impossible d'importer ce dossier.",
   "Document not found.": "Document introuvable.",
   "Could not load the document.": "Impossible de charger le document.",
   "Could not delete the document.": "Impossible de supprimer le document.",
