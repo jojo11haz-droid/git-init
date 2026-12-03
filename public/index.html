@@ -3191,6 +3191,11 @@
   .btw-chart-row input[type=text],.btw-chart-row select{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;background:var(--panel,#fff);color:var(--ink);}
   .btw-chart-row .st{grid-column:1 / -1;font-size:12px;}
   .btw-chart-row .st.ok{color:var(--moss);} .btw-chart-row .st.err{color:var(--clay);}
+  .btw-chart-step{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
+  .btw-chart-step b{display:block;font-size:14px;margin-bottom:4px;color:var(--ink);}
+  .btw-chart-step > span{display:block;font-size:12.5px;line-height:1.5;color:var(--ink-soft);}
+  .btw-chart-step-btns{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;}
+  .btw-chart-step .btw-data-how{margin-top:8px;}
   .btw-chart-consent{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:12.5px;line-height:1.5;color:var(--ink);}
   .btw-chart-consent input{margin-top:3px;flex:none;}
   @media (max-width:560px){ .btw-chart-row{grid-template-columns:1fr 1fr;} .btw-chart-row .fn{grid-column:1 / -1;} }
@@ -3765,9 +3770,26 @@
     <div class="btw-modal">
       <button class="btw-modal-close" data-close="btwChartOverlay" type="button" aria-label="Close">✕</button>
       <div class="btw-modal-eyebrow">Import patient charts</div>
-      <h2>Check who each chart belongs to</h2>
-      <div style="font-size:12.5px;color:var(--ink-soft);line-height:1.55;margin-bottom:12px;">One file per patient. Between guessed each first name from the file name and matched it to your caseload. Fix any that are wrong, then import. Each chart is kept on that patient’s record.</div>
-      <input type="file" id="btwChartFile" accept="application/pdf,image/jpeg,image/png,image/webp" multiple style="display:none;">
+      <h2 id="btwChartH">Bring in every chart at once</h2>
+      <div id="btwChartLead" style="font-size:12.5px;color:var(--ink-soft);line-height:1.55;margin-bottom:12px;" hidden>Between matched each chart to a patient. Fix any that are wrong, then import. Each chart is kept on that patient’s record.</div>
+      <input type="file" id="btwChartFile" accept="application/pdf,image/jpeg,image/png,image/webp,.zip,application/zip,application/x-zip-compressed" multiple style="display:none;">
+      <div id="btwChartIntro">
+        <div class="btw-chart-step"><b>1. Ask your clinic software for all your charts at once</b>
+          <span>It’s one request, not one chart at a time. On Jane, the account owner asks Jane Support for a “batch chart export”: we wrote the email for you.</span>
+          <div class="btw-chart-step-btns"><button type="button" class="btw-docs-btn" id="btwChartAskJane">Ask Jane for me</button></div>
+          <details class="btw-data-how"><summary>Another software?</summary>
+            <ul class="btw-data-sw">
+              <li><b>Cliniko</b><span>Settings, Data exports: export the treatment notes (no need to ask anyone).</span></li>
+              <li><b>Noterro</b><span>Email Noterro support from the clinic’s admin address and ask for a batch export of clinical notes.</span></li>
+              <li><b>Juvonno</b><span>Reports: export the charts, 1,000 at a time.</span></li>
+              <li><b>Anything else</b><span>Ask their support for a full export of patient charts as PDF files.</span></li>
+            </ul></details>
+        </div>
+        <div class="btw-chart-step"><b>2. Drop in the file you receive</b>
+          <span>The zip file as it comes, or the PDFs. Between opens it, matches each chart to the right patient (using Jane’s spreadsheet when it’s there) and shows you the list to check.</span>
+          <div class="btw-chart-step-btns"><button type="button" class="btw-send" id="btwChartPick">Choose the file</button></div>
+        </div>
+      </div>
       <div id="btwChartList"></div>
       <label class="btw-chart-consent"><input type="checkbox" id="btwChartConsent"> <span>These patients agreed that Between’s AI can read their file. Between then fills in each person’s main concern and key facts in your private note. Without this, the charts are kept and read once each patient agrees in the app.</span></label>
       <div id="btwChartStatus" style="display:none;font-size:12.5px;margin:10px 0;"></div>
@@ -7213,6 +7235,27 @@
     "Want to bring in the people you already see? It’s optional: you can start from scratch, and import anytime later from Import & export.":"Voulez-vous ajouter les personnes que vous suivez déjà ? C’est facultatif : vous pouvez partir de zéro, et importer plus tard depuis Importer et exporter.",
     "The chart or notes PDFs from your clinic software, one per patient. Between matches each file to a patient and fills in the main concern and key facts for you to check.":"Les dossiers ou notes en PDF tirés de votre logiciel de clinique, un par personne. Between associe chaque fichier à la bonne personne et remplit le motif principal et les faits clés, que vous vérifiez.",
     "Check who each chart belongs to":"Vérifiez à qui appartient chaque dossier",
+    "Bring in every chart at once":"Importez tous vos dossiers d’un coup",
+    "Between matched each chart to a patient. Fix any that are wrong, then import. Each chart is kept on that patient’s record.":"Between a associé chaque dossier à une personne. Corrigez au besoin, puis importez. Chaque dossier est conservé dans la fiche de la personne.",
+    "1. Ask your clinic software for all your charts at once":"1. Demandez tous vos dossiers d’un coup à votre logiciel de clinique",
+    "It’s one request, not one chart at a time. On Jane, the account owner asks Jane Support for a “batch chart export”: we wrote the email for you.":"C’est une seule demande, pas un dossier à la fois. Sur Jane, la personne propriétaire du compte demande au soutien de Jane une « exportation complète des dossiers » : le courriel est déjà écrit pour vous.",
+    "Ask Jane for me":"Demander à Jane pour moi",
+    "Another software?":"Un autre logiciel ?",
+    "Settings, Data exports: export the treatment notes (no need to ask anyone).":"Paramètres, Exportations de données : exportez les notes de traitement (pas besoin de demander à qui que ce soit).",
+    "Email Noterro support from the clinic’s admin address and ask for a batch export of clinical notes.":"Écrivez au soutien de Noterro depuis l’adresse d’administration de la clinique et demandez une exportation complète des notes cliniques.",
+    "Reports: export the charts, 1,000 at a time.":"Rapports : exportez les dossiers, 1 000 à la fois.",
+    "Ask their support for a full export of patient charts as PDF files.":"Demandez à leur soutien une exportation complète des dossiers patients en fichiers PDF.",
+    "2. Drop in the file you receive":"2. Déposez le fichier reçu",
+    "The zip file as it comes, or the PDFs. Between opens it, matches each chart to the right patient (using Jane’s spreadsheet when it’s there) and shows you the list to check.":"Le fichier zip tel quel, ou les PDF. Between l’ouvre, associe chaque dossier à la bonne personne (grâce au fichier Excel de Jane quand il est là) et vous montre la liste à vérifier.",
+    "Choose the file":"Choisir le fichier",
+    "Opening your file…":"Ouverture du fichier…",
+    "This zip file could not be opened.":"Ce fichier zip n’a pas pu être ouvert.",
+    "This zip file is too large to open here. Unzip it, then choose the PDFs.":"Ce fichier zip est trop volumineux pour être ouvert ici. Décompressez-le, puis choisissez les PDF.",
+    "This zip file is password-protected. Unzip it, then choose the PDFs.":"Ce fichier zip est protégé par un mot de passe. Décompressez-le, puis choisissez les PDF.",
+    "This browser can’t open zip files. Unzip it, then choose the PDFs.":"Ce navigateur ne peut pas ouvrir les fichiers zip. Décompressez-le, puis choisissez les PDF.",
+    "No charts (PDF or images) found in that file.":"Aucun dossier (PDF ou image) trouvé dans ce fichier.",
+    "matched using the export’s spreadsheet.":"associés grâce au fichier Excel de l’exportation.",
+    "Up to 500 charts at a time. Import these, then add the rest.":"Jusqu’à 500 dossiers à la fois. Importez ceux-ci, puis ajoutez le reste.",
     "One file per patient. Between guessed each first name from the file name and matched it to your caseload. Fix any that are wrong, then import. Each chart is kept on that patient’s record.":"Un fichier par personne. Between a deviné chaque prénom à partir du nom du fichier et l’a associé à votre liste. Corrigez au besoin, puis importez. Chaque dossier est conservé dans la fiche de la personne.",
     "These patients agreed that Between’s AI can read their file. Between then fills in each person’s main concern and key facts in your private note. Without this, the charts are kept and read once each patient agrees in the app.":"Ces personnes ont accepté que l’IA de Between lise leur dossier. Between remplit alors le motif principal et les faits clés de chacune dans votre note privée. Sinon, les dossiers sont conservés et lus quand chaque personne donne son accord dans l’app.",
     "Import charts":"Importer les dossiers",
@@ -14450,6 +14493,9 @@
 
   async function loadPatients(){
     state.patients = await api('GET', '/api/patients');
+    // First time on an empty caseload (known only now the list has loaded):
+    // offer the import right away, once per device.
+    if(isTherapist() && state.patients.length === 0 && window.btwMaybeProWelcome) window.btwMaybeProWelcome();
     if(!state.patients.find(p=>p.id===state.selectedPatientId)){
       state.selectedPatientId = state.patients.length ? state.patients[0].id : null;
     }
@@ -17987,27 +18033,32 @@
       const click = function(id){ const x = document.getElementById(id); if(x) x.click(); };
       const w = b.getAttribute('data-welcome');
       if(w === 'list') click('btwImportFile');
-      else if(w === 'charts') click('btwChartFile');
+      else if(w === 'charts'){ if(window.btwOpenCharts) window.btwOpenCharts(); }
       else if(w === 'add') click('btwAddPatient');
       else if(w === 'cal'){ click('btwDataBtn'); setTimeout(function(){ const u = document.getElementById('btwCalUrl'); if(u) u.focus(); }, 150); }
     });
   })();
 
-  // Bulk chart import: one chart or notes file per patient (from Jane, Cliniko or
-  // any clinic software). The first name is guessed from the file name and matched
-  // to the caseload; the clinician checks each row, then every file is sent on its
-  // own and kept on that patient's record.
+  // Bulk chart import: every patient's chart from the clinic software at once.
+  // Step 1 helps the clinic ask for one batch export (an email to Jane, written
+  // for them); step 2 takes the file they receive: a zip as it comes (opened in
+  // the browser) or the PDFs. Each chart is matched to a patient using the export's
+  // spreadsheet when there is one (Jane sends an Excel file listing each chart's
+  // patient), else the folder or file name. The clinician checks the list, then
+  // each file is sent on its own and kept on that patient's record.
   (function(){
     const ov = document.getElementById('btwChartOverlay'), input = document.getElementById('btwChartFile');
     const list = document.getElementById('btwChartList'), go = document.getElementById('btwChartGo');
     const more = document.getElementById('btwChartMore'), consent = document.getElementById('btwChartConsent');
-    const status = document.getElementById('btwChartStatus');
+    const status = document.getElementById('btwChartStatus'), intro = document.getElementById('btwChartIntro');
+    const head = document.getElementById('btwChartH'), lead = document.getElementById('btwChartLead');
     if(!ov || !input || !list || !go) return;
     let rows = [];
-    const MAX = 200;
+    const MAX = 500;
+    const CHART_RE = /\.(pdf|jpe?g|png|webp)$/i, SHEET_RE = /\.(csv|xlsx|xlsm)$/i;
     function setStatus(msg, kind){ status.style.display = msg ? '' : 'none'; status.textContent = msg || ''; status.style.color = kind === 'err' ? 'var(--clay)' : 'var(--moss)'; }
-    const SKIP = /^(chart|charts|notes?|note|dossier|dossiers|patient|patients|client|clients|export|exports|file|fichier|scan|report|rapport|treatment|traitement|soap|intake|initial|eval|evaluation|évaluation|assessment|summary|resume|résumé|pdf|img|image|copy|copie|final|draft|the|le|la|les|de|du|des|and|et)$/i;
-    // First name from a file name: "Rivera, Maya - Chart.pdf" → Maya,
+    const SKIP = /^(chart|charts|notes?|note|dossier|dossiers|patient|patients|client|clients|export|exports|batch|file|files|fichier|fichiers|scan|report|rapport|treatment|traitement|soap|intake|initial|eval|evaluation|évaluation|assessment|summary|resume|résumé|pdf|img|image|copy|copie|final|draft|entries|entry|the|le|la|les|de|du|des|and|et)$/i;
+    // First name from a file or folder name: "Rivera, Maya - Chart.pdf" → Maya,
     // "Maya_Rivera_notes_2026-11-02.pdf" → Maya.
     function guessName(fn){
       let b = String(fn || '').replace(/\.[^.]+$/, '');
@@ -18016,6 +18067,12 @@
       const words = b.split(/[^\p{L}'’-]+/u).filter(function(w){ return w.length >= 2 && !SKIP.test(w); });
       const w = words[0] || '';
       return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase().slice(0, 39) : '';
+    }
+    function firstOf(v){
+      v = String(v || '').trim(); if(!v) return '';
+      if(v.indexOf(',') >= 0) v = v.split(',')[1] || '';           // "Last, First"
+      v = v.trim().split(/\s+/)[0].replace(/[^\p{L}'’-]/gu, '').slice(0, 40);
+      return v.length >= 2 ? v.charAt(0).toUpperCase() + v.slice(1) : '';
     }
     function active(){ return (state.patients || []).filter(function(p){ return !p.left_at; }); }
     function matchFor(name){
@@ -18027,7 +18084,13 @@
       return '<option value="">' + esc(t('New patient')) + '</option>' + active().slice().sort(function(a, b){ return String(a.display_name).localeCompare(String(b.display_name)); })
         .map(function(p){ return '<option value="' + esc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(p.display_name) + '</option>'; }).join('');
     }
+    function mode(listing){
+      intro.hidden = listing; if(lead) lead.hidden = !listing;
+      if(head) head.textContent = listing ? t('Check who each chart belongs to') : t('Bring in every chart at once');
+      [consent && consent.closest('label'), go, more].forEach(function(x){ if(x) x.style.display = listing ? '' : 'none'; });
+    }
     function render(){
+      mode(rows.length > 0);
       list.innerHTML = rows.map(function(r, i){
         return '<div class="btw-chart-row" data-i="' + i + '"><span class="fn" title="' + esc(r.file.name) + '">' + esc(r.file.name) + '</span>' +
           '<input type="text" maxlength="40" value="' + esc(r.name) + '" aria-label="' + esc(t('First name')) + '" data-f="name"' + (r.done ? ' disabled' : '') + '>' +
@@ -18038,6 +18101,7 @@
       go.disabled = !left;
       go.textContent = left ? t('Import charts') + ' (' + left + ')' : t('Import charts');
     }
+    window.btwOpenCharts = function(){ if(!rows.length) setStatus(''); render(); ov.style.display = 'flex'; };
     list.addEventListener('input', function(e){
       const row = e.target.closest('.btw-chart-row'); if(!row) return;
       const r = rows[+row.dataset.i]; if(!r) return;
@@ -18047,25 +18111,142 @@
       const row = e.target.closest('.btw-chart-row'); if(!row || e.target.dataset.f !== 'pid') return;
       const r = rows[+row.dataset.i]; if(r) r.pid = e.target.value;
     });
-    input.addEventListener('change', function(){
-      const files = [].slice.call(input.files || []).filter(function(f){ return /^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type) || /\.(pdf|jpe?g|png|webp)$/i.test(f.name); });
-      input.value = '';
-      if(!files.length) return;
+
+    // ---- Opening a zip in the browser (no outside library): the files are read
+    // from the zip's central directory and inflated with DecompressionStream.
+    async function unzip(file){
+      const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      let eocd = -1;
+      for(let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--){ if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; } }
+      if(eocd < 0) throw new Error(t('This zip file could not be opened.'));
+      const count = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true);
+      if(p === 0xFFFFFFFF || count === 0xFFFF) throw new Error(t('This zip file is too large to open here. Unzip it, then choose the PDFs.'));
+      const dec = new TextDecoder('utf-8'), out = [];
+      for(let k = 0; k < count && p + 46 <= buf.length; k++){
+        if(dv.getUint32(p, true) !== 0x02014b50) break;
+        const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true);
+        const nLen = dv.getUint16(p + 28, true), xLen = dv.getUint16(p + 30, true), cLen = dv.getUint16(p + 32, true), local = dv.getUint32(p + 42, true);
+        const path = dec.decode(buf.subarray(p + 46, p + 46 + nLen));
+        p += 46 + nLen + xLen + cLen;
+        const base = path.split('/').pop();
+        if(!base || /\/$/.test(path) || /(^|\/)(__MACOSX|\.)/.test(path) || base.charAt(0) === '.') continue;
+        if(!CHART_RE.test(base) && !SHEET_RE.test(base)) continue;
+        if(flags & 1) throw new Error(t('This zip file is password-protected. Unzip it, then choose the PDFs.'));
+        const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+        const raw = buf.subarray(start, start + size);
+        if(method !== 0 && method !== 8) continue;
+        if(method === 8 && typeof DecompressionStream === 'undefined') throw new Error(t('This browser can’t open zip files. Unzip it, then choose the PDFs.'));
+        const type = /\.pdf$/i.test(base) ? 'application/pdf' : /\.png$/i.test(base) ? 'image/png' : /\.webp$/i.test(base) ? 'image/webp' : /\.jpe?g$/i.test(base) ? 'image/jpeg' : '';
+        out.push({ name: base, path: path, type: type, arrayBuffer: async function(){
+          if(method === 0) return raw.slice().buffer;
+          return await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+        } });
+      }
+      return out;
+    }
+    // ---- The export's spreadsheet: for each row, the chart file it names and the
+    // patient's first name. Returns { 'file name in lower case': 'First' }.
+    function parseRows(text){
+      text = String(text || '').replace(/^﻿/, '');
+      const headLine = text.split(/\r?\n/, 1)[0] || '';
+      const delim = [',', ';', '\t'].sort(function(a, b){ return headLine.split(b).length - headLine.split(a).length; })[0];
+      const rowsOut = []; let row = [], cell = '', q = false;
+      for(let i = 0; i < text.length; i++){
+        const ch = text[i];
+        if(q){ if(ch === '"'){ if(text[i+1] === '"'){ cell += '"'; i++; } else q = false; } else cell += ch; }
+        else if(ch === '"') q = true;
+        else if(ch === delim){ row.push(cell); cell = ''; }
+        else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && text[i+1] === '\n') i++; row.push(cell); cell = ''; if(row.some(function(c){ return c.trim(); })) rowsOut.push(row); row = []; }
+        else cell += ch;
+      }
+      row.push(cell); if(row.some(function(c){ return c.trim(); })) rowsOut.push(row);
+      return rowsOut;
+    }
+    async function indexFrom(sheets, charts){
+      const byBase = {};
+      charts.forEach(function(c){ byBase[c.name.toLowerCase()] = true; byBase[c.name.toLowerCase().replace(/\.[^.]+$/, '')] = true; });
+      const map = {};
+      for(const sh of sheets){
+        let text = '';
+        try { const buf = await sh.arrayBuffer(); const f = new File([buf], sh.name); text = await btwFileText(f); } catch(_){ continue; }
+        const rs = parseRows(text); if(rs.length < 2) continue;
+        const norm = function(h){ return String(h || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]+/g, ' ').trim(); };
+        const cols = btwNameCols(rs[0].map(norm));
+        if(cols.pref < 0 && cols.first < 0 && cols.full < 0) continue;
+        rs.slice(1).forEach(function(r){
+          const who = firstOf(btwRowName(r, cols)); if(!who) return;
+          r.forEach(function(c){
+            const v = String(c || '').trim().split(/[\\/]/).pop().toLowerCase(); if(!v) return;
+            if(byBase[v]) map[v] = who; else if(byBase[v.replace(/\.[^.]+$/, '')]) map[v.replace(/\.[^.]+$/, '')] = who;
+          });
+        });
+      }
+      return map;
+    }
+    async function addFiles(files){
+      setStatus(t('Opening your file…'), 'ok'); mode(true);
+      const charts = [], sheets = [];
+      for(const f of files){
+        if(/\.zip$/i.test(f.name) || /zip/.test(f.type)){
+          try { (await unzip(f)).forEach(function(e){ (CHART_RE.test(e.name) ? charts : sheets).push(e); }); }
+          catch(e){ setStatus((e && e.message) || t('This zip file could not be opened.'), 'err'); if(!rows.length) mode(false); return; }
+        } else if(CHART_RE.test(f.name) || /^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type)){ charts.push({ name: f.name, path: f.name, type: f.type, arrayBuffer: function(){ return f.arrayBuffer(); } }); }
+        else if(SHEET_RE.test(f.name)){ sheets.push({ name: f.name, path: f.name, arrayBuffer: function(){ return f.arrayBuffer(); } }); }
+      }
+      if(!charts.length){ setStatus(t('No charts (PDF or images) found in that file.'), 'err'); if(!rows.length) mode(false); return; }
+      const index = sheets.length ? await indexFrom(sheets, charts) : {};
+      // One folder per patient? Then the folder name is the patient.
+      const parents = new Set(charts.map(function(c){ const parts = c.path.split('/'); return parts.length > 1 ? parts[parts.length - 2] : ''; }));
+      const byFolder = parents.size > 1;
       const room = MAX - rows.length;
-      files.slice(0, Math.max(0, room)).forEach(function(f){ const n = guessName(f.name); rows.push({ file: f, name: n, pid: matchFor(n) }); });
-      setStatus(files.length > room ? t('Up to 200 files at a time. Import these, then add the rest.') : '', 'err');
-      ov.style.display = 'flex'; render();
+      let fromIndex = 0;
+      charts.slice(0, Math.max(0, room)).forEach(function(c){
+        const k = c.name.toLowerCase(), k2 = k.replace(/\.[^.]+$/, '');
+        const parts = c.path.split('/'), folder = parts.length > 1 ? parts[parts.length - 2] : '';
+        let n = index[k] || index[k2] || '';
+        if(n) fromIndex++;
+        if(!n && byFolder && folder) n = guessName(folder);
+        if(!n) n = guessName(c.name);
+        rows.push({ file: c, name: n, pid: matchFor(n) });
+      });
+      let msg = '';
+      if(fromIndex) msg = fromIndex + ' ' + t('matched using the export’s spreadsheet.') + ' ';
+      if(charts.length > room) msg += t('Up to 500 charts at a time. Import these, then add the rest.');
+      setStatus(msg.trim(), charts.length > room ? 'err' : 'ok');
+      render();
+    }
+    input.addEventListener('change', function(){
+      const files = [].slice.call(input.files || []); input.value = '';
+      if(!files.length) return;
+      ov.style.display = 'flex';
+      addFiles(files);
     });
     if(more) more.addEventListener('click', function(){ input.click(); });
-    ov.addEventListener('click', function(e){ if(e.target.closest('[data-close="btwChartOverlay"]')){ rows = []; list.innerHTML = ''; setStatus(''); } });
+    const pick = document.getElementById('btwChartPick'); if(pick) pick.addEventListener('click', function(){ input.click(); });
+    // Step 1: the email to Jane Support, written in the page's language.
+    const ask = document.getElementById('btwChartAskJane');
+    if(ask) ask.addEventListener('click', function(){
+      const me = (state.me && state.me.name) || '';
+      const fr = curLang === 'fr';
+      const subject = fr ? 'Demande d’exportation complète des dossiers (batch export)' : 'Request for a batch chart export';
+      const body = fr
+        ? 'Bonjour l’équipe Jane,\n\nJe suis la personne propriétaire du compte de notre clinique. Pourriez-vous préparer une exportation complète (batch export) des dossiers de tous nos patients : les notes de dossier en PDF, avec le fichier Excel qui associe chaque dossier à son patient ?\n\nNous importons nos dossiers dans un autre outil utilisé par notre clinique.\n\nMerci beaucoup,\n' + me
+        : 'Hello Jane team,\n\nI’m the account owner for our clinic. Could you please prepare a batch export of all our patients’ charts: the chart notes as PDFs, with the spreadsheet that matches each chart to its patient?\n\nWe’re bringing our records into another tool our clinic uses.\n\nThank you,\n' + me;
+      window.location.href = 'mailto:support@janeapp.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    });
+    ov.addEventListener('click', function(e){ if(e.target.closest('[data-close="btwChartOverlay"]')){ rows = []; list.innerHTML = ''; setStatus(''); mode(false); } });
     go.addEventListener('click', async function(){
       const todo = rows.filter(function(r){ return !r.done; });
       if(todo.some(function(r){ return !r.pid && !String(r.name || '').trim(); })){ setStatus(t('Add a first name for each new patient.'), 'err'); return; }
       go.disabled = true; if(more) more.disabled = true;
       let n = 0, made = 0, added = 0, reading = 0, failed = 0, capped = false;
+      // Several charts for one new person: the first creates them, the rest join.
+      const madeNow = {};
       for(const r of todo){
         n++; setStatus(t('Importing') + ' ' + n + ' / ' + todo.length + '…', 'ok');
         try{
+          const nk = String(r.name || '').trim().toLowerCase();
+          if(!r.pid && madeNow[nk]) r.pid = madeNow[nk];
           const q = (r.pid ? 'patientId=' + encodeURIComponent(r.pid) : 'name=' + encodeURIComponent(String(r.name).trim())) + (consent.checked ? '&consent=1' : '');
           const resp = await fetch('/api/patients/import-chart?' + q, { method:'POST', headers:{ 'Content-Type': r.file.type || 'application/pdf', 'x-filename': (r.file.name || 'chart').replace(/[^\x20-\x7E]/g, '').slice(0, 80) || 'chart' }, body: await r.file.arrayBuffer() });
           const data = await resp.json().catch(function(){ return {}; });
@@ -18073,6 +18254,7 @@
           if(!resp.ok) throw new Error(data.error || t('Could not import this chart.'));
           r.done = true; r.ok = true; if(data.created) made++; else added++; if(data.reading) reading++;
           r.pid = data.patient && data.patient.id || r.pid;
+          if(data.created && nk) madeNow[nk] = r.pid;
           r.msg = (data.created ? t('Added as a new patient.') : t('Added to') + ' ' + (data.patient && data.patient.display_name || '') + '.') +
             ' ' + (data.reading ? t('Being read now.') : data.declined ? t('Kept unread: this patient said no to AI review.') : t('Kept unread until they agree to AI review.'));
         }catch(e){ failed++; r.ok = false; r.msg = (e && e.message) || t('Could not import this chart.'); }
@@ -18484,7 +18666,7 @@
       const act = a.getAttribute('data-dataact');
       const click = function(id){ const x = document.getElementById(id); if(x) x.click(); };
       if(act === 'list') click('btwImportFile');
-      else if(act === 'charts') click('btwChartFile');
+      else if(act === 'charts'){ if(window.btwOpenCharts) window.btwOpenCharts(); }
       else if(act === 'sched') click('btwScheduleFile');
       else if(act === 'caseload') click('btwCaseExportBtn');
       else if(act === 'record') downloadPatientRecord(selectedPatient(), 'csv');
@@ -21747,13 +21929,12 @@
       el.innerHTML = ((state.patients||[]).length === 0) ? clinicianOnboardingHtml() : esc(t('No patients yet, add your first patient to start receiving check-ins.'));
       const ob = document.getElementById('btwOnboardAdd');
       if(ob) ob.addEventListener('click', function(){ const b = document.getElementById('btwAddPatient'); if(b) b.click(); });
-      [['btwOnboardImport', 'btwImportFile'], ['btwOnboardCharts', 'btwChartFile']].forEach(function(pr){
+      const oc = document.getElementById('btwOnboardCharts'); if(oc) oc.addEventListener('click', function(){ if(window.btwOpenCharts) window.btwOpenCharts(); });
+      [['btwOnboardImport', 'btwImportFile']].forEach(function(pr){
         const x = document.getElementById(pr[0]); if(x) x.addEventListener('click', function(){ const f = document.getElementById(pr[1]); if(f) f.click(); });
       });
       const ot = document.getElementById('btwOnboardTour');
       if(ot) ot.addEventListener('click', function(){ if(window.btwStartTour) window.btwStartTour(); });
-      // First time on an empty caseload: offer the import right away (once per device).
-      if(isTherapist() && (state.patients || []).length === 0 && window.btwMaybeProWelcome) window.btwMaybeProWelcome();
       return;
     }
     if(list.length===0){
