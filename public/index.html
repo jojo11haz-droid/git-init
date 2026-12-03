@@ -3757,7 +3757,7 @@
       <button type="button" class="btw-data-act" data-welcome="charts"><b>Import patient charts</b><span>One chart or notes PDF per patient. Between fills in each person’s main concern for you to check.</span></button>
       <button type="button" class="btw-data-act" data-welcome="cal"><b>Connect your calendar</b><span>Paste your booking software’s calendar link once, and “In clinic today” fills itself every morning.</span></button>
       <button type="button" class="btw-data-act" data-welcome="add"><b>Add one person</b><span>A first name is all you need. Between gives you an invite code to share.</span></button>
-      <button type="button" class="btw-nav-btn" data-close="btwProWelcome" style="margin-top:6px;">Later</button>
+      <button type="button" class="btw-nav-btn" data-close="btwProWelcome" style="margin-top:6px;">No thanks, I’ll start from scratch</button>
     </div>
   </div>
 
@@ -7209,8 +7209,8 @@
     "Paste your booking software’s calendar link once, and “In clinic today” fills itself every morning.":"Collez une fois le lien de calendrier de votre logiciel de rendez-vous, et « En clinique aujourd’hui » se remplit chaque matin.",
     "Add one person":"Ajouter une personne",
     "A first name is all you need. Between gives you an invite code to share.":"Un prénom suffit. Between vous donne un code d’invitation à partager.",
-    "Later":"Plus tard",
-    "Start by bringing in the people you already see. You can always do it later from Import & export.":"Commencez par ajouter les personnes que vous suivez déjà. Vous pourrez toujours le faire plus tard depuis Importer et exporter.",
+    "No thanks, I’ll start from scratch":"Non merci, je pars de zéro",
+    "Want to bring in the people you already see? It’s optional: you can start from scratch, and import anytime later from Import & export.":"Voulez-vous ajouter les personnes que vous suivez déjà ? C’est facultatif : vous pouvez partir de zéro, et importer plus tard depuis Importer et exporter.",
     "The chart or notes PDFs from your clinic software, one per patient. Between matches each file to a patient and fills in the main concern and key facts for you to check.":"Les dossiers ou notes en PDF tirés de votre logiciel de clinique, un par personne. Between associe chaque fichier à la bonne personne et remplit le motif principal et les faits clés, que vous vérifiez.",
     "Check who each chart belongs to":"Vérifiez à qui appartient chaque dossier",
     "One file per patient. Between guessed each first name from the file name and matched it to your caseload. Fix any that are wrong, then import. Each chart is kept on that patient’s record.":"Un fichier par personne. Between a deviné chaque prénom à partir du nom du fichier et l’a associé à votre liste. Corrigez au besoin, puis importez. Chaque dossier est conservé dans la fiche de la personne.",
@@ -17974,7 +17974,7 @@
     const lead = document.getElementById('btwProWelcomeLead');
     window.btwShowProWelcome = function(msg){
       try { localStorage.setItem('btw_pro_welcome', '1'); } catch(_){}
-      if(lead) lead.textContent = (msg ? msg + ' ' : '') + t('Start by bringing in the people you already see. You can always do it later from Import & export.');
+      if(lead) lead.textContent = (msg ? msg + ' ' : '') + t('Want to bring in the people you already see? It’s optional: you can start from scratch, and import anytime later from Import & export.');
       ov.style.display = 'flex';
     };
     window.btwMaybeProWelcome = function(){
