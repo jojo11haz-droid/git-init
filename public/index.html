@@ -13948,6 +13948,7 @@
     if(billCheckBtn) billCheckBtn.style.display = (asTherapist && siteOwner) ? '' : 'none';
     const outreachBtn = document.getElementById('btwOutreachBtn');
     if(outreachBtn) outreachBtn.style.display = (asTherapist && siteOwner) ? '' : 'none';
+    if(asTherapist && siteOwner && window.btwOrRestore) window.btwOrRestore();
     const engBtn = document.getElementById('btwEngagementBtn');
     if(engBtn) engBtn.style.display = (asTherapist && siteOwner) ? '' : 'none';
     const notifBtn = document.getElementById('btwNotifBtn');
@@ -16696,6 +16697,33 @@
     ov.addEventListener('click', function(e){ if(!e.target.closest('.btw-or-menu') && !e.target.closest('[data-oract="menu"]')) closeMenus(); });
     ov.addEventListener('keydown', function(e){ if(e.key === 'Escape' && (!$o('btwOrCompose').hidden || !$o('btwOrForm').hidden)){ e.stopPropagation(); closeSheets(); } }, true);
     btn.addEventListener('click', function(){ closeSheets(); tab = 'today'; liF = 'all'; $o('btwOrSearch').value = ''; ov.style.display = 'flex'; load(); });
+    // Coming back from the LinkedIn app (or Mail, or the phone), iPad Safari often reloads the
+    // page from scratch. Remember where the owner was (open, tab, filters, search, scroll) for
+    // this tab, and put them back there after the reload.
+    const OR_KEY = 'btw_or_state';
+    function saveSpot(){
+      try {
+        const open = ov.style.display === 'flex';
+        if(!open){ sessionStorage.removeItem(OR_KEY); return; }
+        sessionStorage.setItem(OR_KEY, JSON.stringify({ tab: tab, prof: prof, liF: liF, q: $o('btwOrSearch').value || '', y: $o('btwOrList').scrollTop || 0, at: Date.now() }));
+      } catch(_){}
+    }
+    let spotT = null;
+    $o('btwOrList').addEventListener('scroll', function(){ clearTimeout(spotT); spotT = setTimeout(saveSpot, 250); }, { passive:true });
+    ov.addEventListener('click', function(){ setTimeout(saveSpot, 0); });
+    ov.addEventListener('input', function(){ setTimeout(saveSpot, 0); });
+    window.addEventListener('pagehide', saveSpot);
+    document.addEventListener('visibilitychange', function(){ if(document.hidden) saveSpot(); });
+    let restored = false;
+    window.btwOrRestore = async function(){
+      if(restored) return; restored = true;
+      let st = null; try { st = JSON.parse(sessionStorage.getItem(OR_KEY) || 'null'); } catch(_){}
+      if(!st || !(Date.now() - (st.at || 0) < 6 * 3600 * 1000)) return;
+      closeSheets(); tab = st.tab || 'today'; prof = st.prof || 'all'; liF = st.liF || 'all'; $o('btwOrSearch').value = st.q || '';
+      ov.style.display = 'flex';
+      await load();
+      requestAnimationFrame(function(){ $o('btwOrList').scrollTop = st.y || 0; });
+    };
   })();
 
   // Owner only: check every plan's Stripe price against how the site sells it.
