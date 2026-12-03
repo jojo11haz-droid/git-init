@@ -3412,6 +3412,7 @@
   .btw-or-tabs button .c{font-weight:500;opacity:.7;margin-left:3px;}
   .btw-or-right{display:flex;gap:8px;flex:1;justify-content:flex-end;min-width:240px;}
   .btw-or-right input{flex:1;max-width:260px;min-width:120px;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;font-family:var(--font-body);background:var(--panel);color:var(--ink);}
+  .btw-admin-badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--moss,#1E4C86);color:#fff;vertical-align:1px;}
   .btw-or-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 6px;margin:0 -2px;}
   .btw-or-group{margin:6px 0 14px;}
   .btw-or-group h4{display:flex;align-items:center;gap:8px;margin:0 0 7px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);font-weight:700;}
@@ -13909,7 +13910,9 @@
     if(window.__btwUpdateComposePain) window.__btwUpdateComposePain();
     const name = asTherapist ? state.me.name : (asPatient ? state.patient.display_name : '');
     authUserEl.style.display = signedIn ? '' : 'none';
-    authUserEl.innerHTML = signedIn ? `${esc(t('Signed in as'))} <strong>${esc(name)}</strong>` : '';
+    // The site owner reads as "J Haz" with an Admin badge, so it's clear which account holds the owner tools.
+    const ownerHere = asTherapist && siteOwner;
+    authUserEl.innerHTML = signedIn ? `${esc(t('Signed in as'))} <strong>${esc(ownerHere ? 'J Haz' : name)}</strong>` + (ownerHere ? ` <span class="btw-admin-badge">${esc(t('Admin'))}</span>` : '') : '';
     loginBtn.style.display = signedIn ? 'none' : '';
     if(signupBtn) signupBtn.style.display = signedIn ? 'none' : '';
     // Two-factor is a clinician feature for now.
