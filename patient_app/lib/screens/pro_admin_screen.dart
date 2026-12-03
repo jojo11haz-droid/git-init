@@ -9,6 +9,17 @@ import '../strings.dart';
 import '../theme.dart';
 import 'pro_widgets.dart';
 
+/// Opens a LinkedIn profile in the LinkedIn app when it's installed, and in the
+/// browser only when it isn't, so it never opens in both.
+Future<void> openLinkedIn(String url) async {
+  final uri = Uri.tryParse(url);
+  if (uri == null) return;
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalNonBrowserApplication)) return;
+  } catch (_) {}
+  await launchUrl(uri, mode: LaunchMode.externalApplication);
+}
+
 // The site owner's tools, the same as on the website: overview, licence
 // review, outreach, engagement, website traffic, demo requests, contact
 // messages, notifications, billing check, storage and test sends. The server
@@ -520,7 +531,7 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
               ),
             if ('${l['linkedin'] ?? ''}'.isNotEmpty)
               TextButton.icon(
-                onPressed: () => launchUrl(Uri.parse('${l['linkedin']}'), mode: LaunchMode.externalApplication),
+                onPressed: () => openLinkedIn('${l['linkedin']}'),
                 icon: const Icon(Icons.open_in_new_rounded, size: 16),
                 label: Text(s.tLiProfile),
               ),
@@ -865,7 +876,7 @@ class _LeadScreenState extends State<_LeadScreen> {
                 ),
               if (_c['linkedin']!.text.isNotEmpty)
                 OutlinedButton.icon(
-                  onPressed: () => launchUrl(Uri.parse(_c['linkedin']!.text.trim()), mode: LaunchMode.externalApplication),
+                  onPressed: () => openLinkedIn(_c['linkedin']!.text.trim()),
                   icon: const Icon(Icons.link_rounded, size: 18),
                   label: Text(s.tLeadLinkedin),
                 ),
