@@ -613,6 +613,12 @@ async function applyOutreachUpdates() {
            WHERE id = $1 AND li_ok = ''`, [u.id, u.li_ok]);
       } catch (e) {}
     }
+    // Sent them a LinkedIn message after they connected: filled once, only where the page has none.
+    if (isDay(u.li_msg)) {
+      try {
+        await pool.query(`UPDATE outreach_leads SET li_msg = $2, updated_at = now() WHERE id = $1 AND li_msg = ''`, [u.id, u.li_msg]);
+      } catch (e) {}
+    }
     const sets = []; const vals = [u.id];
     for (const f of OUTREACH_FILL) {
       if (!u[f]) continue;
