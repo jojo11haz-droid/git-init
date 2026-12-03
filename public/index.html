@@ -3476,6 +3476,10 @@
   .btw-or-hot b{color:var(--moss);} .btw-or-hot .who{display:flex;flex-wrap:wrap;gap:6px;}
   .btw-or-hot button{border:1px solid var(--moss);background:var(--panel);color:var(--moss);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:var(--font-body);}
   .btw-or-hot[hidden]{display:none;}
+  .btw-or-hot.li{background:var(--panel);border-color:#0a66c2;}
+  .btw-or-hot.li b{color:#0a66c2;}
+  .btw-or-hot.li button{border-color:#0a66c2;color:#0a66c2;}
+  .btw-or-hot.li button.done{border-color:var(--line);color:var(--ink-soft);font-weight:600;}
   .btw-or-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px;}
   .btw-or-chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--font-body);}
   .btw-or-chips button.on{background:var(--moss);border-color:var(--moss);color:#fff;}
@@ -6049,6 +6053,7 @@
         <div class="btw-or-funnel" id="btwOrFunnel"></div>
         <div class="btw-or-funnel btw-or-lifunnel" id="btwOrLiFunnel"></div>
         <div class="btw-or-hot" id="btwOrHot" hidden></div>
+        <div class="btw-or-hot li" id="btwOrLiNew" hidden></div>
         <div class="btw-or-hot bounce" id="btwOrBounce" hidden></div>
         <details class="btw-or-work" id="btwOrWork" hidden><summary>What’s working</summary><div id="btwOrWorkBody"></div></details>
         <div class="btw-or-tools">
@@ -16401,6 +16406,17 @@
       const hotL = leads.filter(l => l.status === 'replied'), bncL = leads.filter(bounced);
       const hot = $o('btwOrHot'), bnc = $o('btwOrBounce');
       hot.hidden = !hotL.length; bnc.hidden = !bncL.length;
+      // Accepted on LinkedIn in the last 14 days, newest first: the ones still to
+      // message stand out, the ones already messaged carry a check.
+      const liNew = $o('btwOrLiNew'), since = addDays(today(), -14);
+      const liNewL = leads.filter(l => l.li_ok && l.li_ok >= since).sort((a, b) => (!!a.li_msg - !!b.li_msg) || (a.li_ok < b.li_ok ? 1 : a.li_ok > b.li_ok ? -1 : 0));
+      liNew.hidden = !liNewL.length;
+      if(liNewL.length){
+        const toMsg = liNewL.filter(l => !l.li_msg).length;
+        liNew.innerHTML = '<span><b>' + (fr ? liNewL.length + (liNewL.length > 1 ? ' ont accepté sur LinkedIn' : ' a accepté sur LinkedIn') : liNewL.length + ' accepted on LinkedIn') + '</b>' +
+          esc(fr ? ' ces 14 derniers jours' + (toMsg ? ' : ' + toMsg + ' à qui écrire.' : '.') : ' in the last 14 days' + (toMsg ? ': ' + toMsg + ' to message.' : '.')) + '</span>' +
+          '<span class="who">' + liNewL.map(l => '<button type="button" data-orjump="' + esc(l.id) + '" data-ortabjump="linkedin"' + (l.li_msg ? ' class="done"' : '') + ' title="' + esc((fr ? 'Acceptée le ' : 'Accepted ') + fmt(l.li_ok)) + '">' + (l.li_msg ? '✓ ' : '') + esc(firstName(l) ? firstName(l) + ' · ' + l.name : l.name) + '</button>').join('') + '</span>';
+      }
       if(hotL.length) hot.innerHTML = '<span>🔥 <b>' + (fr ? hotL.length + (hotL.length > 1 ? ' cliniques ont répondu' : ' clinique a répondu') : hotL.length + (hotL.length > 1 ? ' clinics replied' : ' clinic replied')) + '</b>' + esc(fr ? ' : répondez-leur aujourd’hui.' : ': answer them today.') + '</span>' + chips(hotL);
       // What's working: replies per profession and per language, among clinics you've emailed.
       const ANS = { replied:1, trial:1, customer:1, not_interested:1 };
@@ -16654,7 +16670,7 @@
     // Banner chips: open the tab that holds the clinic, then scroll to and flash its card.
     ov.addEventListener('click', function(e){
       const b = e.target.closest('[data-orjump]'); if(!b) return;
-      tab = 'today'; prof = 'all'; liF = 'all'; $o('btwOrSearch').value = ''; render();
+      tab = b.dataset.ortabjump || 'today'; prof = 'all'; liF = 'all'; $o('btwOrSearch').value = ''; render();
       const el = $o('btwOrList').querySelector('.btw-or-lead[data-id="' + (window.CSS && CSS.escape ? CSS.escape(b.dataset.orjump) : b.dataset.orjump) + '"]');
       if(el){ el.scrollIntoView({ block:'center', behavior:'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); }
     });
