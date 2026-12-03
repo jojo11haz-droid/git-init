@@ -15332,7 +15332,7 @@
   const OWNER_FR = {
     'Owner':'Propriétaire', 'Owner · Licence review':'Propriétaire · Vérification des permis', 'Owner · Engagement':'Propriétaire · Participation',
     'Owner · Notifications':'Propriétaire · Notifications', 'Owner · Outreach':'Propriétaire · Prospection', 'Close':'Fermer',
-    'Loading…':'Chargement…', 'Sending…':'Envoi…', 'Checking…':'Vérification…', 'Working…':'En cours…', 'Save':'Enregistrer', 'Cancel':'Annuler', 'Undo':'Annuler', 'LinkedIn app didn’t open.':'L’app LinkedIn ne s’est pas ouverte.', 'Open on the web':'Ouvrir sur le Web',
+    'Loading…':'Chargement…', 'Sending…':'Envoi…', 'Checking…':'Vérification…', 'Working…':'En cours…', 'Save':'Enregistrer', 'Cancel':'Annuler', 'Undo':'Annuler',
     // licence review
     'Therapists':'Psychothérapeutes', 'Physios':'Physiothérapeutes', 'Physiotherapists':'Physiothérapeutes', 'Nutritionists':'Nutritionnistes',
     'Neuropsychologists':'Neuropsychologues', 'Speech therapists':'Orthophonistes', 'check registry ↗':'vérifier au registre ↗',
@@ -16036,6 +16036,13 @@
     // LinkedIn step for each clinic: no profile, to invite, invitation sent, connected (they accepted).
     // "Not found" (li_none) wins over a saved link: it's how a wrong or missing profile gets set aside.
     const liState = l => l.li_ok ? 'connected' : l.li_at ? 'sent' : l.li_none ? 'notfound' : l.linkedin ? 'toinvite' : 'none';
+    // iPhone / iPad: a profile link points straight at the LinkedIn app (linkedin://in/...), with
+    // no new tab, so Safari never opens a web copy alongside the app. Elsewhere it opens the web page.
+    const liIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    function liLinkAttrs(url){
+      const m = liIOS && String(url || '').match(/linkedin\.com\/(in|company)\/([^/?#]+)/i);
+      return m ? 'href="linkedin://' + m[1].toLowerCase() + '/' + esc(m[2]) + '"' : 'href="' + esc(url) + '" target="_blank" rel="noopener"';
+    }
     let liF = 'all', liPrevTab = null;
     const pool = () => leads.filter(l => (prof === 'all' || (l.profession || 'other') === prof) && (liF === 'all' || liState(l) === liF || (liF === 'haslink' && !!l.linkedin) || (liF === 'invited' && !!(l.li_at || l.li_ok))));
     let leads = [], tab = 'today', editing = null, composing = null, calling = null, bodyDirty = false, opened = false, undoFn = null;
@@ -16340,7 +16347,7 @@
       const liRow = '<div class="btw-or-li"><span class="lbl">in</span>' + (liState(l) === 'notfound'
         ? '<span class="btw-or-li-sent" title="Marked not found on LinkedIn">Not on LinkedIn</span><button type="button" class="btw-or-lib" data-oract="linoneundo" title="You found them after all">Undo</button>'
         : /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\//i.test(l.linkedin || '')
-        ? '<a class="btw-or-lib" href="' + esc(l.linkedin) + '" target="_blank" rel="noopener" title="Open their LinkedIn profile to connect or send a note">Open LinkedIn ↗</a>'
+        ? '<a class="btw-or-lib" ' + liLinkAttrs(l.linkedin) + ' title="Open their LinkedIn profile to connect or send a note">Open LinkedIn ↗</a>'
           + (l.li_ok ? '<span class="btw-or-li-done" title="They accepted your LinkedIn invitation">✓ Connected ' + esc(fmt(l.li_ok)) + '</span>'
             + liMsgBtns
             : l.li_at ? '<span class="btw-or-li-sent" title="You sent them a LinkedIn invitation">Invitation sent ' + esc(fmt(l.li_at)) + '</span><button type="button" class="btw-or-lib" data-oract="liaccept" title="They accepted: you’re connected">✓ They accepted</button>'
@@ -16519,26 +16526,6 @@
     $o('btwOrLiF').addEventListener('click', function(e){ if(!e.target.closest('[data-orli]')) return; liF = 'all'; if(liPrevTab){ tab = liPrevTab; liPrevTab = null; } render(); });
     $o('btwOrProfs').addEventListener('click', function(e){ const b = e.target.closest('[data-orprof]'); if(!b) return; prof = b.dataset.orprof; try { localStorage.setItem('btw_or_prof', prof); } catch(_){} render(); });
     // Banner chips: open the tab that holds the clinic, then scroll to and flash its card.
-    // iPhone / iPad: open LinkedIn links in the LinkedIn app only (Safari often keeps them in the
-    // browser). The page is never sent to linkedin.com behind the app's back: Safari's "Open in
-    // LinkedIn?" prompt keeps this page visible, so an automatic web fallback opened LinkedIn twice.
-    // If the app doesn't open, a toast offers the web page instead.
-    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if(isIOS) ov.addEventListener('click', function(e){
-      const a = e.target.closest('a[href*="linkedin.com/"]'); if(!a) return;
-      const m = a.href.match(/linkedin\.com\/(in|company)\/([^/?#]+)/i); if(!m) return;   // searches stay on the web
-      e.preventDefault();
-      const web = a.href;
-      let left = false;
-      const gone = function(){ left = true; };
-      const vis = function(){ if(document.hidden) left = true; };
-      document.addEventListener('visibilitychange', vis); window.addEventListener('blur', gone); window.addEventListener('pagehide', gone);
-      window.location.href = 'linkedin://' + m[1].toLowerCase() + '/' + m[2];
-      setTimeout(function(){
-        document.removeEventListener('visibilitychange', vis); window.removeEventListener('blur', gone); window.removeEventListener('pagehide', gone);
-        if(!left && !document.hidden) toast(ownerT('LinkedIn app didn’t open.'), function(){ window.open(web, '_blank', 'noopener'); }, 'Open on the web');
-      }, 2500);
-    });
     ov.addEventListener('click', function(e){
       const b = e.target.closest('[data-orjump]'); if(!b) return;
       tab = 'today'; prof = 'all'; liF = 'all'; $o('btwOrSearch').value = ''; render();
