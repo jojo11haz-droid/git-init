@@ -480,6 +480,8 @@ extension ProStrings on S {
       'Consultez vos courriels : un lien vous permet de choisir un nouveau mot de passe.');
   String get tBillingWeb => _t('Billing and plan', 'Facturation et forfait');
   String get tImportWeb => _t('Import and export', 'Importer et exporter');
+  String get tImportWebHint => _t('Client lists, charts from your clinic software, your calendar link. On the website.',
+      'Listes de clients, dossiers tirés de votre logiciel de clinique, lien de calendrier. Sur le site.');
 
   // ---- Owner tools ----
   String get tAdmin => _t('Owner tools', 'Outils de propriétaire');

@@ -1799,6 +1799,16 @@ export async function storePatientDocument(patientId, { uploadedBy, filename, mi
   return rows[0].id;
 }
 
+// Documents left unread because the patient hadn't agreed to AI review yet,
+// so they can be read once consent is given.
+export async function listSkippedDocumentIds(patientId) {
+  const { rows } = await pool.query(
+    `SELECT id FROM patient_documents WHERE patient_id = $1 AND ai_status = 'skipped' ORDER BY created_at`,
+    [patientId]
+  );
+  return rows.map(r => r.id);
+}
+
 export async function setDocumentInterpretation(documentId, { summary, fields, status, modelVersion }) {
   const { rows } = await pool.query(
     `UPDATE patient_documents

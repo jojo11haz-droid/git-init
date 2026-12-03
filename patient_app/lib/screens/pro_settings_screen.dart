@@ -132,6 +132,7 @@ class ProSettingsScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.import_export_rounded),
                 title: Text(s.tImportWeb),
+                subtitle: Text(s.tImportWebHint),
                 trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                 onTap: openWebsite,
               ),

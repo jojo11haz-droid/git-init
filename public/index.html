@@ -3185,6 +3185,15 @@
   .btw-docs-btn svg{width:15px;height:15px;flex:none;}
   /* Add-patients-from-a-file review list */
   #btwImportList{max-height:46vh;overflow-y:auto;}
+  #btwChartList{max-height:44vh;overflow-y:auto;}
+  .btw-chart-row{display:grid;grid-template-columns:1fr 120px 150px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);}
+  .btw-chart-row .fn{font-size:12.5px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .btw-chart-row input[type=text],.btw-chart-row select{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;background:var(--panel,#fff);color:var(--ink);}
+  .btw-chart-row .st{grid-column:1 / -1;font-size:12px;}
+  .btw-chart-row .st.ok{color:var(--moss);} .btw-chart-row .st.err{color:var(--clay);}
+  .btw-chart-consent{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:12.5px;line-height:1.5;color:var(--ink);}
+  .btw-chart-consent input{margin-top:3px;flex:none;}
+  @media (max-width:560px){ .btw-chart-row{grid-template-columns:1fr 1fr;} .btw-chart-row .fn{grid-column:1 / -1;} }
   .btw-imp-file{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
   .btw-imp-fname{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);margin-bottom:9px;word-break:break-all;}
   .btw-imp-row{display:flex;align-items:center;gap:9px;margin-bottom:7px;}
@@ -3738,6 +3747,24 @@
     </div>
   </div>
 
+  <div class="btw-modal-overlay" id="btwChartOverlay" style="display:none;">
+    <div class="btw-modal">
+      <button class="btw-modal-close" data-close="btwChartOverlay" type="button" aria-label="Close">✕</button>
+      <div class="btw-modal-eyebrow">Import patient charts</div>
+      <h2>Check who each chart belongs to</h2>
+      <div style="font-size:12.5px;color:var(--ink-soft);line-height:1.55;margin-bottom:12px;">One file per patient. Between guessed each first name from the file name and matched it to your caseload. Fix any that are wrong, then import. Each chart is kept on that patient’s record.</div>
+      <input type="file" id="btwChartFile" accept="application/pdf,image/jpeg,image/png,image/webp" multiple style="display:none;">
+      <div id="btwChartList"></div>
+      <label class="btw-chart-consent"><input type="checkbox" id="btwChartConsent"> <span>These patients agreed that Between’s AI can read their file. Between then fills in each person’s main concern and key facts in your private note. Without this, the charts are kept and read once each patient agrees in the app.</span></label>
+      <div id="btwChartStatus" style="display:none;font-size:12.5px;margin:10px 0;"></div>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+        <button class="btw-send" id="btwChartGo" style="flex:1;min-width:140px;">Import charts</button>
+        <button class="btw-nav-btn" id="btwChartMore" type="button">Add more files</button>
+        <button class="btw-nav-btn" data-close="btwChartOverlay" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <div class="btw-modal-overlay" id="btwDataOverlay" style="display:none;">
     <div class="btw-modal">
       <button class="btw-modal-close" data-close="btwDataOverlay" type="button" aria-label="Close">✕</button>
@@ -3760,6 +3787,7 @@
       <div class="btw-data-sec">
         <div class="btw-data-h">Bring people in</div>
         <button type="button" class="btw-data-act" data-dataact="list"><b>Add patients from a list</b><span>A client list or a schedule: CSV, calendar file (.ics), PDF or a photo. You review the names before anyone is added.</span></button>
+        <button type="button" class="btw-data-act" data-dataact="charts"><b>Import patient charts</b><span>The chart or notes PDFs from your clinic software, one per patient. Between matches each file to a patient and fills in the main concern and key facts for you to check.</span></button>
         <button type="button" class="btw-data-act" data-dataact="sched"><b>Fill today from a schedule</b><span>Sets the next-session date for people already on your caseload, so “In clinic today” fills itself.</span></button>
         <details class="btw-data-how"><summary>How do I get the file from my booking software?</summary>
           <p>Between reads CSV, Excel (.xlsx), calendar (.ics), PDF and photos, so use the file your software gives you as is.</p>
@@ -7157,6 +7185,29 @@
     "Your data":"Vos données",
     "Bring people in":"Importer des personnes",
     "Add patients from a list":"Ajouter des patients depuis une liste",
+    "Import patient charts":"Importer les dossiers des patients",
+    "The chart or notes PDFs from your clinic software, one per patient. Between matches each file to a patient and fills in the main concern and key facts for you to check.":"Les dossiers ou notes en PDF tirés de votre logiciel de clinique, un par personne. Between associe chaque fichier à la bonne personne et remplit le motif principal et les faits clés, que vous vérifiez.",
+    "Check who each chart belongs to":"Vérifiez à qui appartient chaque dossier",
+    "One file per patient. Between guessed each first name from the file name and matched it to your caseload. Fix any that are wrong, then import. Each chart is kept on that patient’s record.":"Un fichier par personne. Between a deviné chaque prénom à partir du nom du fichier et l’a associé à votre liste. Corrigez au besoin, puis importez. Chaque dossier est conservé dans la fiche de la personne.",
+    "These patients agreed that Between’s AI can read their file. Between then fills in each person’s main concern and key facts in your private note. Without this, the charts are kept and read once each patient agrees in the app.":"Ces personnes ont accepté que l’IA de Between lise leur dossier. Between remplit alors le motif principal et les faits clés de chacune dans votre note privée. Sinon, les dossiers sont conservés et lus quand chaque personne donne son accord dans l’app.",
+    "Import charts":"Importer les dossiers",
+    "Add more files":"Ajouter d’autres fichiers",
+    "First name":"Prénom",
+    "Up to 200 files at a time. Import these, then add the rest.":"Jusqu’à 200 fichiers à la fois. Importez ceux-ci, puis ajoutez le reste.",
+    "Add a first name for each new patient.":"Ajoutez un prénom pour chaque nouvelle personne.",
+    "Importing":"Importation",
+    "Could not import this chart.":"Impossible d’importer ce dossier.",
+    "Added as a new patient.":"Ajouté comme nouvelle fiche.",
+    "Added to":"Ajouté à",
+    "Being read now.":"Lecture en cours.",
+    "Kept unread: this patient said no to AI review.":"Conservé sans lecture : cette personne a refusé la lecture par l’IA.",
+    "Kept unread until they agree to AI review.":"Conservé sans lecture jusqu’à son accord pour la lecture par l’IA.",
+    "new patients":"nouvelles fiches",
+    "new patient":"nouvelle fiche",
+    "added to existing patients":"ajoutés à des fiches existantes",
+    "Done:":"Terminé :",
+    "Main concerns appear in each private note within a minute or two.":"Les motifs principaux apparaissent dans chaque note privée d’ici une minute ou deux.",
+    "could not be imported (see above).":"n’ont pas pu être importés (voir plus haut).",
     "A client list or a schedule: CSV, calendar file (.ics), PDF or a photo. You review the names before anyone is added.":"Une liste de clients ou un horaire : CSV, fichier de calendrier (.ics), PDF ou photo. Vous révisez les noms avant que quiconque soit ajouté.",
     "Sets the next-session date for people already on your caseload, so “In clinic today” fills itself.":"Inscrit la date de la prochaine séance des personnes déjà dans votre clientèle, pour que « En clinique aujourd’hui » se remplisse tout seul.",
     "How do I get the file from my booking software?":"Comment obtenir le fichier depuis mon logiciel de rendez-vous?",
@@ -17889,6 +17940,105 @@
     });
   })();
 
+  // Bulk chart import: one chart or notes file per patient (from Jane, Cliniko or
+  // any clinic software). The first name is guessed from the file name and matched
+  // to the caseload; the clinician checks each row, then every file is sent on its
+  // own and kept on that patient's record.
+  (function(){
+    const ov = document.getElementById('btwChartOverlay'), input = document.getElementById('btwChartFile');
+    const list = document.getElementById('btwChartList'), go = document.getElementById('btwChartGo');
+    const more = document.getElementById('btwChartMore'), consent = document.getElementById('btwChartConsent');
+    const status = document.getElementById('btwChartStatus');
+    if(!ov || !input || !list || !go) return;
+    let rows = [];
+    const MAX = 200;
+    function setStatus(msg, kind){ status.style.display = msg ? '' : 'none'; status.textContent = msg || ''; status.style.color = kind === 'err' ? 'var(--clay)' : 'var(--moss)'; }
+    const SKIP = /^(chart|charts|notes?|note|dossier|dossiers|patient|patients|client|clients|export|exports|file|fichier|scan|report|rapport|treatment|traitement|soap|intake|initial|eval|evaluation|évaluation|assessment|summary|resume|résumé|pdf|img|image|copy|copie|final|draft|the|le|la|les|de|du|des|and|et)$/i;
+    // First name from a file name: "Rivera, Maya - Chart.pdf" → Maya,
+    // "Maya_Rivera_notes_2026-11-02.pdf" → Maya.
+    function guessName(fn){
+      let b = String(fn || '').replace(/\.[^.]+$/, '');
+      const comma = b.match(/^\s*([^,\d]+),\s*([^\s,_\-–]+)/);
+      if(comma) b = comma[2];
+      const words = b.split(/[^\p{L}'’-]+/u).filter(function(w){ return w.length >= 2 && !SKIP.test(w); });
+      const w = words[0] || '';
+      return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase().slice(0, 39) : '';
+    }
+    function active(){ return (state.patients || []).filter(function(p){ return !p.left_at; }); }
+    function matchFor(name){
+      const k = String(name || '').trim().toLowerCase(); if(!k) return '';
+      const hits = active().filter(function(p){ return String(p.display_name || '').trim().split(/\s+/)[0].toLowerCase() === k; });
+      return hits.length === 1 ? hits[0].id : '';
+    }
+    function options(sel){
+      return '<option value="">' + esc(t('New patient')) + '</option>' + active().slice().sort(function(a, b){ return String(a.display_name).localeCompare(String(b.display_name)); })
+        .map(function(p){ return '<option value="' + esc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(p.display_name) + '</option>'; }).join('');
+    }
+    function render(){
+      list.innerHTML = rows.map(function(r, i){
+        return '<div class="btw-chart-row" data-i="' + i + '"><span class="fn" title="' + esc(r.file.name) + '">' + esc(r.file.name) + '</span>' +
+          '<input type="text" maxlength="40" value="' + esc(r.name) + '" aria-label="' + esc(t('First name')) + '" data-f="name"' + (r.done ? ' disabled' : '') + '>' +
+          '<select aria-label="' + esc(t('Patient')) + '" data-f="pid"' + (r.done ? ' disabled' : '') + '>' + options(r.pid) + '</select>' +
+          (r.msg ? '<span class="st ' + (r.ok ? 'ok' : 'err') + '">' + esc(r.msg) + '</span>' : '') + '</div>';
+      }).join('');
+      const left = rows.filter(function(r){ return !r.done; }).length;
+      go.disabled = !left;
+      go.textContent = left ? t('Import charts') + ' (' + left + ')' : t('Import charts');
+    }
+    list.addEventListener('input', function(e){
+      const row = e.target.closest('.btw-chart-row'); if(!row) return;
+      const r = rows[+row.dataset.i]; if(!r) return;
+      if(e.target.dataset.f === 'name'){ r.name = e.target.value; const m = matchFor(r.name); if(m !== r.pid){ r.pid = m; const s = row.querySelector('select'); if(s) s.value = m; } }
+    });
+    list.addEventListener('change', function(e){
+      const row = e.target.closest('.btw-chart-row'); if(!row || e.target.dataset.f !== 'pid') return;
+      const r = rows[+row.dataset.i]; if(r) r.pid = e.target.value;
+    });
+    input.addEventListener('change', function(){
+      const files = [].slice.call(input.files || []).filter(function(f){ return /^(application\/pdf|image\/(jpeg|png|webp))$/.test(f.type) || /\.(pdf|jpe?g|png|webp)$/i.test(f.name); });
+      input.value = '';
+      if(!files.length) return;
+      const room = MAX - rows.length;
+      files.slice(0, Math.max(0, room)).forEach(function(f){ const n = guessName(f.name); rows.push({ file: f, name: n, pid: matchFor(n) }); });
+      setStatus(files.length > room ? t('Up to 200 files at a time. Import these, then add the rest.') : '', 'err');
+      ov.style.display = 'flex'; render();
+    });
+    if(more) more.addEventListener('click', function(){ input.click(); });
+    ov.addEventListener('click', function(e){ if(e.target.closest('[data-close="btwChartOverlay"]')){ rows = []; list.innerHTML = ''; setStatus(''); } });
+    go.addEventListener('click', async function(){
+      const todo = rows.filter(function(r){ return !r.done; });
+      if(todo.some(function(r){ return !r.pid && !String(r.name || '').trim(); })){ setStatus(t('Add a first name for each new patient.'), 'err'); return; }
+      go.disabled = true; if(more) more.disabled = true;
+      let n = 0, made = 0, added = 0, reading = 0, failed = 0, capped = false;
+      for(const r of todo){
+        n++; setStatus(t('Importing') + ' ' + n + ' / ' + todo.length + '…', 'ok');
+        try{
+          const q = (r.pid ? 'patientId=' + encodeURIComponent(r.pid) : 'name=' + encodeURIComponent(String(r.name).trim())) + (consent.checked ? '&consent=1' : '');
+          const resp = await fetch('/api/patients/import-chart?' + q, { method:'POST', headers:{ 'Content-Type': r.file.type || 'application/pdf', 'x-filename': (r.file.name || 'chart').replace(/[^\x20-\x7E]/g, '').slice(0, 80) || 'chart' }, body: await r.file.arrayBuffer() });
+          const data = await resp.json().catch(function(){ return {}; });
+          if(resp.status === 403 && data.code === 'patient_limit_reached'){ capped = true; r.msg = data.error || t("You've reached your plan's patient limit."); r.ok = false; break; }
+          if(!resp.ok) throw new Error(data.error || t('Could not import this chart.'));
+          r.done = true; r.ok = true; if(data.created) made++; else added++; if(data.reading) reading++;
+          r.pid = data.patient && data.patient.id || r.pid;
+          r.msg = (data.created ? t('Added as a new patient.') : t('Added to') + ' ' + (data.patient && data.patient.display_name || '') + '.') +
+            ' ' + (data.reading ? t('Being read now.') : data.declined ? t('Kept unread: this patient said no to AI review.') : t('Kept unread until they agree to AI review.'));
+        }catch(e){ failed++; r.ok = false; r.msg = (e && e.message) || t('Could not import this chart.'); }
+        render();
+      }
+      try { await loadPatients(); } catch(_){}
+      if(more) more.disabled = false;
+      const parts = [];
+      if(made) parts.push(made + ' ' + (made === 1 ? t('new patient') : t('new patients')));
+      if(added) parts.push(added + ' ' + t('added to existing patients'));
+      let msg = parts.length ? t('Done:') + ' ' + parts.join(', ') + '.' : '';
+      if(reading) msg += ' ' + t('Main concerns appear in each private note within a minute or two.');
+      if(failed) msg += ' ' + failed + ' ' + t('could not be imported (see above).');
+      if(capped) msg += ' ' + t("You've reached your plan's patient limit.");
+      setStatus(msg.trim(), failed || capped ? 'err' : 'ok');
+      render();
+    });
+  })();
+
   document.getElementById('btwOpenData').addEventListener('click', ()=>{
     if(isPatient()){
       document.getElementById('btwDataTitle').textContent = t('Your data & settings');
@@ -18281,6 +18431,7 @@
       const act = a.getAttribute('data-dataact');
       const click = function(id){ const x = document.getElementById(id); if(x) x.click(); };
       if(act === 'list') click('btwImportFile');
+      else if(act === 'charts') click('btwChartFile');
       else if(act === 'sched') click('btwScheduleFile');
       else if(act === 'caseload') click('btwCaseExportBtn');
       else if(act === 'record') downloadPatientRecord(selectedPatient(), 'csv');
