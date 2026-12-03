@@ -476,9 +476,41 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
               ),
             for (final l in ls) _liCard(s, l, t),
           ]);
+    // Accepted in the last 14 days (the website's banner): still to message first,
+    // newest first; tap a name to open that clinic.
+    final d14 = DateTime.now().subtract(const Duration(days: 14));
+    final since = '${d14.year}-${d14.month.toString().padLeft(2, '0')}-${d14.day.toString().padLeft(2, '0')}';
+    final recent = connected.where((l) => '${l['li_ok']}'.compareTo(since) >= 0).toList()
+      ..sort((a, b) {
+        final m = (messaged(a) ? 1 : 0) - (messaged(b) ? 1 : 0);
+        return m != 0 ? m : '${b['li_ok']}'.compareTo('${a['li_ok']}');
+      });
+    final recentToMsg = recent.where((l) => !messaged(l)).length;
     // People who accepted but haven't had a message come first, then the day's
     // invitations (same order as the website).
     return [
+      if (recent.isNotEmpty)
+        Card(
+          elevation: 0,
+          color: BtwColors.panel,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFF0A66C2))),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s.tLiRecent(recent.length, recentToMsg),
+                  style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF0A66C2))),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final l in recent)
+                  ActionChip(
+                    label: Text('${messaged(l) ? '✓ ' : ''}${l['name'] ?? ''}'),
+                    onPressed: () => _open(l),
+                  ),
+              ]),
+            ]),
+          ),
+        ),
       section(s.tLiMessage, s.tLiMessageHint, toMessage),
       section(s.tLiToday, s.tLiTodayHint(sentToday), ready.take(20).toList()),
       section(s.tLiMore, null, ready.skip(20).toList()),

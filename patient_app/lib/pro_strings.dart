@@ -510,6 +510,9 @@ extension ProStrings on S {
       '${sent > 0 ? '$sent envoyée${sent > 1 ? 's' : ''} aujourd’hui. ' : ''}10 à 20 par jour, c’est assez. Copiez la note, ouvrez le profil, envoyez, puis touchez Invitation envoyée.');
   String get tLiMore => _t('More to invite', 'Autres à inviter');
   String get tLiMessage => _t('Message them', 'À leur écrire');
+  String tLiRecent(int n, int toMsg) => _t(
+      '$n accepted on LinkedIn in the last 14 days${toMsg > 0 ? ': $toMsg to message.' : '.'}',
+      '$n ${n > 1 ? 'ont accepté' : 'a accepté'} sur LinkedIn ces 14 derniers jours${toMsg > 0 ? ' : $toMsg à qui écrire.' : '.'}');
   String get tLiMessageHint => _t('They accepted. Copy the message, send it in LinkedIn, then tap Messaged.',
       'Ces personnes ont accepté. Copiez le message, envoyez-le dans LinkedIn, puis touchez Message envoyé.');
   String get tLiMessaged => _t('Messaged', 'Message envoyé');
