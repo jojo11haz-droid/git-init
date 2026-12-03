@@ -3747,6 +3747,20 @@
     </div>
   </div>
 
+  <div class="btw-modal-overlay" id="btwProWelcome" style="display:none;">
+    <div class="btw-modal">
+      <button class="btw-modal-close" data-close="btwProWelcome" type="button" aria-label="Close">✕</button>
+      <div class="btw-modal-eyebrow">Welcome to Between</div>
+      <h2>Bring your patients in</h2>
+      <div id="btwProWelcomeLead" style="font-size:13px;color:var(--ink-soft);line-height:1.55;margin-bottom:14px;"></div>
+      <button type="button" class="btw-data-act" data-welcome="list"><b>Import a patient list</b><span>The client list from your clinic software (CSV, Excel), a PDF or a photo. Only first names are kept.</span></button>
+      <button type="button" class="btw-data-act" data-welcome="charts"><b>Import patient charts</b><span>One chart or notes PDF per patient. Between fills in each person’s main concern for you to check.</span></button>
+      <button type="button" class="btw-data-act" data-welcome="cal"><b>Connect your calendar</b><span>Paste your booking software’s calendar link once, and “In clinic today” fills itself every morning.</span></button>
+      <button type="button" class="btw-data-act" data-welcome="add"><b>Add one person</b><span>A first name is all you need. Between gives you an invite code to share.</span></button>
+      <button type="button" class="btw-nav-btn" data-close="btwProWelcome" style="margin-top:6px;">Later</button>
+    </div>
+  </div>
+
   <div class="btw-modal-overlay" id="btwChartOverlay" style="display:none;">
     <div class="btw-modal">
       <button class="btw-modal-close" data-close="btwChartOverlay" type="button" aria-label="Close">✕</button>
@@ -7186,6 +7200,17 @@
     "Bring people in":"Importer des personnes",
     "Add patients from a list":"Ajouter des patients depuis une liste",
     "Import patient charts":"Importer les dossiers des patients",
+    "Welcome to Between":"Bienvenue dans Between",
+    "Bring your patients in":"Ajoutez vos patients",
+    "Import a patient list":"Importer une liste de patients",
+    "The client list from your clinic software (CSV, Excel), a PDF or a photo. Only first names are kept.":"La liste de clients de votre logiciel de clinique (CSV, Excel), un PDF ou une photo. Seuls les prénoms sont conservés.",
+    "One chart or notes PDF per patient. Between fills in each person’s main concern for you to check.":"Un dossier ou des notes en PDF par personne. Between remplit le motif principal de chacune, que vous vérifiez.",
+    "Connect your calendar":"Relier votre calendrier",
+    "Paste your booking software’s calendar link once, and “In clinic today” fills itself every morning.":"Collez une fois le lien de calendrier de votre logiciel de rendez-vous, et « En clinique aujourd’hui » se remplit chaque matin.",
+    "Add one person":"Ajouter une personne",
+    "A first name is all you need. Between gives you an invite code to share.":"Un prénom suffit. Between vous donne un code d’invitation à partager.",
+    "Later":"Plus tard",
+    "Start by bringing in the people you already see. You can always do it later from Import & export.":"Commencez par ajouter les personnes que vous suivez déjà. Vous pourrez toujours le faire plus tard depuis Importer et exporter.",
     "The chart or notes PDFs from your clinic software, one per patient. Between matches each file to a patient and fills in the main concern and key facts for you to check.":"Les dossiers ou notes en PDF tirés de votre logiciel de clinique, un par personne. Between associe chaque fichier à la bonne personne et remplit le motif principal et les faits clés, que vous vérifiez.",
     "Check who each chart belongs to":"Vérifiez à qui appartient chaque dossier",
     "One file per patient. Between guessed each first name from the file name and matched it to your caseload. Fix any that are wrong, then import. Each chart is kept on that patient’s record.":"Un fichier par personne. Between a deviné chaque prénom à partir du nom du fichier et l’a associé à votre liste. Corrigez au besoin, puis importez. Chaque dossier est conservé dans la fiche de la personne.",
@@ -17412,7 +17437,9 @@
         state.me = {...state.me, ...r.clinician};
         renderAuthState();
         goToView(navProduct, viewProduct);
-        alert(r.active ? t('You\'re all set, your 14-day free trial has started. No charge until it ends.')
+        if(window.btwShowProWelcome) window.btwShowProWelcome(r.active ? t('You\'re all set, your 14-day free trial has started. No charge until it ends.')
+                       : t('Thanks! Your subscription is still processing, check back shortly.'));
+        else alert(r.active ? t('You\'re all set, your 14-day free trial has started. No charge until it ends.')
                        : t('Thanks! Your subscription is still processing, check back shortly.'));
       }catch(e){ /* leave the account usable regardless */ }
     } else if(co === 'cancel'){
@@ -17937,6 +17964,32 @@
       if(errMsg){ setStatus(errMsg + (created ? ' ('+created+' '+t('added')+')' : ''), 'err'); createBtn.disabled = false; return; }
       if(capped){ setStatus((created? created+' '+t('added')+'. ':'') + t("You've reached your plan's patient limit."), 'err'); createBtn.disabled = false; return; }
       overlay.style.display = 'none'; createBtn.disabled = false;
+    });
+  })();
+
+  // Welcome for a professional who just subscribed (or opens an empty caseload for
+  // the first time): the first thing offered is bringing their patients in.
+  (function(){
+    const ov = document.getElementById('btwProWelcome'); if(!ov) return;
+    const lead = document.getElementById('btwProWelcomeLead');
+    window.btwShowProWelcome = function(msg){
+      try { localStorage.setItem('btw_pro_welcome', '1'); } catch(_){}
+      if(lead) lead.textContent = (msg ? msg + ' ' : '') + t('Start by bringing in the people you already see. You can always do it later from Import & export.');
+      ov.style.display = 'flex';
+    };
+    window.btwMaybeProWelcome = function(){
+      let seen = false; try { seen = localStorage.getItem('btw_pro_welcome') === '1'; } catch(_){}
+      if(!seen && ov.style.display !== 'flex') window.btwShowProWelcome('');
+    };
+    ov.addEventListener('click', function(e){
+      const b = e.target.closest('[data-welcome]'); if(!b) return;
+      ov.style.display = 'none';
+      const click = function(id){ const x = document.getElementById(id); if(x) x.click(); };
+      const w = b.getAttribute('data-welcome');
+      if(w === 'list') click('btwImportFile');
+      else if(w === 'charts') click('btwChartFile');
+      else if(w === 'add') click('btwAddPatient');
+      else if(w === 'cal'){ click('btwDataBtn'); setTimeout(function(){ const u = document.getElementById('btwCalUrl'); if(u) u.focus(); }, 150); }
     });
   })();
 
@@ -21637,6 +21690,7 @@
       + '<div class="btw-onboard-q">' + esc(t('Already have patients in another system?')) + '</div>'
       + '<div class="btw-onboard-bring-btns">'
       + '<button type="button" class="btw-onboard-btn" id="btwOnboardImport">' + esc(t('Import from a list or schedule')) + '</button>'
+      + '<button type="button" class="btw-onboard-btn" id="btwOnboardCharts">' + esc(t('Import patient charts')) + '</button>'
       + '</div>'
       + '<div class="btw-onboard-foot" style="margin-top:8px;">' + esc(t('Use the export from your booking software (CSV, Excel or calendar file), a PDF or a photo. Only first names and dates are kept.')) + ' '
       + esc(t('Taking data out is just as easy: "Export patient list" downloads everything as a spreadsheet, anytime.')) + '</div>'
@@ -21693,11 +21747,13 @@
       el.innerHTML = ((state.patients||[]).length === 0) ? clinicianOnboardingHtml() : esc(t('No patients yet, add your first patient to start receiving check-ins.'));
       const ob = document.getElementById('btwOnboardAdd');
       if(ob) ob.addEventListener('click', function(){ const b = document.getElementById('btwAddPatient'); if(b) b.click(); });
-      [['btwOnboardImport', 'btwImportFile']].forEach(function(pr){
+      [['btwOnboardImport', 'btwImportFile'], ['btwOnboardCharts', 'btwChartFile']].forEach(function(pr){
         const x = document.getElementById(pr[0]); if(x) x.addEventListener('click', function(){ const f = document.getElementById(pr[1]); if(f) f.click(); });
       });
       const ot = document.getElementById('btwOnboardTour');
       if(ot) ot.addEventListener('click', function(){ if(window.btwStartTour) window.btwStartTour(); });
+      // First time on an empty caseload: offer the import right away (once per device).
+      if(isTherapist() && (state.patients || []).length === 0 && window.btwMaybeProWelcome) window.btwMaybeProWelcome();
       return;
     }
     if(list.length===0){
