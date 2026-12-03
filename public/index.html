@@ -15332,7 +15332,7 @@
   const OWNER_FR = {
     'Owner':'Propriétaire', 'Owner · Licence review':'Propriétaire · Vérification des permis', 'Owner · Engagement':'Propriétaire · Participation',
     'Owner · Notifications':'Propriétaire · Notifications', 'Owner · Outreach':'Propriétaire · Prospection', 'Close':'Fermer',
-    'Loading…':'Chargement…', 'Sending…':'Envoi…', 'Checking…':'Vérification…', 'Working…':'En cours…', 'Save':'Enregistrer', 'Cancel':'Annuler', 'Undo':'Annuler',
+    'Loading…':'Chargement…', 'Sending…':'Envoi…', 'Checking…':'Vérification…', 'Working…':'En cours…', 'Save':'Enregistrer', 'Cancel':'Annuler', 'Undo':'Annuler', 'LinkedIn app didn’t open.':'L’app LinkedIn ne s’est pas ouverte.', 'Open on the web':'Ouvrir sur le Web',
     // licence review
     'Therapists':'Psychothérapeutes', 'Physios':'Physiothérapeutes', 'Physiotherapists':'Physiothérapeutes', 'Nutritionists':'Nutritionnistes',
     'Neuropsychologists':'Neuropsychologues', 'Speech therapists':'Orthophonistes', 'check registry ↗':'vérifier au registre ↗',
@@ -16043,8 +16043,9 @@
     function today(){ const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
     function addDays(iso, n){ const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
     function fmt(iso){ try { return new Date(iso + 'T12:00:00').toLocaleDateString(curLang === 'fr' ? 'fr-CA' : 'en-CA', { weekday:'short', month:'short', day:'numeric' }); } catch(e){ return iso; } }
-    function toast(msg, undo){
+    function toast(msg, undo, label){
       $o('btwOrToastMsg').textContent = msg; undoFn = undo || null; $o('btwOrUndo').hidden = !undo;
+      $o('btwOrUndo').textContent = ownerT(label || 'Undo');
       const t = $o('btwOrToast'); t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=> t.classList.remove('show'), undo ? 6000 : 2600);
     }
     $o('btwOrUndo').addEventListener('click', async function(){ const f = undoFn; undoFn = null; $o('btwOrToast').classList.remove('show'); if(f) await f(); });
@@ -16518,9 +16519,10 @@
     $o('btwOrLiF').addEventListener('click', function(e){ if(!e.target.closest('[data-orli]')) return; liF = 'all'; if(liPrevTab){ tab = liPrevTab; liPrevTab = null; } render(); });
     $o('btwOrProfs').addEventListener('click', function(e){ const b = e.target.closest('[data-orprof]'); if(!b) return; prof = b.dataset.orprof; try { localStorage.setItem('btw_or_prof', prof); } catch(_){} render(); });
     // Banner chips: open the tab that holds the clinic, then scroll to and flash its card.
-    // iPhone / iPad: open LinkedIn links in the LinkedIn app (Safari often keeps
-    // them in the browser). Profiles and company pages go straight to the app;
-    // if the app isn't installed, the page opens in the browser as before.
+    // iPhone / iPad: open LinkedIn links in the LinkedIn app only (Safari often keeps them in the
+    // browser). The page is never sent to linkedin.com behind the app's back: Safari's "Open in
+    // LinkedIn?" prompt keeps this page visible, so an automatic web fallback opened LinkedIn twice.
+    // If the app doesn't open, a toast offers the web page instead.
     const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if(isIOS) ov.addEventListener('click', function(e){
       const a = e.target.closest('a[href*="linkedin.com/"]'); if(!a) return;
@@ -16528,13 +16530,14 @@
       e.preventDefault();
       const web = a.href;
       let left = false;
-      const gone = function(){ if(document.hidden) left = true; };
-      document.addEventListener('visibilitychange', gone);
+      const gone = function(){ left = true; };
+      const vis = function(){ if(document.hidden) left = true; };
+      document.addEventListener('visibilitychange', vis); window.addEventListener('blur', gone); window.addEventListener('pagehide', gone);
       window.location.href = 'linkedin://' + m[1].toLowerCase() + '/' + m[2];
       setTimeout(function(){
-        document.removeEventListener('visibilitychange', gone);
-        if(!left && !document.hidden) window.location.href = web;   // no app: open it here (a delayed new tab would be blocked)
-      }, 1500);
+        document.removeEventListener('visibilitychange', vis); window.removeEventListener('blur', gone); window.removeEventListener('pagehide', gone);
+        if(!left && !document.hidden) toast(ownerT('LinkedIn app didn’t open.'), function(){ window.open(web, '_blank', 'noopener'); }, 'Open on the web');
+      }, 2500);
     });
     ov.addEventListener('click', function(e){
       const b = e.target.closest('[data-orjump]'); if(!b) return;
