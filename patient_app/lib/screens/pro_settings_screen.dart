@@ -60,8 +60,17 @@ class ProSettingsScreen extends StatelessWidget {
             section([
               ListTile(
                 leading: const Icon(Icons.person_outline_rounded),
-                title: Text(pro.myName.isEmpty ? s.proSettingsAccount : pro.myName),
+                // The site owner reads as "J Haz" with an Admin badge, as on the website.
+                title: Text(pro.owner ? 'J Haz' : (pro.myName.isEmpty ? s.proSettingsAccount : pro.myName)),
                 subtitle: email.isEmpty ? null : Text(email),
+                trailing: pro.owner
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: BtwColors.moss, borderRadius: BorderRadius.circular(999)),
+                        child: const Text('ADMIN',
+                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.4)),
+                      )
+                    : null,
               ),
             ]),
             if (pro.owner)
