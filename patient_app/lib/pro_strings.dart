@@ -313,6 +313,10 @@ extension ProStrings on S {
   String get tAddFromPhotoSub => _t('A printed schedule or a handwritten list. Only first names are kept.',
       'Un horaire imprimé ou une liste écrite à la main. Seuls les prénoms sont conservés.');
   String get tAddFromList => _t('Paste or type a list of names', 'Coller ou écrire une liste de noms');
+  String get tImportChartsWeb => _t('Charts and lists from your clinic software', 'Dossiers et listes de votre logiciel de clinique');
+  String get tImportChartsWebSub => _t('On the website: import every chart at once, with each main concern filled in.',
+      'Sur le site : importez tous les dossiers d’un coup, avec le motif principal de chacun rempli.');
+  String get proBringIn => _t('Bring your clients in', 'Ajoutez vos clients');
   String get tListHint => _t('One name per line', 'Un nom par ligne');
   String get tTakePhoto => _t('Take a photo', 'Prendre une photo');
   String get tChoosePhoto => _t('Choose a photo', 'Choisir une photo');

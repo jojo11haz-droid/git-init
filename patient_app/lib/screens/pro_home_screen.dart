@@ -180,10 +180,18 @@ class _ProHomeScreenState extends State<ProHomeScreen>
             title: Text(s.tAddFromList),
             onTap: () => Navigator.of(ctx).pop('list'),
           ),
+          ListTile(
+            leading: const Icon(Icons.folder_open_outlined),
+            title: Text(s.tImportChartsWeb),
+            subtitle: Text(s.tImportChartsWebSub),
+            trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+            onTap: () => Navigator.of(ctx).pop('web'),
+          ),
         ]),
       ),
     );
     if (!mounted || v == null) return;
+    if (v == 'web') return openWebsite();
     if (v == 'one') return _add();
     List<String> names = [];
     if (v == 'photo') {
@@ -559,9 +567,18 @@ class _ProHomeScreenState extends State<ProHomeScreen>
               else if (pro.clients.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(s.proEmpty,
-                      style: TextStyle(
-                          fontSize: 15, height: 1.5, color: BtwColors.inkSoft)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s.proEmpty,
+                        style: TextStyle(
+                            fontSize: 15, height: 1.5, color: BtwColors.inkSoft)),
+                    const SizedBox(height: 14),
+                    // First thing a new professional sees: bring their people in.
+                    FilledButton.icon(
+                      onPressed: _addMenu,
+                      icon: const Icon(Icons.group_add_rounded, size: 18),
+                      label: Text(s.proBringIn),
+                    ),
+                  ]),
                 )
               else if (list.isEmpty)
                 Padding(
