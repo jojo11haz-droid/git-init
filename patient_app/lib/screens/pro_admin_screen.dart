@@ -410,6 +410,33 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
         "${mailed ? ' Je vous ai écrit un court courriel cette semaine; ravi de vous suivre ici aussi.' : " Au plaisir d'échanger."}";
   }
 
+  /// The thank-you message once they accept, word for word as the website writes it.
+  String _liMsg(Map<String, dynamic> l) {
+    final first = '${l['contact'] ?? ''}'.split('(').first.trim().split(RegExp(r'\s+')).first.replaceAll(RegExp(r"[^\p{L}'-]", unicode: true), '');
+    const fields = {
+      'physio': 'physio',
+      'kinesio': 'kinesiology',
+      'kinesiology': 'kinesiology',
+      'osteo': 'osteopathy',
+      'ot': 'occupational-therapy',
+      'occupational': 'occupational-therapy',
+      'speech': 'speech-therapy',
+      'nutrition': 'nutrition',
+      'neuropsych': 'neuropsychology',
+      'sports': 'sports',
+      'school': 'schools',
+      'fitness': 'fitness',
+    };
+    final field = fields['${l['profession']}'] ?? 'therapy';
+    final hi = first.isEmpty ? '' : ', $first';
+    if (l['lang'] == 'en') {
+      return "Thanks for connecting$hi! I built Between so clients can check in between sessions in under a minute, and you start the next one already knowing how their week went. "
+          "Here's a 1-minute look: betweenpsych.com/$field#video. Happy to show you in 10 minutes if it's useful.";
+    }
+    return "Merci pour la connexion$hi! J'ai créé Between : entre les rencontres, les personnes suivies envoient un suivi d'une minute, et vous commencez la rencontre suivante en sachant déjà comment s'est passée leur semaine. "
+        'Voici la vidéo d\'une minute : betweenpsych.com/fr/$field#video. Je vous le montre volontiers en 10 minutes.';
+  }
+
   Future<void> _liMark(Map<String, dynamic> l, Map<String, dynamic> patch) async {
     final d = await proRun(context, () => proApi(context).patch('/api/admin/outreach/${l['id']}', patch));
     if (d != null) await _load();
@@ -422,6 +449,10 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
       ..sort((a, b) => '${a['li_at']}'.compareTo('${b['li_at']}'));
     final connected = all.where((l) => _liState(l) == 'connected').toList()
       ..sort((a, b) => '${b['li_ok']}'.compareTo('${a['li_ok']}'));
+    bool messaged(Map<String, dynamic> l) => '${l['li_msg'] ?? ''}'.isNotEmpty;
+    final toMessage = connected.where((l) => !messaged(l)).toList();
+    final done = connected.where(messaged).toList()
+      ..sort((a, b) => '${b['li_msg']}'.compareTo('${a['li_msg']}'));
     final sentToday = all.where((l) => l['li_at'] == t).length;
     Widget section(String title, String? hint, List<Map<String, dynamic>> ls) => ls.isEmpty
         ? const SizedBox.shrink()
@@ -434,12 +465,14 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
               ),
             for (final l in ls) _liCard(s, l, t),
           ]);
-    // Not sent yet comes first: that's the day's work (same order as the website).
+    // People who accepted but haven't had a message come first, then the day's
+    // invitations (same order as the website).
     return [
+      section(s.tLiMessage, s.tLiMessageHint, toMessage),
       section(s.tLiToday, s.tLiTodayHint(sentToday), ready.take(20).toList()),
       section(s.tLiMore, null, ready.skip(20).toList()),
       section(s.tLiAccept, s.tLiAcceptHint, sent),
-      section(s.tLiConnected, null, connected),
+      section(s.tLiMessaged, s.tLiMessagedHint, done),
     ];
   }
 
@@ -450,6 +483,7 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
       '${l['city'] ?? ''}'.trim(),
       if (st == 'sent') '${s.tLiSent} ${l['li_at']}',
       if (st == 'connected') '${s.tLiAccepted} ${l['li_ok']}',
+      if (st == 'connected' && '${l['li_msg'] ?? ''}'.isNotEmpty) '${s.tLiMessagedOn} ${l['li_msg']}',
     ].where((x) => x.isNotEmpty).join(' · ');
     return Card(
       elevation: 0,
@@ -475,11 +509,27 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
                 icon: const Icon(Icons.copy_rounded, size: 16),
                 label: Text(s.tLiCopyNote),
               ),
-            TextButton.icon(
-              onPressed: () => launchUrl(Uri.parse('${l['linkedin']}'), mode: LaunchMode.externalApplication),
-              icon: const Icon(Icons.open_in_new_rounded, size: 16),
-              label: Text(s.tLiProfile),
-            ),
+            if (st == 'connected' && '${l['li_msg'] ?? ''}'.isEmpty)
+              TextButton.icon(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  if (await proCopy(_liMsg(l))) messenger.showSnackBar(SnackBar(content: Text(s.tLiMsgCopied)));
+                },
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: Text(s.tLiCopyMsg),
+              ),
+            if ('${l['linkedin'] ?? ''}'.isNotEmpty)
+              TextButton.icon(
+                onPressed: () => launchUrl(Uri.parse('${l['linkedin']}'), mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: Text(s.tLiProfile),
+              ),
+            if (st == 'connected')
+              TextButton.icon(
+                onPressed: () => _liMark(l, {'li_msg': '${l['li_msg'] ?? ''}'.isEmpty ? t : ''}),
+                icon: Icon('${l['li_msg'] ?? ''}'.isEmpty ? Icons.check_rounded : Icons.undo_rounded, size: 16),
+                label: Text('${l['li_msg'] ?? ''}'.isEmpty ? s.tLiMessagedBtn : s.tUndo),
+              ),
             if (st == 'toinvite')
               TextButton.icon(
                 onPressed: () => _liMark(l, {'li_at': t}),

@@ -503,7 +503,16 @@ extension ProStrings on S {
       '${sent > 0 ? '$sent sent today. ' : ''}10 to 20 a day is plenty. Copy the note, open the profile, send, then tap Invitation sent.',
       '${sent > 0 ? '$sent envoyée${sent > 1 ? 's' : ''} aujourd’hui. ' : ''}10 à 20 par jour, c’est assez. Copiez la note, ouvrez le profil, envoyez, puis touchez Invitation envoyée.');
   String get tLiMore => _t('More to invite', 'Autres à inviter');
-  String get tLiConnected => _t('Connected', 'Connectés');
+  String get tLiMessage => _t('Message them', 'À leur écrire');
+  String get tLiMessageHint => _t('They accepted. Copy the message, send it in LinkedIn, then tap Messaged.',
+      'Ces personnes ont accepté. Copiez le message, envoyez-le dans LinkedIn, puis touchez Message envoyé.');
+  String get tLiMessaged => _t('Messaged', 'Message envoyé');
+  String get tLiMessagedHint => _t('You sent them a message. If they answer, log it as Replied.',
+      'Vous leur avez écrit. En cas de réponse, notez-la comme Répondu.');
+  String get tLiMessagedOn => _t('Messaged', 'Message envoyé le');
+  String get tLiMessagedBtn => _t('Messaged', 'Message envoyé');
+  String get tLiCopyMsg => _t('Copy message', 'Copier le message');
+  String get tLiMsgCopied => _t('Message copied. Paste it in LinkedIn.', 'Message copié. Collez-le dans LinkedIn.');
   String get tLiCopyNote => _t('Copy note', 'Copier la note');
   String get tLiProfile => _t('Profile', 'Profil');
   String get tLiSent => _t('Invitation sent', 'Invitation envoyée');

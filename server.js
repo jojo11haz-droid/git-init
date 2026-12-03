@@ -5954,6 +5954,7 @@ function cleanOutreach(body) {
   if (b.li_ok !== undefined) out.li_ok = /^\d{4}-\d{2}-\d{2}$/.test(String(b.li_ok)) ? String(b.li_ok) : '';
   if (b.integ !== undefined) out.integ = String(b.integ ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
   if (b.li_none !== undefined) out.li_none = /^\d{4}-\d{2}-\d{2}$/.test(String(b.li_none)) ? String(b.li_none) : '';
+  if (b.li_msg !== undefined) out.li_msg = /^\d{4}-\d{2}-\d{2}$/.test(String(b.li_msg)) ? String(b.li_msg) : '';
   if (b.apollo_id !== undefined) out.apollo_id = /^[a-f0-9]{24}$/.test(String(b.apollo_id)) ? String(b.apollo_id) : '';
   for (const k of ['next', 'last']) {
     if (b[k] !== undefined) out[k] = /^\d{4}-\d{2}-\d{2}$/.test(String(b[k])) ? String(b[k]) : '';
