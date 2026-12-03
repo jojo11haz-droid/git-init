@@ -15423,7 +15423,7 @@
     'You looked and couldn’t find them. Click Undo if you find them later.':'Vous avez cherché sans les trouver. Cliquez Annuler si vous les trouvez plus tard.',
     'Check LinkedIn. When they accept, click ✓ They accepted. No answer after 3 weeks? Withdraw the invitation in LinkedIn.':'Vérifiez LinkedIn. Quand elles acceptent, cliquez ✓ Acceptée. Pas de réponse après 3 semaines ? Retirez l’invitation dans LinkedIn.',
     '10–20 a day is plenty. Copy note, open LinkedIn, send, then click ✓ Invitation sent.':'10 à 20 par jour, c’est assez. Copiez la note, ouvrez LinkedIn, envoyez, puis cliquez ✓ Invitation envoyée.',
-    'For the next days.':'Pour les prochains jours.', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.':'Remerciez, ou partagez la vidéo d’une minute dans un message LinkedIn au bon moment.',
+    'For the next days.':'Pour les prochains jours.', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.':'Remerciez, ou partagez la vidéo d’une minute dans un message LinkedIn au bon moment.', 'Message them':'À leur écrire', 'Messaged':'Message envoyé', 'They accepted. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Ces personnes ont accepté. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'You sent them a message. If they answer, log it as Replied.':'Vous leur avez écrit. En cas de réponse, notez-la comme Répondu.', 'Copy message':'Copier le message', '✓ Messaged':'✓ Message envoyé',
     'Search LinkedIn, then paste their profile in ⋯ → Edit details.':'Cherchez sur LinkedIn, puis collez leur profil dans ⋯ → Modifier les détails.',
     'Apollo sends their emails. Don’t email them by hand.':'Apollo leur envoie les courriels. Ne leur écrivez pas à la main.',
     'Apollo sends the emails':'Apollo envoie les courriels', 'Find their email first':"Trouvez d'abord leur courriel",
@@ -16219,11 +16219,13 @@
         const ready = L.filter(l => open(l) && liState(l) === 'toinvite').sort((a, b) => warm(a) - warm(b) || boss(a) - boss(b) || near(a) - near(b) || byName(a, b));
         const sentToday = leads.filter(l => l.li_at === t).length;
         return [
-          // Not sent yet comes first: that's the day's work.
+          // Connected but not messaged yet comes first (newest first), then
+          // the invitations still to send: that's the day's work.
+          ['Message them', L.filter(l => liState(l) === 'connected' && !l.li_msg).sort((a, b) => a.li_ok < b.li_ok ? 1 : a.li_ok > b.li_ok ? -1 : 0), 'hot', 'They accepted. Copy the message, send it in LinkedIn, then click ✓ Messaged.'],
           ['Invite today', ready.slice(0, 20), '', (sentToday ? sentToday + ' sent today. ' : '') + '10–20 a day is plenty. Copy note, open LinkedIn, send, then click ✓ Invitation sent.'],
           ['More to invite', ready.slice(20), '', 'For the next days.'],
           ['Did they accept?', L.filter(l => liState(l) === 'sent').sort((a, b) => a.li_at < b.li_at ? -1 : a.li_at > b.li_at ? 1 : 0), 'due', 'Check LinkedIn. When they accept, click ✓ They accepted. No answer after 3 weeks? Withdraw the invitation in LinkedIn.'],
-          ['Connected', L.filter(l => liState(l) === 'connected').sort((a, b) => a.li_ok < b.li_ok ? 1 : a.li_ok > b.li_ok ? -1 : 0), 'hot', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.'],
+          ['Messaged', L.filter(l => liState(l) === 'connected' && l.li_msg).sort((a, b) => a.li_msg < b.li_msg ? 1 : a.li_msg > b.li_msg ? -1 : 0), '', 'You sent them a message. If they answer, log it as Replied.'],
           ['Find their LinkedIn', L.filter(l => open(l) && liState(l) === 'none').sort(byName), '', 'Search LinkedIn, then paste their profile in ⋯ → Edit details. Can’t find them? Click Not found.'],
           ['Not on LinkedIn', L.filter(l => liState(l) === 'notfound').sort(byName), '', 'You looked and couldn’t find them. Click Undo if you find them later.']];
       }
@@ -16329,14 +16331,18 @@
       // or send a note (never automated).
       const person = (l.contact || '').split('(')[0].trim();
       const liNone = '<button type="button" class="btw-or-lib" data-oract="linone" title="You searched LinkedIn and couldn’t find this clinic or person">Not found</button>';
+      // Once they accept: copy a thank-you message, then log it.
+      const liMsgBtns = l.li_msg ? '<span class="btw-or-li-sent" title="You sent them a LinkedIn message">Messaged ' + esc(fmt(l.li_msg)) + '</span><button type="button" class="btw-or-lib" data-oract="limsgundo" title="You haven’t messaged them after all">Undo</button>'
+        : '<button type="button" class="btw-or-lib" data-oract="limsgcopy" title="Copy a short thank-you message with the 1-minute video for their field">Copy message</button><button type="button" class="btw-or-lib" data-oract="limsg" title="Log that you messaged them on LinkedIn">✓ Messaged</button>';
       const liRow = '<div class="btw-or-li"><span class="lbl">in</span>' + (liState(l) === 'notfound'
         ? '<span class="btw-or-li-sent" title="Marked not found on LinkedIn">Not on LinkedIn</span><button type="button" class="btw-or-lib" data-oract="linoneundo" title="You found them after all">Undo</button>'
         : /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\//i.test(l.linkedin || '')
         ? '<a class="btw-or-lib" href="' + esc(l.linkedin) + '" target="_blank" rel="noopener" title="Open their LinkedIn profile to connect or send a note">Open LinkedIn ↗</a>'
           + (l.li_ok ? '<span class="btw-or-li-done" title="They accepted your LinkedIn invitation">✓ Connected ' + esc(fmt(l.li_ok)) + '</span>'
+            + liMsgBtns
             : l.li_at ? '<span class="btw-or-li-sent" title="You sent them a LinkedIn invitation">Invitation sent ' + esc(fmt(l.li_at)) + '</span><button type="button" class="btw-or-lib" data-oract="liaccept" title="They accepted: you’re connected">✓ They accepted</button>'
             : '<button type="button" class="btw-or-lib" data-oract="linote" title="Copy a short connection note with their first name">Copy note</button><button type="button" class="btw-or-lib" data-oract="liconn" title="Log that you sent the invitation">✓ Invitation sent</button>' + liNone)
-        : '<a class="btw-or-lib" href="https://www.linkedin.com/search/results/' + (person ? 'people/?keywords=' + encodeURIComponent(person + ' ' + l.name) : 'companies/?keywords=' + encodeURIComponent(l.name)) + '" target="_blank" rel="noopener" title="Search LinkedIn for them, then paste their profile in ⋯ → Edit details">Find on LinkedIn ↗</a>' + liNone) + '</div>';
+        : '<a class="btw-or-lib" href="https://www.linkedin.com/search/results/' + (person ? 'people/?keywords=' + encodeURIComponent(person + ' ' + l.name) : 'companies/?keywords=' + encodeURIComponent(l.name)) + '" target="_blank" rel="noopener" title="Search LinkedIn for them, then paste their profile in ⋯ → Edit details">Find on LinkedIn ↗</a>' + (l.li_ok ? liMsgBtns : liNone)) + '</div>';
       let when = '';
       const contacted = l.last && l.status !== 'to_contact' ? 'Contacted ' + fmt(l.last) + ' · ' : '';
       if(bounced(l)) when = 'Their email address doesn’t work';
@@ -16411,6 +16417,13 @@
       if(l.lang === 'en') return 'Hi' + (first ? ' ' + first : '') + ', I\'m Jack, founder of Between, a Montréal tool that helps clinics like yours see how clients are doing between sessions.' + (mailed ? ' I sent you a short email this week; happy to connect here too.' : ' Happy to connect.');
       return 'Bonjour' + (first ? ' ' + first : '') + ', je suis Jack, fondateur de Between, un outil montréalais qui aide les cliniques à suivre leurs clients entre les séances.' + (mailed ? ' Je vous ai écrit un court courriel cette semaine; ravi de vous suivre ici aussi.' : ' Au plaisir d\'échanger.');
     }
+    // After they accept: a short thank-you with the 1-minute video for their field.
+    function liMsg(l){
+      const first = ((l.contact || '').split('(')[0].trim().split(/\s+/)[0] || '').replace(/[^\p{L}'-]/gu, '');
+      const field = { physio:'physio', kinesio:'kinesiology', kinesiology:'kinesiology', osteo:'osteopathy', ot:'occupational-therapy', occupational:'occupational-therapy', speech:'speech-therapy', nutrition:'nutrition', neuropsych:'neuropsychology', sports:'sports', school:'schools', fitness:'fitness' }[l.profession] || 'therapy';
+      if(l.lang === 'en') return 'Thanks for connecting' + (first ? ', ' + first : '') + '! I built Between so clients can check in between sessions in under a minute, and you start the next one already knowing how their week went. Here\'s a 1-minute look: betweenpsych.com/' + field + '#video. Happy to show you in 10 minutes if it\'s useful.';
+      return 'Merci pour la connexion' + (first ? ', ' + first : '') + '! J\'ai créé Between : entre les rencontres, les personnes suivies envoient un suivi d\'une minute, et vous commencez la rencontre suivante en sachant déjà comment s\'est passée leur semaine. Voici la vidéo d\'une minute : betweenpsych.com/fr/' + field + '#video. Je vous le montre volontiers en 10 minutes.';
+    }
     // The emails Apollo sent this lead, read live from Apollo (opens and replies too).
     const AP_STATUS = { scheduled:'Scheduled', delayed:'Delayed', completed:'Sent', sent:'Sent', delivered:'Delivered', failed:'Not sent', paused:'Paused', not_sent:'Not sent', bounced:'Bounced' };
     async function showApollo(l, cardEl, btn){
@@ -16460,6 +16473,14 @@
         const note = liNote(l), ok = await copyTextToClipboard(note);
         if(ok) toast('Note copied. Paste it in LinkedIn: Connect → Add a note. Then click ✓ Invitation sent.');
         else window.prompt('Copy this note:', note);
+      }
+      else if(act === 'limsgcopy'){
+        const m = liMsg(l), ok = await copyTextToClipboard(m);
+        if(ok) toast('Message copied. Paste it in your LinkedIn chat with them, then click ✓ Messaged.');
+        else window.prompt('Copy this message:', m);
+      }
+      else if(act === 'limsg' || act === 'limsgundo'){
+        try { await patch(l.id, { li_msg: act === 'limsg' ? t : '' }); toast(act === 'limsg' ? 'Logged: LinkedIn message sent to ' + l.name + '.' : 'Message mark removed for ' + l.name + '.'); } catch(err){ toast(err.message); }
       }
       else if(act === 'liconn' || act === 'liaccept' || act === 'linoconn'){
         const pa = act === 'liconn' ? { li_at: t } : act === 'liaccept' ? { li_at: l.li_at || t, li_ok: t } : { li_at: '', li_ok: '' };
