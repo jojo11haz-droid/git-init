@@ -455,7 +455,13 @@
   function showState(){
     var errs = { zip: 'errZip', password: 'errPassword', nocharts: 'errNoCharts', xml: 'errXml', failed: 'errFailed' };
     if(info.status === 'processing'){ status(tr('opening')); $('bar').hidden = true; $('drop').hidden = true; return; }
-    if(info.status === 'error'){ status(tr(errs[info.error] || 'errFailed'), true); $('drop').hidden = false; return; }
+    if(info.status === 'error'){
+      status(tr(errs[info.error] || 'errFailed'), true); $('drop').hidden = false; $('bar').hidden = true;
+      // What earlier parts brought in still counts.
+      if(info.charts > 0){ $('done').hidden = false; $('doneH').textContent = tr('doneH')(info.charts, info.patients); $('doneP').textContent = ''; $('another').hidden = true; }
+      return;
+    }
+    $('another').hidden = false;
     if(info.uploads > 0 && info.charts > 0){
       $('done').hidden = false;
       $('doneH').textContent = tr('doneH')(info.charts, info.patients);
@@ -479,7 +485,12 @@
       $('main').hidden = false; paint();
       if(j.status === 'processing'){ if(!polling) polling = setInterval(load, 3000); }
       else if(polling){ clearInterval(polling); polling = null; }
-    }).catch(function(e){ $('bad').hidden = false; $('main').hidden = true; $('badMsg').textContent = e.message; paint(); });
+    }).catch(function(e){
+      // Once the page is showing, a failed check (network blip, busy server)
+      // just waits for the next one; only a first load that fails shows the error.
+      if(info){ if(!polling) polling = setInterval(load, 5000); return; }
+      $('bad').hidden = false; $('main').hidden = true; $('badMsg').textContent = e.message; paint();
+    });
   }
   // Several files (or a folder) are packed into one zip here, as they are, so
   // the server keeps the folder names and the spreadsheet with its charts.

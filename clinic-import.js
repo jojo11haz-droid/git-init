@@ -235,9 +235,12 @@ export function planImport(entries) {
     if (rows.length < 2) continue;
     const cols = nameCols(rows[0].map(norm));
     if (cols.pref < 0 && cols.first < 0 && cols.full < 0) continue;
-    // A sheet that holds the notes themselves (Cliniko, Zanda and others export
-    // notes as spreadsheet rows): each patient's notes become one PDF.
-    const nc = noteCols(rows, cols);
+    // A sheet that names the chart files is the export's list (Jane's), even
+    // when it also has wordy columns such as chart titles. Otherwise, a sheet
+    // holding the notes themselves (Cliniko, Zanda and others export notes as
+    // spreadsheet rows): each patient's notes become one PDF.
+    const namesFiles = rows.slice(1).some(r => r.some(c => { const v = String(c || '').trim().split(/[\\/]/).pop().toLowerCase(); return v && (byBase.has(v) || byBase.has(v.replace(/\.[^.]+$/, ''))); }));
+    const nc = namesFiles ? { text: [] } : noteCols(rows, cols);
     if (nc.text.length) { notesPeople.push(...notesFromRows(rows, cols, nc, sh.name)); continue; }
     for (const r of rows.slice(1)) {
       const who = rowPerson(r, cols); if (!who) continue;

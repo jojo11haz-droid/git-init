@@ -314,6 +314,10 @@ ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS practice TEXT NOT NULL DEFAUL
 ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS contact TEXT NOT NULL DEFAULT '';
 ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '';
 ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT '';
+-- What earlier uploads made, so a later part reuses the same patients and a
+-- file sent twice isn't stored twice: { people: {key: patientId, ...}, firsts:
+-- {first: [key, ...]}, seen: [content hash, ...] }.
+ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS import_state JSONB NOT NULL DEFAULT '{}'::jsonb;
 -- The practice software they asked Between to connect to (e.g. 'Jane'; '' = never asked).
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS integ TEXT NOT NULL DEFAULT '';
 -- Leads added later from data/outreach-updates.json, so each is added once
@@ -1842,6 +1846,7 @@ export async function storePatientDocument(patientId, { uploadedBy, filename, mi
 
 const SETUP_COLS = `s.id, s.clinician_id, s.lang, s.software, s.status, s.charts, s.patients, s.skipped, s.uploads, s.last_error,
   s.last_upload_at, s.claim_sent_at, s.expires_at, s.created_at, s.kind,
+  (s.status = 'processing' AND s.last_upload_at < now() - interval '30 minutes') AS stuck,
   COALESCE(c.name, NULLIF(s.contact, '')) AS name, COALESCE(c.email, NULLIF(s.email, '')) AS email,
   COALESCE(NULLIF(c.practice_name, ''), NULLIF(s.practice, '')) AS practice_name,
   s.contact AS prefill_name, s.email AS prefill_email,
@@ -1909,6 +1914,25 @@ export async function finishClinicSetupUpload(id, { charts = 0, patients = 0, sk
      WHERE id = $1`,
     [id, fail ? 'error' : 'received', charts, patients, skipped, fail]
   );
+}
+
+export async function getClinicSetupImportState(id) {
+  const { rows } = await pool.query(`SELECT import_state FROM clinic_setups WHERE id = $1`, [id]);
+  return (rows[0] && rows[0].import_state) || {};
+}
+export async function saveClinicSetupImportState(id, state) {
+  await pool.query(`UPDATE clinic_setups SET import_state = $2 WHERE id = $1`, [id, JSON.stringify(state)]);
+}
+// Rename a patient only if their name is still what we expect (never over a
+// name the professional changed).
+export async function renamePatientIfUnchanged(clinicianId, patientId, from, to) {
+  await pool.query(`UPDATE patients SET display_name = $4 WHERE id = $2 AND clinician_id = $1 AND display_name = $3`, [clinicianId, patientId, from, to]);
+}
+// Is this patient still on the clinician's active list (not removed since)?
+export async function activePatientIds(clinicianId, ids) {
+  if (!ids.length) return new Set();
+  const { rows } = await pool.query(`SELECT id FROM patients WHERE clinician_id = $1 AND left_at IS NULL AND id = ANY($2::uuid[])`, [clinicianId, ids]);
+  return new Set(rows.map(r => r.id));
 }
 
 export async function setClinicSetupStatus(id, status) {
