@@ -341,6 +341,50 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
   String? _error;
   String _status = '';
   bool _li = false; // the LinkedIn invitation list (the website's LinkedIn tab)
+  // Booking software filter (from each clinic's website): '' = all, 'none', 'unchecked', or a name.
+  String _sw = '';
+  String? _swRun; // progress text while the website check runs
+
+  static String _swOf(Map<String, dynamic> l) {
+    final at = '${l['sched_at'] ?? ''}', v = '${l['sched'] ?? ''}';
+    if (at.isEmpty) return 'unchecked';
+    return (v.isEmpty || v == 'none' || v == 'error') ? 'none' : v;
+  }
+
+  // Start (or follow) the website check, then reload when it's done.
+  Future<void> _detectSoftware() async {
+    final s = context.read<AppState>().s;
+    final api = proApi(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final all = _leads ?? const <Map<String, dynamic>>[];
+    final unchecked = all.where((l) => '${l['website'] ?? ''}'.trim().isNotEmpty && '${l['sched_at'] ?? ''}'.isEmpty).length;
+    try {
+      await api.post('/api/admin/outreach/detect-software', {'force': unchecked == 0});
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      return;
+    }
+    if (mounted) setState(() => _swRun = s.tSwChecking(0, 0));
+    while (mounted) {
+      await Future<void>.delayed(const Duration(seconds: 3));
+      if (!mounted) return;
+      Map? j;
+      try {
+        final d = await api.get('/api/admin/outreach/detect-software');
+        j = d is Map ? d : null;
+      } catch (_) {}
+      if (j == null || j['running'] != true) {
+        if (!mounted) return;
+        setState(() => _swRun = null);
+        await _load();
+        if (j != null) messenger.showSnackBar(SnackBar(content: Text(s.tSwDone(j['found'] as int? ?? 0, j['total'] as int? ?? 0))));
+        return;
+      }
+      final done = j['done'] as int? ?? 0, total = j['total'] as int? ?? 0;
+      setState(() => _swRun = s.tSwChecking(done, total));
+    }
+  }
+
   final _search = TextEditingController();
 
   @override
@@ -603,7 +647,16 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
     final s = context.watch<AppState>().s;
     final q = _search.text.trim().toLowerCase();
     final all = _leads ?? const <Map<String, dynamic>>[];
+    final swCount = <String, int>{};
+    for (final l in all) {
+      final k = _swOf(l);
+      swCount[k] = (swCount[k] ?? 0) + 1;
+    }
+    final swNames = swCount.keys.where((k) => k != 'none' && k != 'unchecked').toList()
+      ..sort((a, b) => swCount[b]!.compareTo(swCount[a]!));
+    final unchecked = all.where((l) => '${l['website'] ?? ''}'.trim().isNotEmpty && '${l['sched_at'] ?? ''}'.isEmpty).length;
     final shown = all.where((l) {
+      if (_sw.isNotEmpty && _swOf(l) != _sw) return false;
       if (_status.isNotEmpty && l['status'] != _status) return false;
       if (q.isEmpty) return true;
       return ['name', 'contact', 'city', 'email'].any((k) => '${l[k] ?? ''}'.toLowerCase().contains(q));
@@ -671,6 +724,40 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
                     ),
                 ]),
               ),
+              const SizedBox(height: 6),
+              // Booking software, from each clinic's website (the website's row).
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  if (swCount.length > 1 || swNames.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        avatar: const Icon(Icons.event_available_outlined, size: 16),
+                        label: Text('${s.tAll} ${all.length}'),
+                        selected: _sw.isEmpty,
+                        onSelected: (_) => setState(() => _sw = ''),
+                      ),
+                    ),
+                    for (final k in [...swNames, if (swCount['none'] != null) 'none', if (swCount['unchecked'] != null) 'unchecked'])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text('${k == 'none' ? s.tSwNone : k == 'unchecked' ? s.tSwUnchecked : k} ${swCount[k]}'),
+                          selected: _sw == k,
+                          onSelected: (_) => setState(() => _sw = _sw == k ? '' : k),
+                        ),
+                      ),
+                  ],
+                  ActionChip(
+                    avatar: _swRun != null
+                        ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: BtwColors.moss))
+                        : const Icon(Icons.travel_explore_rounded, size: 16),
+                    label: Text(_swRun ?? (unchecked > 0 ? s.tSwDetect(unchecked) : s.tSwRecheck)),
+                    onPressed: _swRun != null || _leads == null ? null : _detectSoftware,
+                  ),
+                ]),
+              ),
               const SizedBox(height: 10),
               if (_li) ..._liSections(s, all),
               if (!_li)
@@ -685,6 +772,7 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
                     subtitle: Text([
                       s.tOutreachStatus('${l['status']}'),
                       '${l['city'] ?? ''}',
+                      if (!const ['unchecked', 'none'].contains(_swOf(l))) '📅 ${_swOf(l)}',
                       if ('${l['next'] ?? ''}'.isNotEmpty) '→ ${l['next']}',
                     ].where((t) => t.isNotEmpty).join(' · ')),
                     trailing: const Icon(Icons.chevron_right_rounded),

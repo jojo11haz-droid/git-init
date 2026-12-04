@@ -11,6 +11,8 @@ import { sanitizeExerciseStatus, sanitizeAppName } from '../clinical.js';
 import { normalizePhone } from '../sms.js';
 import { sanitizeStat, cleanSource } from '../sitestats.js';
 import { encryptLink, decryptLink, normaliseLink, checkLink, readEvents, matchEvents } from '../calfeed.js';
+import { detectBookingInHtml, detectBookingSoftware } from '../site-reader.js';
+import http from 'http';
 
 let failures = 0;
 function eq(actual, expected, msg) {
@@ -305,6 +307,32 @@ console.log('calfeed — calendar link sync');
   const m = matchEvents(evs, [{ id: 'a', display_name: 'Peggy' }, { id: 'b', display_name: 'Leo' }, { id: 'c', display_name: 'Wei' }, { id: 'd', display_name: 'Old', left_at: '2026-01-01' }]);
   eq(m.matches.map(x => x.patient.id + ' ' + x.day), ['a 2026-12-02', 'b 2026-12-03'], 'earliest visit per person, matched by first name (accents ignored)');
   eq(m.unmatched, 1, 'a title that names no one is counted, not matched');
+}
+
+console.log('site-reader — booking software from a clinic website');
+{
+  eq(detectBookingInHtml('<a href="https://physiox.janeapp.com/#/staff">Prendre rendez-vous</a>', 'https://physiox.ca/'), 'Jane', 'a Jane booking link');
+  eq(detectBookingInHtml('<iframe src="https://www.gorendezvous.com/fr/clinique-x"></iframe>', 'https://x.ca'), 'GOrendezvous', 'an embedded GOrendezvous widget');
+  eq(detectBookingInHtml('<p>Nous sommes une clinique de physio.</p>', 'https://x.ca'), null, 'no booking tool named');
+  eq(detectBookingInHtml('<a href="https://x.cliniko.com/bookings">Book</a> <a href="https://x.cliniko.com/bookings#p">Book</a> <a href="https://calendly.com/x">call</a>', 'https://x.ca'), 'Cliniko', 'the software named most often wins');
+  eq(detectBookingInHtml('', 'https://clinicx.janeapp.com/'), 'Jane', 'a site that redirected straight to its booking page');
+  // A local site whose home page links to a booking page that embeds the tool.
+  const srv = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'text/html');
+    if (req.url === '/') res.end('<a href="/a-propos">À propos</a> <a href="/prendre-rendez-vous">Prendre rendez-vous</a>');
+    else if (req.url === '/prendre-rendez-vous') res.end('<iframe src="https://clinicx.juvonno.com/portal"></iframe>');
+    else { res.statusCode = 404; res.end('no'); }
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + srv.address().port + '/';
+  eq(await detectBookingSoftware(base, { allowLocal: true }), 'Juvonno', 'follows the booking page from the home page');
+  let blocked = '';
+  try { await detectBookingSoftware(base); } catch (e) { blocked = e.message; }
+  eq(blocked, 'bad_url', 'a private address is refused outside tests');
+  let badScheme = '';
+  try { await detectBookingSoftware('file:///etc/passwd'); } catch (e) { badScheme = e.message; }
+  eq(badScheme, 'bad_url', 'only http(s) addresses');
+  srv.close();
 }
 
 if (failures) { console.error(`\nUnit tests: ${failures} failing.`); process.exit(1); }

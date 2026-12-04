@@ -3411,6 +3411,9 @@
   .btw-or-lifunnel button.n.on{background:#0A66C2;border-color:#0A66C2;color:#fff;}
   .btw-or-lifunnel button.n.on b{color:#fff;}
   .btw-or-lifunnel .wait{margin-left:6px;}
+  .btw-or-swbadge{display:inline-block;font-size:11px;font-weight:700;color:var(--ink);border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:1px 8px;margin:4px 0 2px 4px;}
+  .btw-or-sw .lbl{font-size:12px;color:var(--ink-soft);margin-right:2px;align-self:center;}
+  .btw-or-sw .det{border-style:dashed;}
   .btw-or-libadge{display:inline-block;font-size:11px;font-weight:700;color:#0A66C2;border:1px solid #0A66C2;border-radius:999px;padding:1px 8px;margin:4px 0 2px;}
   .btw-or-libadge.ok{background:#0A66C2;color:#fff;}
   .btw-or-libadge.integ{color:#7a5a12;border-color:#c9a24a;background:#fbf4e3;}
@@ -6075,6 +6078,7 @@
           </div>
         </div>
         <div class="btw-or-profs" id="btwOrProfs" role="group" aria-label="Filter by profession"></div>
+        <div class="btw-or-profs btw-or-sw" id="btwOrSw" role="group" aria-label="Filter by booking software"></div>
         <div class="btw-or-lifilter" id="btwOrLiF" aria-live="polite"></div>
         <div class="btw-form-error" id="btwOrError"></div>
       </div>
@@ -15565,7 +15569,7 @@
     'You looked and couldn’t find them. Click Undo if you find them later.':'Vous avez cherché sans les trouver. Cliquez Annuler si vous les trouvez plus tard.',
     'Check LinkedIn. When they accept, click ✓ They accepted. No answer after 3 weeks? Withdraw the invitation in LinkedIn.':'Vérifiez LinkedIn. Quand elles acceptent, cliquez ✓ Acceptée. Pas de réponse après 3 semaines ? Retirez l’invitation dans LinkedIn.',
     '10–20 a day is plenty. Copy note, open LinkedIn, send, then click ✓ Invitation sent.':'10 à 20 par jour, c’est assez. Copiez la note, ouvrez LinkedIn, envoyez, puis cliquez ✓ Invitation envoyée.',
-    'For the next days.':'Pour les prochains jours.', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.':'Remerciez, ou partagez la vidéo d’une minute dans un message LinkedIn au bon moment.', 'Message them':'À leur écrire', 'Recent in':'Récents in', 'Accepted, message them':'Acceptées : à leur écrire', 'Accepted, messaged':'Acceptées : message envoyé', 'Accepted in the last 14 days. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Acceptées ces 14 derniers jours. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'Sent in the last 14 days, not accepted yet.':'Envoyées ces 14 derniers jours, pas encore acceptées.', 'Messaged':'Message envoyé', 'They accepted. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Ces personnes ont accepté. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'You sent them a message. If they answer, log it as Replied.':'Vous leur avez écrit. En cas de réponse, notez-la comme Répondu.', 'Copy message':'Copier le message', '✓ Messaged':'✓ Message envoyé',
+    'For the next days.':'Pour les prochains jours.', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.':'Remerciez, ou partagez la vidéo d’une minute dans un message LinkedIn au bon moment.', 'Message them':'À leur écrire', 'Booking software:':'Logiciel de rendez-vous :', 'None found':'Aucun trouvé', 'Not checked':'Non vérifié', 'Detect booking software':'Détecter le logiciel de rendez-vous', 'Check all again':'Tout revérifier', 'Booking software, from their website':'Logiciel de rendez-vous, d’après leur site', 'Checking websites':'Vérification des sites', 'Booking software found for':'Logiciel de rendez-vous trouvé pour', 'clinics checked.':'cliniques vérifiées.', 'Check every clinic’s website again? It takes a few minutes.':'Revérifier le site de chaque clinique ? Cela prend quelques minutes.', 'Recent in':'Récents in', 'Accepted, message them':'Acceptées : à leur écrire', 'Accepted, messaged':'Acceptées : message envoyé', 'Accepted in the last 14 days. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Acceptées ces 14 derniers jours. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'Sent in the last 14 days, not accepted yet.':'Envoyées ces 14 derniers jours, pas encore acceptées.', 'Messaged':'Message envoyé', 'They accepted. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Ces personnes ont accepté. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'You sent them a message. If they answer, log it as Replied.':'Vous leur avez écrit. En cas de réponse, notez-la comme Répondu.', 'Copy message':'Copier le message', '✓ Messaged':'✓ Message envoyé',
     'Search LinkedIn, then paste their profile in ⋯ → Edit details.':'Cherchez sur LinkedIn, puis collez leur profil dans ⋯ → Modifier les détails.',
     'Apollo sends their emails. Don’t email them by hand.':'Apollo leur envoie les courriels. Ne leur écrivez pas à la main.',
     'Apollo sends the emails':'Apollo envoie les courriels', 'Find their email first':"Trouvez d'abord leur courriel",
@@ -16185,8 +16189,9 @@
       const m = liIOS && String(url || '').match(/linkedin\.com\/(in|company)\/([^/?#]+)/i);
       return m ? 'href="linkedin://' + m[1].toLowerCase() + '/' + esc(m[2]) + '"' : 'href="' + esc(url) + '" target="_blank" rel="noopener"';
     }
-    let liF = 'all', liPrevTab = null;
-    const pool = () => leads.filter(l => (prof === 'all' || (l.profession || 'other') === prof) && (liF === 'all' || liState(l) === liF || (liF === 'haslink' && !!l.linkedin) || (liF === 'invited' && !!(l.li_at || l.li_ok))));
+    let liF = 'all', liPrevTab = null, sw = 'all', swPoll = null;
+    const swOf = l => !l.sched_at ? 'unchecked' : (l.sched === 'none' || l.sched === 'error' || !l.sched) ? 'none' : l.sched;
+    const pool = () => leads.filter(l => (sw === 'all' || swOf(l) === sw) && (prof === 'all' || (l.profession || 'other') === prof) && (liF === 'all' || liState(l) === liF || (liF === 'haslink' && !!l.linkedin) || (liF === 'invited' && !!(l.li_at || l.li_ok))));
     let leads = [], tab = 'today', editing = null, composing = null, calling = null, bodyDirty = false, opened = false, undoFn = null;
 
     function today(){ const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
@@ -16463,6 +16468,15 @@
       if(prof !== 'all' && present.indexOf(prof) < 0) prof = 'all';
       $o('btwOrProfs').innerHTML = [['all', 'All professions', leads.length]].concat(present.map(k => [k, PROF[k], leads.filter(l => (l.profession || 'other') === k).length]))
         .map(([k, lab, cnt]) => '<button type="button" data-orprof="' + k + '" aria-pressed="' + (prof === k) + '" class="' + (prof === k ? 'on' : '') + '">' + esc(lab) + '<span class="c">' + cnt + '</span></button>').join('');
+      // Booking software chips (from each clinic's website), plus the button that checks them.
+      const swCount = {}; leads.forEach(l => { const k = swOf(l); swCount[k] = (swCount[k] || 0) + 1; });
+      const swNames = Object.keys(swCount).filter(k => k !== 'none' && k !== 'unchecked').sort((a, b) => swCount[b] - swCount[a]);
+      if(sw !== 'all' && !swCount[sw]) sw = 'all';
+      const swChip = (k, lab, cnt) => '<button type="button" data-orsw="' + esc(k) + '" aria-pressed="' + (sw === k) + '" class="' + (sw === k ? 'on' : '') + '">' + esc(lab) + '<span class="c">' + cnt + '</span></button>';
+      const withSite = leads.filter(l => (l.website || '').trim()).length, unchecked = leads.filter(l => (l.website || '').trim() && !l.sched_at).length;
+      $o('btwOrSw').innerHTML = (swNames.length || swCount.none ? '<span class="lbl">' + esc(ownerT('Booking software:')) + '</span>' + swChip('all', ownerT('All'), leads.length) + swNames.map(k => swChip(k, k, swCount[k])).join('') +
+          (swCount.none ? swChip('none', ownerT('None found'), swCount.none) : '') + (swCount.unchecked ? swChip('unchecked', ownerT('Not checked'), swCount.unchecked) : '') : '') +
+        '<button type="button" class="det" id="btwOrDetect"' + (schedRunning ? ' disabled' : '') + '>' + esc(schedRunning ? schedRunning : (unchecked ? '🔍 ' + ownerT('Detect booking software') + ' (' + unchecked + ')' : '🔍 ' + ownerT('Check all again') + ' (' + withSite + ')')) + '</button>';
       // A LinkedIn step picked at the top shows here as a pill you can remove.
       const LIF_LABEL = { haslink:'On LinkedIn', invited:'Invitations sent', toinvite:'To invite', sent:'Invitation sent', connected:'Connected' };
       $o('btwOrLiF').innerHTML = liF === 'all' ? '' : '<button type="button" class="btw-or-lipill" data-orli="all" aria-label="' + esc(ownerT('Remove the LinkedIn filter')) + '"><span class="lbl">in</span>' + esc(ownerT(LIF_LABEL[liF] || '')) + ' <b aria-hidden="true">✕</b></button>';
@@ -16550,6 +16564,7 @@
           '<div class="btw-or-addemail" hidden><input type="email" placeholder="their@email.com" aria-label="Email for ' + esc(l.name) + '"><button type="button" class="btw-or-b pri" data-oract="saveemail">Save</button></div>' +
         '</div>' +
         '<div class="btw-or-side">' + stepper(l) + (l.li_ok ? '<span class="btw-or-libadge ok">in · Connected</span>' : l.li_at ? '<span class="btw-or-libadge">in · Invite sent</span>' : '') +
+          (l.sched && l.sched !== 'none' && l.sched !== 'error' ? '<span class="btw-or-swbadge" title="' + esc(ownerT('Booking software, from their website')) + '">📅 ' + esc(l.sched) + '</span>' : '') +
           (l.integ ? '<span class="btw-or-libadge integ" title="They asked for Between to connect to their practice software">🔌 ' + esc(ownerT('Asked about integration')) + ': ' + esc(l.integ) + '</span>' : '') + '<div class="btw-or-when ' + cls + '">' + esc(when) + '</div>' +
           '<div class="btw-or-acts">' + main + '<button type="button" class="btw-or-b more" data-oract="menu" aria-label="More actions for ' + esc(l.name) + '" aria-haspopup="true">⋯</button></div></div>' +
         '<div class="btw-or-menu" hidden>' + menu.map(m => '<button type="button" data-oract="' + m[0] + '"' + (m[0] === 'set:not_interested' ? ' class="warn"' : '') + '>' + esc(m[1]) + '</button>').join('') + '</div>' +
@@ -16560,7 +16575,9 @@
     async function load(){
       $o('btwOrError').textContent = '';
       $o('btwOrList').innerHTML = '<div class="btw-or-empty">Loading…</div>';
-      try { leads = await api('GET', '/api/admin/outreach'); render(); }
+      try { leads = await api('GET', '/api/admin/outreach'); render();
+        // A website check still running (started earlier): show its progress.
+        if(!schedRunning) api('GET', '/api/admin/outreach/detect-software').then(function(j){ if(j && j.running){ schedRunning = ownerT('Checking websites') + ' ' + j.done + ' / ' + j.total + '…'; render(); pollSched(); } }).catch(function(){}); }
       catch(e){ $o('btwOrError').textContent = e.message; $o('btwOrList').innerHTML = ''; }
     }
     async function patch(id, data){
@@ -16679,6 +16696,29 @@
       if(liF === 'all' && liPrevTab){ tab = liPrevTab; liPrevTab = null; }
       render(); });
     $o('btwOrLiF').addEventListener('click', function(e){ if(!e.target.closest('[data-orli]')) return; liF = 'all'; if(liPrevTab){ tab = liPrevTab; liPrevTab = null; } render(); });
+    // Booking software: filter chips, and the background check with its progress.
+    let schedRunning = '';
+    function pollSched(){
+      clearTimeout(swPoll);
+      swPoll = setTimeout(async function(){
+        try {
+          const j = await api('GET', '/api/admin/outreach/detect-software');
+          if(j.running){ schedRunning = ownerT('Checking websites') + (j.total ? ' ' + j.done + ' / ' + j.total : '') + '…'; render(); pollSched(); }
+          else { schedRunning = ''; await load(); toast(ownerT('Booking software found for') + ' ' + j.found + ' / ' + j.total + ' ' + ownerT('clinics checked.')); }
+        } catch(e){ schedRunning = ''; render(); }
+      }, 3000);
+    }
+    $o('btwOrSw').addEventListener('click', async function(e){
+      const b = e.target.closest('[data-orsw]');
+      if(b){ sw = b.dataset.orsw; render(); return; }
+      if(!e.target.closest('#btwOrDetect') || schedRunning) return;
+      const unchecked = leads.filter(l => (l.website || '').trim() && !l.sched_at).length;
+      if(!unchecked && !confirm(ownerT('Check every clinic’s website again? It takes a few minutes.'))) return;
+      try {
+        const j = await api('POST', '/api/admin/outreach/detect-software', { force: !unchecked });
+        schedRunning = ownerT('Checking websites') + (j.total ? ' ' + (j.done || 0) + ' / ' + j.total : '') + '…'; render(); pollSched();
+      } catch(err){ toast(err.message); }
+    });
     $o('btwOrProfs').addEventListener('click', function(e){ const b = e.target.closest('[data-orprof]'); if(!b) return; prof = b.dataset.orprof; try { localStorage.setItem('btw_or_prof', prof); } catch(_){} render(); });
     // Banner chips: open the tab that holds the clinic, then scroll to and flash its card.
     ov.addEventListener('click', function(e){

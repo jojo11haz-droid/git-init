@@ -64,7 +64,7 @@ import {
 } from './db.js';
 import { rateLimit } from './rate-limit.js';
 import { fieldKey, fieldCopyHtml, fieldFaqJsonLd } from './field-copy.js';
-import { readSite } from './site-reader.js';
+import { readSite, detectBookingSoftware } from './site-reader.js';
 import { localizeErrors } from './errors_fr.js';
 import { signatureLens, SIGNATURE_LENS, sanitizeGoals, clampPoints, canonicalTags, tagField, needsAttention, PAIN_DISCIPLINES, sanitizeExercisesDone, sanitizeExercise, programKind, noteFormat, timeSavedSummary, programContext, sanitizeSuggestion , sanitizeExerciseStatus, sanitizeAppName, aiCheckInsFor, sanitizePlanQuestions, sanitizePlanAnswers, visitStats } from './clinical.js';
 import {
@@ -6033,6 +6033,8 @@ function cleanOutreach(body) {
   if (b.integ !== undefined) out.integ = String(b.integ ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
   if (b.li_none !== undefined) out.li_none = /^\d{4}-\d{2}-\d{2}$/.test(String(b.li_none)) ? String(b.li_none) : '';
   if (b.li_msg !== undefined) out.li_msg = /^\d{4}-\d{2}-\d{2}$/.test(String(b.li_msg)) ? String(b.li_msg) : '';
+  // The owner can correct the detected booking software by hand.
+  if (b.sched !== undefined) { out.sched = String(b.sched ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40); out.sched_at = out.sched ? new Date().toISOString().slice(0, 10) : ''; }
   if (b.apollo_id !== undefined) out.apollo_id = /^[a-f0-9]{24}$/.test(String(b.apollo_id)) ? String(b.apollo_id) : '';
   for (const k of ['next', 'last']) {
     if (b[k] !== undefined) out[k] = /^\d{4}-\d{2}-\d{2}$/.test(String(b[k])) ? String(b[k]) : '';
@@ -6058,6 +6060,38 @@ app.patch('/api/admin/outreach/:id', requireDb, requireAuth, requireSiteOwner, a
     res.json(lead);
   } catch (err) { console.error('Outreach update error:', err); res.status(500).json({ error: 'Could not save that lead.' }); }
 });
+// Owner: find which booking software each clinic uses, from its own website (the
+// "Book online" button's link). Runs in the background, a few sites at a time, on
+// clinics with a website not checked yet (or all of them with force); the page polls
+// the progress. One run at a time.
+let schedJob = { running: false, done: 0, total: 0, found: 0, startedAt: null, finishedAt: null };
+async function runSchedDetect(force) {
+  schedJob = { running: true, done: 0, total: 0, found: 0, startedAt: new Date().toISOString(), finishedAt: null };
+  let leads;
+  try { leads = (await listOutreachLeads()).filter(l => (l.website || '').trim() && (force || !l.sched_at)); }
+  catch (e) { schedJob.running = false; throw e; }
+  schedJob = { running: true, done: 0, total: leads.length, found: 0, startedAt: new Date().toISOString(), finishedAt: null };
+  const today = () => new Date().toISOString().slice(0, 10);
+  let i = 0;
+  const worker = async () => {
+    while (i < leads.length) {
+      const l = leads[i++];
+      let sched = 'error';
+      try { sched = await detectBookingSoftware(l.website); } catch (e) { sched = 'error'; }
+      try { await updateOutreachLead(l.id, { sched, sched_at: today() }); } catch (e) { /* keep going */ }
+      if (sched !== 'none' && sched !== 'error') schedJob.found++;
+      schedJob.done++;
+    }
+  };
+  try { await Promise.all([worker(), worker(), worker(), worker()]); }
+  finally { schedJob.running = false; schedJob.finishedAt = new Date().toISOString(); }
+}
+app.post('/api/admin/outreach/detect-software', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
+  if (!schedJob.running) runSchedDetect(!!(req.body && req.body.force)).catch(e => { console.error('Booking software detection failed:', e.message); schedJob.running = false; });
+  res.status(202).json(schedJob);
+});
+app.get('/api/admin/outreach/detect-software', requireDb, requireAuth, requireSiteOwner, (req, res) => res.json(schedJob));
+
 // Owner: the emails Apollo's sequences sent (or scheduled) to one lead, read live
 // from Apollo with the owner's API key (APOLLO_API_KEY, set on the server only).
 // Apollo can't filter by contact, so it searches by the lead's address and keeps

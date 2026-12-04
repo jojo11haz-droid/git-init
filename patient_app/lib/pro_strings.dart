@@ -559,6 +559,15 @@ extension ProStrings on S {
   String get tLeadApolloOff => _t('Apollo is not connected on the server.', "Apollo n'est pas connecté sur le serveur.");
   String get tLeadSearch => _t('Search leads', 'Chercher un contact');
   String get tAll => _t('All', 'Tous');
+  // Booking software detected from each clinic's website (owner outreach).
+  String get tSwNone => _t('None found', 'Aucun trouvé');
+  String get tSwUnchecked => _t('Not checked', 'Non vérifié');
+  String tSwDetect(int n) => _t('Detect booking software ($n)', 'Détecter le logiciel de rendez-vous ($n)');
+  String get tSwRecheck => _t('Check all again', 'Tout revérifier');
+  String tSwChecking(int done, int total) =>
+      _t('Checking websites${total > 0 ? ' $done / $total' : ''}…', 'Vérification des sites${total > 0 ? ' $done / $total' : ''}…');
+  String tSwDone(int found, int total) =>
+      _t('Booking software found for $found / $total clinics checked.', 'Logiciel de rendez-vous trouvé pour $found / $total cliniques vérifiées.');
   String tOutreachStatus(String k) {
     const en = {
       'to_contact': 'To contact', 'emailed': 'Emailed', 'followup1': 'Follow-up 1',
