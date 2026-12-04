@@ -347,7 +347,7 @@ const FR = {
   "Could not send the email.": "Impossible d'envoyer le courriel.",
   "This link has expired or is not valid. Ask Between for a new one.": "Ce lien a expiré ou n'est pas valide. Demandez-en un nouveau à Between.",
   "Could not load this page.": "Impossible de charger cette page.",
-  "Please send the zip file your software gave you.": "Veuillez envoyer le fichier zip que votre logiciel vous a remis.",
+  "Please send the files your software gave you.": "Veuillez envoyer les fichiers que votre logiciel vous a remis.",
   "A file is already being opened. Wait a minute and try again.": "Un fichier est déjà en cours d'ouverture. Attendez une minute et réessayez.",
   "Could not receive this file.": "Impossible de recevoir ce fichier.",
   "Please confirm that your patients agreed.": "Veuillez confirmer que vos patient·es ont donné leur accord.",

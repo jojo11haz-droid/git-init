@@ -67,7 +67,7 @@ import {
 import { rateLimit } from './rate-limit.js';
 import { fieldKey, fieldCopyHtml, fieldFaqJsonLd } from './field-copy.js';
 import { readSite, detectBookingSoftware } from './site-reader.js';
-import { exportEntries, planImport, displayNames, chartMime } from './clinic-import.js';
+import { exportEntries, unzipEntries, planImport, displayNames, chartMime } from './clinic-import.js';
 import { localizeErrors } from './errors_fr.js';
 import { signatureLens, SIGNATURE_LENS, sanitizeGoals, clampPoints, canonicalTags, tagField, needsAttention, PAIN_DISCIPLINES, sanitizeExercisesDone, sanitizeExercise, programKind, noteFormat, timeSavedSummary, programContext, sanitizeSuggestion , sanitizeExerciseStatus, sanitizeAppName, aiCheckInsFor, sanitizePlanQuestions, sanitizePlanAnswers, visitStats } from './clinical.js';
 import {
@@ -5417,11 +5417,13 @@ const SETUP_TTL_DAYS = 30;
 const CLAIM_TTL_MINUTES = 7 * 24 * 60;
 const SETUP_UPLOAD_MAX = Number(process.env.SETUP_UPLOAD_MAX_MB || 150) * 1024 * 1024;
 const SETUP_MAX_CHARTS = 3000;
+// The clinic page has steps for each of these (its key); '' = the clinic picks.
+const SETUP_SOFTWARE = ['jane', 'cliniko', 'gorendezvous', 'owl', 'simplepractice', 'juvonno', 'clinicsense', 'noterro', 'practicebetter', 'zanda', 'other'];
 const SETUP_KINDS = ['therapist', 'physio', 'kinesiology', 'osteo', 'occupational', 'speech', 'nutrition', 'neuropsych'];
 
 function setupJson(s) {
   return {
-    id: s.id, name: s.name, email: s.email, practice: s.practice_name || '', lang: s.lang,
+    id: s.id, name: s.name, email: s.email, practice: s.practice_name || '', lang: s.lang, software: s.software || '',
     status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads,
     error: s.last_error || '', lastUploadAt: s.last_upload_at, claimSentAt: s.claim_sent_at,
     signedIn: !!s.signed_in_at, approved: !!s.licence_verified, expiresAt: s.expires_at, createdAt: s.created_at
@@ -5475,7 +5477,8 @@ app.post('/api/admin/clinic-setups', requireDb, requireAuth, requireSiteOwner, a
       : await createCoach({ name, email, passwordHash, teamName: practice || null, plan: 'team_monthly', discipline: kind, licenceVerified: !regulated, licenceNumber: regulated ? licence : null, licenceOrder: regulated ? (String(b.licenceOrder || '').trim().slice(0, 60) || null) : null, province: regulated ? 'QC' : null });
     if (lang) await setClinicianLang(clinician.id, lang).catch(() => {});
     const token = generateSessionToken();
-    const id = await createClinicSetup(hashSessionToken(token), clinician.id, lang, SETUP_TTL_DAYS);
+    const software = SETUP_SOFTWARE.includes(b.software) ? b.software : '';
+    const id = await createClinicSetup(hashSessionToken(token), clinician.id, lang, SETUP_TTL_DAYS, software);
     res.status(201).json({ setup: setupJson(await getClinicSetup(id)), link: `${siteOrigin(req)}/setup/${token}` });
   } catch (err) {
     if (err && err.code === '23505') return res.status(409).json({ error: 'An account with this email already exists.' });
@@ -5534,7 +5537,7 @@ app.get('/api/setup/:token', requireDb, setupLookupLimiter, async (req, res) => 
   try {
     const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));
     if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
-    res.json({ name: s.name, practice: s.practice_name || '', lang: s.lang, status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads, error: s.last_error || '', maxMb: Math.round(SETUP_UPLOAD_MAX / 1048576) });
+    res.json({ name: s.name, practice: s.practice_name || '', lang: s.lang, software: s.software || '', status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads, error: s.last_error || '', maxMb: Math.round(SETUP_UPLOAD_MAX / 1048576) });
   } catch (err) { console.error('Error reading setup link:', err); res.status(500).json({ error: 'Could not load this page.' }); }
 });
 
@@ -5547,7 +5550,12 @@ async function processClinicExport(setup, buf) {
     try { entries = exportEntries(buf); }
     catch (e) { return await finishClinicSetupUpload(setup.id, { fail: e && e.message === 'encrypted' ? 'password' : 'zip' }); }
     const { plan } = planImport(entries);
-    if (!plan.length) return await finishClinicSetupUpload(setup.id, { fail: 'nocharts' });
+    if (!plan.length) {
+      // XML chart exports (Juvonno's HL7 files, for one) can't be read yet.
+      let xml = false;
+      try { xml = unzipEntries(buf, { all: true }).some(e => /\.xml$/i.test(e.name)); } catch (_) { /* not readable */ }
+      return await finishClinicSetupUpload(setup.id, { fail: xml ? 'xml' : 'nocharts' });
+    }
     const names = displayNames(plan);
     const clinician = await getClinicianById(setup.clinician_id);
     const noun = clinicianPatientNoun(clinician);
@@ -5584,7 +5592,7 @@ app.post('/api/setup/:token/upload', requireDb, setupLookupLimiter,
       const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));
       if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
       if (!req.body || !req.body.length) return res.status(400).json({ error: 'No file received.' });
-      if (req.body.readUInt32LE(0) !== 0x04034b50) return res.status(415).json({ error: 'Please send the zip file your software gave you.' });
+      if (req.body.readUInt32LE(0) !== 0x04034b50) return res.status(415).json({ error: 'Please send the files your software gave you.' });
       if (!(await startClinicSetupUpload(s.id))) return res.status(409).json({ error: 'A file is already being opened. Wait a minute and try again.' });
       const buf = req.body;
       setImmediate(() => { processClinicExport(s, buf); });

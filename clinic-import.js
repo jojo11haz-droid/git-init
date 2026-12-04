@@ -203,7 +203,7 @@ export function rowPerson(r, cols) {
   return first.length >= 2 ? { first: cap(first), last: cap(last) } : null;
 }
 
-const SKIP = /^(chart|charts|notes?|dossier|dossiers|patient|patients|client|clients|export|exports|batch|file|files|fichier|fichiers|scan|report|rapport|treatment|traitement|soap|intake|initial|eval|evaluation|évaluation|assessment|summary|resume|résumé|pdf|img|image|copy|copie|final|draft|entries|entry|part|partie|lot|the|le|la|les|de|du|des|and|et)$/i;
+const SKIP = /^(chart|charts|notes?|dossier|dossiers|patient|patients|client|clients|export|exports|batch|file|files|fichier|fichiers|scan|report|rapport|treatment|traitement|soap|intake|initial|eval|evaluation|évaluation|assessment|summary|resume|résumé|pdf|img|image|copy|copie|final|draft|entries|entry|part|partie|lot|medical|records|record|billing|documents|document|stored|psychotherapy|progress|uploads|upload|forms|form|attachments|files|data|archive|the|le|la|les|de|du|des|and|et)$/i;
 
 // A person from a file or folder name: "Rivera, Maya - Chart.pdf" → Maya Rivera,
 // "Maya_Rivera_notes_2026-11-02.pdf" → Maya Rivera.
@@ -225,6 +225,7 @@ export function planImport(entries) {
   const byBase = new Set();
   for (const c of charts) { byBase.add(c.name.toLowerCase()); byBase.add(c.name.toLowerCase().replace(/\.[^.]+$/, '')); }
   const index = {};
+  const notesPeople = [];
   for (const sh of sheets) {
     let rows = [];
     try {
@@ -234,6 +235,10 @@ export function planImport(entries) {
     if (rows.length < 2) continue;
     const cols = nameCols(rows[0].map(norm));
     if (cols.pref < 0 && cols.first < 0 && cols.full < 0) continue;
+    // A sheet that holds the notes themselves (Cliniko, Zanda and others export
+    // notes as spreadsheet rows): each patient's notes become one PDF.
+    const nc = noteCols(rows, cols);
+    if (nc.text.length) { notesPeople.push(...notesFromRows(rows, cols, nc, sh.name)); continue; }
     for (const r of rows.slice(1)) {
       const who = rowPerson(r, cols); if (!who) continue;
       for (const c of r) {
@@ -243,7 +248,13 @@ export function planImport(entries) {
       }
     }
   }
-  const folderOf = c => { const parts = c.path.split('/'); return parts.length > 1 ? parts[parts.length - 2] : ''; };
+  // The nearest folder above a chart that reads like a person's name (skipping
+  // folders such as "Medical Records" or "Charts").
+  const folderOf = c => {
+    const parts = c.path.split('/').slice(0, -1);
+    for (let i = parts.length - 1; i >= 0; i--) if (guessPerson(parts[i])) return parts[i];
+    return '';
+  };
   const byFolder = new Set(charts.map(folderOf)).size > 1;
   let fromSheet = 0;
   const plan = charts.map(c => {
@@ -255,7 +266,131 @@ export function planImport(entries) {
     if (!who) return { entry: c, first: '', last: '', key: '' };
     return { entry: c, first: who.first, last: who.last, key: (who.first + ' ' + who.last).trim().toLowerCase() };
   });
-  return { plan, fromSheet };
+  for (const n of notesPeople) {
+    const label = (n.first + ' ' + n.last).trim();
+    plan.push({ entry: { name: 'Notes - ' + label + '.pdf', path: n.source, size: 0, read: () => textPdf(label, n.items) },
+      first: n.first, last: n.last, key: label.toLowerCase(), notes: n.items.length });
+  }
+  return { plan, fromSheet, notes: notesPeople.reduce((a, n) => a + n.items.length, 0) };
+}
+
+// ---- Notes kept as spreadsheet rows -------------------------------------------
+
+const NOTE_HEAD = /(note|notes|content|contenu|body|texte|text|treatment|traitement|soap|subjective|objective|assessment|plan|observation|description|comment|commentaire|chart|dossier|session|evaluation|progress)/;
+const NOT_NOTE = /((?:^| )id(?: |$)|email|courriel|phone|telephone|address|adresse|date|time|heure|status|statut|type|code|price|prix|amount|montant|invoice|facture|practitioner|provider|praticien|intervenant|first|last|prenom|name|nom)/;
+
+// Which columns hold note text: headers that look like note fields, with text
+// long enough to be notes. Also the date column, if any.
+export function noteCols(rows, cols) {
+  const hs = rows[0].map(norm);
+  const body = rows.slice(1, 400);
+  const avg = i => body.reduce((a, r) => a + String(r[i] || '').trim().length, 0) / Math.max(1, body.length);
+  const skip = new Set([cols.pref, cols.first, cols.last, cols.full]);
+  const text = [];
+  hs.forEach((h, i) => {
+    if (skip.has(i) || !h) return;
+    const a = avg(i);
+    if ((NOTE_HEAD.test(h) && !NOT_NOTE.test(h) && a >= 15) || (!NOT_NOTE.test(h) && a >= 120)) text.push(i);
+  });
+  // Notes, not a short field: a column named like notes with some text in it,
+  // or one long enough to be notes whatever its name.
+  if (!text.some(i => (NOTE_HEAD.test(hs[i]) && avg(i) >= 20) || avg(i) >= 40)) return { text: [], date: -1 };
+  const date = hs.findIndex(h => /(^| )(date|created|created at|appointment|visit|rendez vous|seance|session date)( |$)/.test(h));
+  return { text, date, labels: rows[0] };
+}
+
+// [{ first, last, items: [{ date, text }] }], oldest note first.
+export function notesFromRows(rows, cols, nc, source) {
+  const people = new Map();
+  for (const r of rows.slice(1)) {
+    const who = rowPerson(r, cols); if (!who) continue;
+    const parts = nc.text.map(i => {
+      const v = String(r[i] || '').trim();
+      return v ? (nc.text.length > 1 ? String(nc.labels[i] || '').trim() + ': ' : '') + v : '';
+    }).filter(Boolean);
+    if (!parts.length) continue;
+    const key = (who.first + ' ' + who.last).toLowerCase();
+    if (!people.has(key)) people.set(key, { ...who, source, items: [] });
+    people.get(key).items.push({ date: nc.date >= 0 ? String(r[nc.date] || '').trim() : '', text: parts.join('\n') });
+  }
+  for (const p of people.values()) p.items.sort((a, b) => a.date.localeCompare(b.date));
+  return [...people.values()];
+}
+
+// A plain text PDF (Helvetica, letter size): the title, then each note under
+// its date. No outside library.
+const WIN = { '\u2018': 0x91, '\u2019': 0x92, '\u201c': 0x93, '\u201d': 0x94, '\u2013': 0x96, '\u2014': 0x97, '\u2026': 0x85, '\u20ac': 0x80, '\u2022': 0x95, '\u0153': 0x9c, '\u0152': 0x8c };
+function winAnsi(str) {
+  const out = [];
+  for (const ch of String(str)) {
+    const c = ch.codePointAt(0);
+    if (WIN[ch]) out.push(WIN[ch]);
+    else if (c === 9) out.push(32);
+    else if (c >= 32 && c < 127) out.push(c);
+    else if (c >= 160 && c <= 255) out.push(c);
+    else out.push(63);
+  }
+  return out;
+}
+function pdfStr(bytes) {
+  let s = '';
+  for (const b of bytes) s += b === 40 || b === 41 || b === 92 ? '\\' + String.fromCharCode(b) : String.fromCharCode(b);
+  return '(' + s + ')';
+}
+function wrap(line, width) {
+  const out = []; let cur = '';
+  for (const w of line.split(/ +/)) {
+    if ((cur + ' ' + w).trim().length > width && cur) { out.push(cur); cur = w; }
+    else cur = (cur ? cur + ' ' : '') + w;
+    while (cur.length > width) { out.push(cur.slice(0, width)); cur = cur.slice(width); }
+  }
+  out.push(cur);
+  return out;
+}
+export function textPdf(title, items) {
+  const lines = [{ t: title, b: true, big: true }, { t: '' }];
+  for (const it of items) {
+    if (it.date) lines.push({ t: it.date, b: true });
+    for (const para of String(it.text).replace(/\r/g, '').split('\n')) for (const l of wrap(para, 95)) lines.push({ t: l });
+    lines.push({ t: '' });
+  }
+  const PER = 56, pages = [];
+  for (let i = 0; i < lines.length; i += PER) pages.push(lines.slice(i, i + PER));
+  const objs = [];
+  const add = body => { objs.push(body); return objs.length; };
+  const fontR = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const fontB = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const pagesId = objs.length + 1; objs.push(null);
+  const kids = [];
+  for (const pg of pages) {
+    let content = 'BT\n';
+    let y = 750;
+    for (const l of pg) {
+      content += `/${l.b ? 'F2' : 'F1'} ${l.big ? 14 : 10} Tf 1 0 0 1 50 ${y} Tm ${pdfStr(winAnsi(l.t))} Tj\n`;
+      y -= l.big ? 20 : 12.5;
+    }
+    content += 'ET';
+    const bytes = Buffer.from(content, 'latin1');
+    const cid = add({ stream: bytes });
+    kids.push(add(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 612 792] /Contents ${cid} 0 R /Resources << /Font << /F1 ${fontR} 0 R /F2 ${fontB} 0 R >> >> >>`));
+  }
+  objs[pagesId - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  const catalog = add(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+  const chunks = [Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n', 'latin1')];
+  let off = chunks[0].length; const offsets = [];
+  objs.forEach((o, i) => {
+    offsets.push(off);
+    const head = Buffer.from(`${i + 1} 0 obj\n`, 'latin1');
+    const body = o && o.stream
+      ? Buffer.concat([Buffer.from(`<< /Length ${o.stream.length} >>\nstream\n`, 'latin1'), o.stream, Buffer.from('\nendstream', 'latin1')])
+      : Buffer.from(o, 'latin1');
+    const piece = Buffer.concat([head, body, Buffer.from('\nendobj\n', 'latin1')]);
+    chunks.push(piece); off += piece.length;
+  });
+  let xref = `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  for (const o of offsets) xref += String(o).padStart(10, '0') + ' 00000 n \n';
+  chunks.push(Buffer.from(xref + `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${off}\n%%EOF\n`, 'latin1'));
+  return Buffer.concat(chunks);
 }
 
 // Display names for the people found: the first name, plus a last initial when

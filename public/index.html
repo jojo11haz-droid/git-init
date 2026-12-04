@@ -6226,6 +6226,7 @@
             <div class="btw-form-field"><label for="btwSuKind">Profession</label><select id="btwSuKind"><option value="therapist">Psychotherapy / psychology</option><option value="physio">Physiotherapy</option><option value="kinesiology">Kinesiology</option><option value="osteo">Osteopathy</option><option value="occupational">Occupational therapy</option><option value="speech">Speech therapy</option><option value="nutrition">Nutrition</option><option value="neuropsych">Neuropsychology</option></select></div>
             <div class="btw-form-field"><label for="btwSuLicence">Licence number</label><input type="text" id="btwSuLicence" maxlength="60"></div>
             <div class="btw-form-field"><label for="btwSuOrder">Order <span style="font-weight:400;">(optional)</span></label><input type="text" id="btwSuOrder" maxlength="60" placeholder="e.g. OPQ, OPPQ"></div>
+            <div class="btw-form-field"><label for="btwSuSw">Their booking software</label><select id="btwSuSw"><option value="">They’ll choose</option><option value="jane">Jane</option><option value="cliniko">Cliniko</option><option value="gorendezvous">GOrendezvous</option><option value="owl">Owl Practice</option><option value="simplepractice">SimplePractice</option><option value="juvonno">Juvonno</option><option value="clinicsense">ClinicSense</option><option value="noterro">Noterro</option><option value="practicebetter">Practice Better</option><option value="zanda">Zanda</option><option value="other">Other</option></select></div>
             <div class="btw-form-field"><label for="btwSuLang">Their language</label><select id="btwSuLang"><option value="fr">French</option><option value="en">English</option></select></div>
           </div>
           <div class="btw-form-error" id="btwSuError"></div>
@@ -15716,7 +15717,7 @@
     'Nothing to do today. Add clinics or find more email addresses.':"Rien à faire aujourd'hui. Ajoutez des cliniques ou trouvez d'autres adresses courriel.",
     '🏥 Set up a clinic':'🏥 Préparer une clinique', 'Set up a clinic':'Préparer une clinique', '🏥 Set up their account':'🏥 Préparer leur compte',
     'Make their account and get a private link. They send their software’s export through it (one zip: every chart plus the patient list), and Between files each chart on its patient. You only see the counts. Their licence still goes through the usual review.':"Créez leur compte et obtenez un lien privé. La clinique y envoie l'exportation de son logiciel (un zip : tous les dossiers et la liste des patients), et Between range chaque dossier avec son patient. Vous ne voyez que les nombres. Leur permis passe quand même par la vérification habituelle.",
-    'Their name':'Leur nom', 'Their email':'Leur courriel', 'Licence number':'Numéro de permis', 'Order':'Ordre', 'Their language':'Leur langue',
+    'Their booking software':'Leur logiciel de rendez-vous', 'They’ll choose':'La clinique choisira', 'Their name':'Leur nom', 'Their email':'Leur courriel', 'Licence number':'Numéro de permis', 'Order':'Ordre', 'Their language':'Leur langue',
     'Create account and link':'Créer le compte et le lien', 'Their private link':'Leur lien privé', '(works for 30 days; shown only now, copy it)':'(valide 30 jours; affiché seulement maintenant, copiez-le)',
     'Copy a message with the link':'Copier un message avec le lien', 'Copy link':'Copier le lien', 'Clinics you set up':'Cliniques que vous avez préparées',
     'Opening their file…':'Ouverture de leur fichier…', 'Their file couldn’t be opened. Ask them to send the zip as it came.':"Leur fichier n'a pas pu être ouvert. Demandez-leur d'envoyer le zip tel quel.",
@@ -17039,8 +17040,8 @@
     function suMessage(){
       const first = String(suLastName || '').trim().split(/\s+/)[0];
       return suLastLang === 'en'
-        ? 'Hi ' + first + ',\n\nAs promised, here is the private link to bring your patients into Between. Ask your software for its export of all charts (with Jane, the page writes that email to Jane Support for you), then drop the zip file there, as it came:\n\n' + suLastLink + '\n\nNothing is read and no patient is contacted until you say so in your account. The link works for 30 days.\n\nThanks!'
-        : 'Bonjour ' + first + ',\n\nComme promis, voici le lien privé pour importer vos patient·es dans Between. Demandez à votre logiciel l’exportation de tous les dossiers (avec Jane, la page écrit ce courriel au soutien de Jane pour vous), puis déposez-y le fichier zip, tel quel :\n\n' + suLastLink + '\n\nRien n’est lu et aucun·e patient·e n’est contacté·e tant que vous ne le décidez pas dans votre compte. Le lien est valide 30 jours.\n\nMerci!';
+        ? 'Hi ' + first + ',\n\nAs promised, here is the private link to bring your patients into Between. Pick your booking software on the page: it shows how to get every chart out of it in one go (and writes the request to their support when needed). Then drop what they give you there, as it came:\n\n' + suLastLink + '\n\nNothing is read and no patient is contacted until you say so in your account. The link works for 30 days.\n\nThanks!'
+        : 'Bonjour ' + first + ',\n\nComme promis, voici le lien privé pour importer vos patient·es dans Between. Choisissez votre logiciel de rendez-vous sur la page : elle indique comment en sortir tous les dossiers d’un coup (et écrit la demande à leur soutien au besoin). Déposez-y ensuite ce qu’ils vous remettent, tel quel :\n\n' + suLastLink + '\n\nRien n’est lu et aucun·e patient·e n’est contacté·e tant que vous ne le décidez pas dans votre compte. Le lien est valide 30 jours.\n\nMerci!';
     }
     function openSetup(l){
       closeSheets();
@@ -17049,6 +17050,9 @@
       $o('btwSuPractice').value = l ? (l.name || '') : '';
       $o('btwSuKind').value = (l && SU_KIND[l.profession]) || 'therapist';
       $o('btwSuLang').value = l && l.lang === 'en' ? 'en' : 'fr';
+      const swMap = { 'Jane':'jane', 'Cliniko':'cliniko', 'GOrendezvous':'gorendezvous', 'Owl Practice':'owl', 'SimplePractice':'simplepractice', 'Juvonno':'juvonno', 'ClinicSense':'clinicsense', 'Noterro':'noterro', 'Practice Better':'practicebetter', 'Zanda':'zanda' };
+      const found = l ? swOf(l) : '';
+      $o('btwSuSw').value = swMap[found] || (found && found !== 'unchecked' && found !== 'none' ? 'other' : '');
       $o('btwSuLicence').value = ''; $o('btwSuOrder').value = '';
       $o('btwSuError').textContent = ''; $o('btwSuResult').hidden = true;
       $o('btwOrSetup').hidden = false; suLoad();
@@ -17056,7 +17060,7 @@
     }
     $o('btwOrSetupBtn').addEventListener('click', () => openSetup(null));
     $o('btwSuCreate').addEventListener('click', async function(){
-      const body = { name: $o('btwSuName').value, email: $o('btwSuEmail').value, practice: $o('btwSuPractice').value, kind: $o('btwSuKind').value, licenceNumber: $o('btwSuLicence').value, licenceOrder: $o('btwSuOrder').value, lang: $o('btwSuLang').value };
+      const body = { name: $o('btwSuName').value, email: $o('btwSuEmail').value, practice: $o('btwSuPractice').value, kind: $o('btwSuKind').value, licenceNumber: $o('btwSuLicence').value, licenceOrder: $o('btwSuOrder').value, lang: $o('btwSuLang').value, software: $o('btwSuSw').value };
       if(!body.name.trim()){ $o('btwSuError').textContent = ownerT('Add their name.'); return; }
       this.disabled = true; $o('btwSuError').textContent = '';
       try {

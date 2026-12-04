@@ -306,6 +306,7 @@ CREATE TABLE IF NOT EXISTS clinic_setups (
   expires_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS software TEXT NOT NULL DEFAULT '';
 -- The practice software they asked Between to connect to (e.g. 'Jane'; '' = never asked).
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS integ TEXT NOT NULL DEFAULT '';
 -- Leads added later from data/outreach-updates.json, so each is added once
@@ -1832,16 +1833,16 @@ export async function storePatientDocument(patientId, { uploadedBy, filename, mi
 
 // --- Clinic setups (owner-made accounts with a private export link) ---
 
-const SETUP_COLS = `s.id, s.clinician_id, s.lang, s.status, s.charts, s.patients, s.skipped, s.uploads, s.last_error,
+const SETUP_COLS = `s.id, s.clinician_id, s.lang, s.software, s.status, s.charts, s.patients, s.skipped, s.uploads, s.last_error,
   s.last_upload_at, s.claim_sent_at, s.expires_at, s.created_at,
   c.name, c.email, c.practice_name, c.licence_verified, c.discipline, c.account_type,
   (SELECT max(cs.created_at) FROM auth_sessions cs WHERE cs.clinician_id = c.id) AS signed_in_at`;
 
-export async function createClinicSetup(tokenHash, clinicianId, lang, ttlDays) {
+export async function createClinicSetup(tokenHash, clinicianId, lang, ttlDays, software = '') {
   const { rows } = await pool.query(
-    `INSERT INTO clinic_setups (token_hash, clinician_id, lang, expires_at)
-     VALUES ($1, $2, $3, now() + ($4 || ' days')::interval) RETURNING id`,
-    [tokenHash, clinicianId, lang === 'en' ? 'en' : 'fr', String(ttlDays)]
+    `INSERT INTO clinic_setups (token_hash, clinician_id, lang, expires_at, software)
+     VALUES ($1, $2, $3, now() + ($4 || ' days')::interval, $5) RETURNING id`,
+    [tokenHash, clinicianId, lang === 'en' ? 'en' : 'fr', String(ttlDays), String(software || '').slice(0, 40)]
   );
   return rows[0].id;
 }
