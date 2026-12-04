@@ -14,7 +14,7 @@ import { encryptLink, decryptLink, normaliseLink, checkLink, readEvents, matchEv
 import { detectBookingInHtml, detectBookingSoftware } from '../site-reader.js';
 import http from 'http';
 import zlib from 'zlib';
-import { unzipEntries, exportEntries, xlsxRows, csvRows, planImport, displayNames, guessPerson } from '../clinic-import.js';
+import { unzipEntries, exportEntries, xlsxRows, csvRows, planImport, displayNames, guessPerson, textPdf } from '../clinic-import.js';
 
 let failures = 0;
 function eq(actual, expected, msg) {
@@ -397,6 +397,18 @@ console.log('clinic-import — opening a clinic export');
   const nested = makeZip({ 'part1.zip': makeZip({ 'Ana Roy.pdf': pdf }), 'part2.zip': makeZip({ 'Sam Lee.pdf': pdf }) });
   eq(planImport(exportEntries(nested)).plan.map(p => p.key), ['ana roy', 'sam lee'], 'opens zips inside the zip');
   eq(csvRows('Prénom;Nom\nAna;Roy\n'), [['Prénom', 'Nom'], ['Ana', 'Roy']], 'reads a semicolon CSV');
+
+  // Notes kept as spreadsheet rows (Cliniko, Zanda): one PDF per patient.
+  const notesCsv = 'Patient,Appointment Date,Treatment Note,Practitioner\n"Rivera, Maya",2026-10-08,Mieux: 3/10. On continue.,Dr X\n"Rivera, Maya",2026-10-01,"Douleur épaule droite après une chute, 6/10. Exercices pendulaires.",Dr X\nLéo Martin,2026-09-02,Lombalgie “mécanique” depuis trois semaines.,Dr X\n';
+  const notesPlan = planImport(exportEntries(makeZip({ 'export/patients.csv': 'First Name,Last Name,Email\nMaya,Rivera,m@x.ca\n', 'export/treatment_notes.csv': notesCsv }))).plan;
+  eq(notesPlan.map(p => [p.key, p.notes]), [['maya rivera', 2], ['léo martin', 1]], 'a notes spreadsheet becomes one file per patient');
+  const notesPdf = notesPlan[0].entry.read().toString('latin1');
+  eq([notesPdf.startsWith('%PDF-1.4'), notesPdf.includes('(2026-10-01)'), notesPdf.indexOf('2026-10-01') < notesPdf.indexOf('2026-10-08'), notesPdf.includes('\xe9paule')], [true, true, true, true], 'the notes PDF lists each note under its date, oldest first, with accents');
+  eq(/startxref\n(\d+)\n%%EOF\n$/.test(textPdf('A', [{ date: '', text: 'x' }]).toString('latin1')), true, 'the PDF ends with a cross-reference');
+
+  // SimplePractice-style folders: the person's folder is above "Medical Records".
+  const sp = planImport(exportEntries(makeZip({ 'Export/Ana Roy/Medical Records/note1.pdf': pdf, 'Export/Sam Lee/Medical Records/note2.pdf': pdf }))).plan;
+  eq(sp.map(p => p.key), ['ana roy', 'sam lee'], 'skips generic folders to find the patient');
 }
 
 if (failures) { console.error(`\nUnit tests: ${failures} failing.`); process.exit(1); }
