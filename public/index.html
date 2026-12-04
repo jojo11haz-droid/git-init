@@ -15761,7 +15761,7 @@
     'No email address yet. Open it anyway and add it in Gmail?':"Pas encore d'adresse courriel. L'ouvrir quand même et l'ajouter dans Gmail ?",
     'Account made. Their email is ready below: open it in Gmail and press Send.':'Compte créé. Leur courriel est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.',
     'Their account email is ready below: open it in Gmail and press Send.':'Leur courriel de compte est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.',
-    'Email it myself':'Je l’envoie moi-même', 'Starting from scratch (no file)':'Commence à zéro (aucun fichier)', 'Waiting for them to make their account':'En attente de la création de leur compte', 'Licence to check':'Permis à vérifier',
+    'Email it myself':'Je l’envoie moi-même', 'Their last file didn’t finish opening. Ask them to send it again.':"Leur dernier fichier n'a pas fini de s'ouvrir. Demandez-leur de le renvoyer.", 'Starting from scratch (no file)':'Commence à zéro (aucun fichier)', 'Waiting for them to make their account':'En attente de la création de leur compte', 'Licence to check':'Permis à vérifier',
     'Create the link':'Créer le lien', 'Contact name':'Personne-ressource', '(to send the link)':'(pour envoyer le lien)', 'Add the clinic’s name.':'Ajoutez le nom de la clinique.',
     'Link made. Their email is ready below: open it in Gmail and press Send.':'Lien créé. Leur courriel est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.',
     'Tell them their account is open':'Leur dire que leur compte est ouvert',
@@ -17062,7 +17062,7 @@
     let suSetups = [], suEmailOn = false, suLastLink = '', suLastLang = 'fr', suLastName = '';
     function suStatus(s){
       if(s.status === 'processing') return ['', ownerT('Opening their file…')];
-      if(s.status === 'error') return ['err', ownerT('Their file couldn’t be opened. Ask them to send the zip as it came.')];
+      if(s.status === 'error') return ['err', (s.charts ? s.charts + ' ' + ownerT('charts') + ' · ' + s.patients + ' ' + ownerT('patients') + ' · ' : '') + ownerT(s.error === 'failed' ? 'Their last file didn’t finish opening. Ask them to send it again.' : 'Their file couldn’t be opened. Ask them to send the zip as it came.')];
       if(s.status === 'scratch') return ['ok', ownerT('Starting from scratch (no file)')];
       if(s.charts) return ['ok', s.charts + ' ' + ownerT('charts') + ' · ' + s.patients + ' ' + ownerT('patients') + (s.skipped ? ' · ' + s.skipped + ' ' + ownerT('skipped') : '')];
       return ['', ownerT('Waiting for their file')];

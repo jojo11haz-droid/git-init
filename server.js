@@ -41,7 +41,7 @@ import {
   listOutreachLeads, createOutreachLead, updateOutreachLead, deleteOutreachLead,
   storageStats, purgeOldMedia,
   createClinicSetup, linkClinicSetup, setClinicSetupStatus, listClinicSetups, getClinicSetup, getClinicSetupByToken, replaceClinicSetupToken,
-  startClinicSetupUpload, finishClinicSetupUpload, markClinicSetupClaimSent, deleteClinicSetup, listPatientsWithUnreadCharts
+  startClinicSetupUpload, finishClinicSetupUpload, getClinicSetupImportState, saveClinicSetupImportState, activePatientIds, renamePatientIfUnchanged, markClinicSetupClaimSent, deleteClinicSetup, listPatientsWithUnreadCharts
 , addClinicianMessage, listClinicianMessages, markClinicianMessagesRead, addClientReply, markClientRepliesRead, countUnreadReplies, setPatientLang, setClinicianLang, getEngagementByClinician , setPatientBodySex, setClinicianBrand, setClinicianBrandLogo, getClinicianBrandLogo, setPatientPrefs, setPatientExerciseSource } from './db.js';
 import { sanitizeBrand, effectiveBrand, sanitizePrefs, sniffImage, LOGO_MAX_BYTES } from './brand.js';
 import { encryptLink, decryptLink, checkLink, fetchCalendar, readEvents, matchEvents } from './calfeed.js';
@@ -5425,8 +5425,8 @@ const SETUP_KINDS = ['therapist', 'physio', 'kinesiology', 'osteo', 'occupationa
 function setupJson(s) {
   return {
     id: s.id, name: s.name || '', email: s.email || '', practice: s.practice_name || '', lang: s.lang, software: s.software || '',
-    status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads,
-    error: s.last_error || '', lastUploadAt: s.last_upload_at, openSentAt: s.claim_sent_at,
+    status: s.stuck ? 'error' : s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads,
+    error: s.stuck ? 'failed' : (s.last_error || ''), lastUploadAt: s.last_upload_at, openSentAt: s.claim_sent_at,
     hasAccount: !!s.clinician_id, signedIn: !!s.signed_in_at, approved: !!s.licence_verified, clinicianId: s.clinician_id,
     licence: [s.licence_order, s.licence_number].filter(Boolean).join(' '), expiresAt: s.expires_at, createdAt: s.created_at
   };
@@ -5523,8 +5523,11 @@ app.get('/setup/:token', (req, res) => {
 });
 
 const setupLookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, message: 'Too many attempts. Wait 15 minutes and try again.' });
+// The page checks progress every 3 seconds while a big export is opened, so
+// reading a link's status gets a roomier limit, counted per link.
+const setupStatusLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 600, keyFn: req => req.ip + '|s|' + String(req.params.token || '').slice(0, 16), message: 'Too many attempts. Wait 15 minutes and try again.' });
 
-app.get('/api/setup/:token', requireDb, setupLookupLimiter, async (req, res) => {
+app.get('/api/setup/:token', requireDb, setupStatusLimiter, async (req, res) => {
   try {
     const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));
     if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
@@ -5532,7 +5535,9 @@ app.get('/api/setup/:token', requireDb, setupLookupLimiter, async (req, res) => 
       hasAccount: !!s.clinician_id, approved: !!s.licence_verified,
       name: s.name || '', practice: s.practice_name || '', lang: s.lang, software: s.software || '',
       prefill: s.clinician_id ? null : { name: s.prefill_name || '', email: s.prefill_email || '', kind: s.kind || '', practice: s.practice_name || '' },
-      status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads, error: s.last_error || '',
+      // An upload cut off by a restart would read "processing" forever: after 30
+      // minutes it reads as failed, and a new upload is allowed.
+      status: s.stuck ? 'error' : s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads, error: s.stuck ? 'failed' : (s.last_error || ''),
       maxMb: Math.round(SETUP_UPLOAD_MAX / 1048576)
     });
   } catch (err) { console.error('Error reading setup link:', err); res.status(500).json({ error: 'Could not load this page.' }); }
@@ -5599,8 +5604,8 @@ app.post('/api/setup/:token/account', requireDb, signupLimiter, async (req, res)
 
 // Open the export and file each chart. Runs after the upload is answered.
 async function processClinicExport(setup, buf) {
-  let charts = 0, skipped = 0;
-  const made = new Map();
+  let charts = 0, skipped = 0, dupes = 0, newPeople = 0;
+  let state = { people: {}, firsts: {}, info: {}, seen: [] };
   try {
     let entries;
     try { entries = exportEntries(buf); }
@@ -5612,30 +5617,63 @@ async function processClinicExport(setup, buf) {
       try { xml = unzipEntries(buf, { all: true }).some(e => /\.xml$/i.test(e.name)); } catch (_) { /* not readable */ }
       return await finishClinicSetupUpload(setup.id, { fail: xml ? 'xml' : 'nocharts' });
     }
+    // What earlier parts made: the same person reuses their patient (unless the
+    // clinic removed them since), and a chart already received is skipped.
+    const saved = await getClinicSetupImportState(setup.id);
+    state = { people: saved.people || {}, firsts: saved.firsts || {}, info: saved.info || {}, seen: saved.seen || [] };
+    const alive = await activePatientIds(setup.clinician_id, Object.values(state.people));
+    for (const [k, id] of Object.entries(state.people)) if (!alive.has(id)) delete state.people[k];
+    const seen = new Set(state.seen);
     const names = displayNames(plan);
     const clinician = await getClinicianById(setup.clinician_id);
     const noun = clinicianPatientNoun(clinician);
+    const unnamed = setup.lang === 'en' ? 'Unnamed' : 'Sans nom';
+    let unnamedN = Object.keys(state.people).filter(k => k.startsWith('#unnamed')).length;
     for (const p of plan.slice(0, SETUP_MAX_CHARTS)) {
       const data = p.entry.read();
       const mime = chartMime(p.entry.name);
       if (!data || !data.length || !mime) { skipped++; continue; }
-      const key = p.key || 'unknown';
-      let pid = made.get(key);
+      const hash = crypto.createHash('sha256').update(data).digest('hex').slice(0, 24);
+      // The same file for the same person twice (a part sent again) is kept
+      // once. Identical files for different people (a blank consent form in
+      // every folder) are each kept.
+      const dupKey = hash + ':' + (p.key || '') + ':' + String(p.entry.name).toLowerCase();
+      if (seen.has(dupKey)) { dupes++; continue; }
+      // A chart with no name of its own is its own patient, never merged with others.
+      const key = p.key || ('#unnamed' + (++unnamedN));
+      let pid = state.people[key];
       if (!pid) {
-        const label = names[p.key] || (setup.lang === 'en' ? 'Unnamed' : 'Sans nom');
+        let label = p.key ? names[p.key] : unnamed + ' ' + unnamedN;
+        // Someone else with this first name came in an earlier part: add the initial.
+        const first = String(p.first || '').toLowerCase();
+        if (p.key && first) {
+          const others = (state.firsts[first] || []).filter(k => k !== key && state.people[k]);
+          if (others.length && p.last && !/ .\.$/.test(label)) label = p.first + ' ' + p.last.charAt(0) + '.';
+          // The earlier one with this first name gets their initial too, if their
+          // name is still just the first name.
+          for (const k of others) {
+            const o = state.info[k];
+            if (o && o.last) await renamePatientIfUnchanged(setup.clinician_id, state.people[k], o.first, o.first + ' ' + o.last.charAt(0) + '.');
+          }
+          state.firsts[first] = [...new Set([...(state.firsts[first] || []), key])];
+          state.info[key] = { first: p.first, last: p.last || '' };
+        }
         pid = (await createPatient(setup.clinician_id, label, generateInviteCode(), noun)).id;
-        made.set(key, pid);
+        state.people[key] = pid; newPeople++;
       }
       const docId = await storePatientDocument(pid, { uploadedBy: 'clinician', filename: safeDocFilename(p.entry.name), mime, data });
       await setDocumentInterpretation(docId, { summary: null, fields: null, status: 'skipped', modelVersion: null });
-      charts++;
+      seen.add(dupKey); charts++;
     }
     skipped += Math.max(0, plan.length - SETUP_MAX_CHARTS);
-    await finishClinicSetupUpload(setup.id, { charts, patients: made.size, skipped });
-    notifyOwner({ subject: 'Between: a clinic sent its export', lines: [setup.practice_name || setup.name, `${charts} charts, ${made.size} patients` + (skipped ? `, ${skipped} skipped` : '')] });
+    state.seen = [...seen];
+    await saveClinicSetupImportState(setup.id, state);
+    await finishClinicSetupUpload(setup.id, { charts, patients: newPeople, skipped });
+    notifyOwner({ subject: 'Between: a clinic sent its export', lines: [setup.practice_name || setup.name, `${charts} charts, ${newPeople} new patients` + (dupes ? `, ${dupes} already received` : '') + (skipped ? `, ${skipped} skipped` : '')] });
   } catch (err) {
     console.error('Clinic export import failed:', err && err.message);
-    await finishClinicSetupUpload(setup.id, { charts, patients: made.size, skipped, fail: 'failed' }).catch(() => {});
+    await saveClinicSetupImportState(setup.id, state).catch(() => {});
+    await finishClinicSetupUpload(setup.id, { charts, patients: newPeople, skipped, fail: 'failed' }).catch(() => {});
   }
 }
 

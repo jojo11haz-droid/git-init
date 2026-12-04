@@ -406,6 +406,11 @@ console.log('clinic-import — opening a clinic export');
   eq([notesPdf.startsWith('%PDF-1.4'), notesPdf.includes('(2026-10-01)'), notesPdf.indexOf('2026-10-01') < notesPdf.indexOf('2026-10-08'), notesPdf.includes('\xe9paule')], [true, true, true, true], 'the notes PDF lists each note under its date, oldest first, with accents');
   eq(/startxref\n(\d+)\n%%EOF\n$/.test(textPdf('A', [{ date: '', text: 'x' }]).toString('latin1')), true, 'the PDF ends with a cross-reference');
 
+  // Jane's list with a wordy chart-title column is still read as the list, not as notes.
+  const wordy = 'Patient First Name,Patient Last Name,Chart Entry Title,File\nMaya,Rivera,Initial assessment of the right shoulder after a fall,a1.pdf\nLéo,Martin,Follow-up visit for lower back pain and exercises,b2.pdf\n';
+  const wplan = planImport(exportEntries(makeZip({ 'a1.pdf': pdf, 'b2.pdf': pdf, 'list.csv': wordy })));
+  eq([wplan.fromSheet, wplan.plan.length, wplan.plan.map(p => p.key).join('|')], [2, 2, 'maya rivera|léo martin'], 'a chart list with long titles is used as the list, not turned into notes');
+
   // SimplePractice-style folders: the person's folder is above "Medical Records".
   const sp = planImport(exportEntries(makeZip({ 'Export/Ana Roy/Medical Records/note1.pdf': pdf, 'Export/Sam Lee/Medical Records/note2.pdf': pdf }))).plan;
   eq(sp.map(p => p.key), ['ana roy', 'sam lee'], 'skips generic folders to find the patient');
