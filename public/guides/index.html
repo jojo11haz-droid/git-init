@@ -54,6 +54,16 @@
   .tag{font-family:var(--font-mono);font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--moss);}
   footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-soft);display:flex;flex-wrap:wrap;gap:6px 16px;}
   footer a{text-decoration:none;}
+  /* Dark mode: follows the device, like the rest of the site. */
+  :root{ --warn-bg:#FBEFEC; --warn-ink:#7a2c20; --warn-line:#E7C3BC; --note-bg:#FBF7E9; --note-ink:#6b5a1f; --note-line:#E6D8A8; --head-bg:#EDEFEA; --fill-bg:#EAEEF5; color-scheme:light; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+    --paper:#12161B; --panel:#1A2027; --ink:#E7ECF1; --ink-soft:#9AA6B2; --moss:#7FAEE6; --moss-light:#223348; --line:#2A333D; --clay:#FF8A78;
+    --warn-bg:#3A201C; --warn-ink:#F4B4A8; --warn-line:#5A2E27; --note-bg:#33291A; --note-ink:#E8CF96; --note-line:#4D3E22; --head-bg:#222A33; --fill-bg:#223348; color-scheme:dark;
+  }}
+  :root[data-theme="dark"]{
+    --paper:#12161B; --panel:#1A2027; --ink:#E7ECF1; --ink-soft:#9AA6B2; --moss:#7FAEE6; --moss-light:#223348; --line:#2A333D; --clay:#FF8A78;
+    --warn-bg:#3A201C; --warn-ink:#F4B4A8; --warn-line:#5A2E27; --note-bg:#33291A; --note-ink:#E8CF96; --note-line:#4D3E22; --head-bg:#222A33; --fill-bg:#223348; color-scheme:dark;
+  }
 </style>
 </head>
 <body>

@@ -790,7 +790,7 @@
   .btw-onboard-btn{background:var(--moss);color:#fff;border:none;border-radius:100px;padding:11px 20px;font-family:var(--font-body);font-weight:600;font-size:13.5px;cursor:pointer;}
   .btw-data-sec{margin-top:16px;}
   .btw-data-h{font-family:var(--font-mono,monospace);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px;}
-  .btw-data-act{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-family:var(--font-body);color:var(--ink);}
+  .btw-data-act{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-family:var(--font-body);color:var(--ink);}
   .btw-data-act:hover{border-color:var(--moss);}
   .btw-data-act:disabled{opacity:.55;cursor:default;}
   .btw-data-act b{display:block;font-size:14px;margin-bottom:3px;}
@@ -811,7 +811,7 @@
   .btw-data-sw li{display:grid;gap:1px;}
   .btw-data-sw b{color:var(--ink);font-size:12.5px;}
   .btw-data-note{font-size:12px;line-height:1.5;color:var(--ink-soft);margin-top:4px;}
-  .btw-onboard-bring{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;}
+  .btw-onboard-bring{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;}
   .btw-onboard-q{font-weight:600;font-size:14px;color:var(--ink);margin-bottom:10px;}
   .btw-onboard-bring-btns{display:flex;gap:8px;flex-wrap:wrap;}
   .btw-onboard-foot{font-size:11.5px;color:var(--ink-soft);margin-top:12px;line-height:1.5;}
@@ -2006,7 +2006,7 @@
   .btw-pz-sex.on{background:var(--moss);color:#fff;}
   .btw-pain-zoom-s{font-size:10.5px;color:var(--ink-soft);margin-bottom:6px;line-height:1.35;}
   .btw-pain-zoom-fig{width:160px;max-width:100%;margin:0 auto 9px;}
-  .btw-pz-pic{position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#F5F4F1;cursor:pointer;}
+  .btw-pz-pic{position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:var(--paper);cursor:pointer;}
   .btw-pz-pic.flip{transform:scaleX(-1);}
   .btw-pz-pic img{width:100%;height:100%;display:block;object-fit:cover;user-select:none;-webkit-user-drag:none;}
   .btw-pz-dot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--dc,rgba(30,76,134,.88));box-shadow:0 0 0 1px rgba(26,30,28,.35),0 1px 3px rgba(0,0,0,.3);cursor:pointer;transition:transform .12s ease,background .12s ease;}
@@ -3349,8 +3349,8 @@
   .btw-video{max-width:960px;margin:8px auto 46px;padding:0 16px;text-align:center;}
   .btw-video[hidden]{display:none;}
   .btw-video .btw-section-label{justify-content:center;}
-  .btw-video-frame{margin:14px auto 0;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 44px rgba(30,76,134,.14);background:#F5F4F1;aspect-ratio:16/9;}
-  .btw-video-frame video{display:block;width:100%;height:100%;object-fit:cover;background:#F5F4F1;}
+  .btw-video-frame{margin:14px auto 0;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 44px rgba(30,76,134,.14);background:var(--paper);aspect-ratio:16/9;}
+  .btw-video-frame video{display:block;width:100%;height:100%;object-fit:cover;background:var(--paper);}
   .btw-video-note{font-size:12.5px;color:var(--ink-soft);margin:10px 0 0;}
   @media (max-width:700px){ .btw-video-frame{aspect-ratio:9/16;max-width:420px;} }
   /* Home: the product video stands in for the animated walk-through. */
@@ -3547,7 +3547,7 @@
   .btw-or-sheet .who{font-size:13px;color:var(--ink-soft);margin-bottom:12px;}
   .btw-or-lbl{display:block;font-size:12px;font-weight:700;color:var(--ink);margin:10px 0 4px;}
   .btw-or-lbl small{font-weight:500;color:var(--ink-soft);}
-  .btw-or-sheet input[type=text],.btw-or-sheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13.5px;font-family:var(--font-body);background:var(--panel);color:var(--ink);}
+  .btw-or-sheet input[type=text],.btw-or-sheet input[type=email],.btw-or-sheet input[type=url],.btw-or-sheet input[type=tel],.btw-or-sheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13.5px;font-family:var(--font-body);background:var(--panel);color:var(--ink);}
   .btw-or-sheet input.opener{border-color:var(--moss);background:var(--moss-light);}
   .btw-or-sheet textarea{min-height:240px;line-height:1.5;resize:vertical;}
   .btw-or-hint{font-size:11.5px;color:var(--ink-soft);margin-top:4px;line-height:1.45;}
@@ -3580,6 +3580,26 @@
   .btw-su-row .btw-or-sheet-acts{margin-top:4px;}
   .btw-su-row .btw-or-b{font-size:12.5px;padding:5px 9px;}
   .btw-su-test{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;background:#FFF3BF;color:#5c4400;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px;}
+  /* Tinted chips and cells that use their own colours: dark versions. */
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]) .btw-exstat-day.yes{background:#16301F;border-color:#2C5A3B;}
+    :root:not([data-theme="light"]) .btw-exstat-day.some{background:#33290F;border-color:#5E4A1C;}
+    :root:not([data-theme="light"]) .btw-exstat-day.no{background:#3A1E1A;border-color:#653129;}
+    :root:not([data-theme="light"]) .btw-bodyov-flag{color:#F7B98A;background:#3A2414;border-color:#5C3A20;}
+    :root:not([data-theme="light"]) .btw-founding{background:#3A201C;border-color:#5A2E27;color:#F4B4A8;}
+    :root:not([data-theme="light"]) .btw-or-lifunnel button.n{background:#16263F;border-color:#2B4A70;}
+    :root:not([data-theme="light"]) .btw-or-libadge.integ{color:#E8CF96;border-color:#7A6330;background:#33291A;}
+    :root:not([data-theme="light"]) .btw-su-test{background:#4A3D10;color:#FFE38A;}
+  }
+  :root[data-theme="dark"] .btw-exstat-day.yes{background:#16301F;border-color:#2C5A3B;}
+  :root[data-theme="dark"] .btw-exstat-day.some{background:#33290F;border-color:#5E4A1C;}
+  :root[data-theme="dark"] .btw-exstat-day.no{background:#3A1E1A;border-color:#653129;}
+  :root[data-theme="dark"] .btw-bodyov-flag{color:#F7B98A;background:#3A2414;border-color:#5C3A20;}
+  :root[data-theme="dark"] .btw-founding{background:#3A201C;border-color:#5A2E27;color:#F4B4A8;}
+  :root[data-theme="dark"] .btw-or-lifunnel button.n{background:#16263F;border-color:#2B4A70;}
+  :root[data-theme="dark"] .btw-or-libadge.integ{color:#E8CF96;border-color:#7A6330;background:#33291A;}
+  :root[data-theme="dark"] .btw-su-test{background:#4A3D10;color:#FFE38A;}
+
   .btw-su-res{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;font-size:13px;}
   .btw-su-res table{width:100%;border-collapse:collapse;}
   .btw-su-res th,.btw-su-res td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
@@ -4116,7 +4136,7 @@
         <div id="btwConnectOk" style="display:none;color:var(--moss);font-size:12px;margin-top:6px;line-height:1.5;"></div>
       </div>
       <button id="btwDeleteAccount" style="display:none;width:100%;background:var(--panel);color:var(--clay);border:1px dashed var(--clay);border-radius:9px;padding:10px 16px;font-family:var(--font-body);font-weight:600;font-size:13px;cursor:pointer;margin-bottom:10px;">Delete my account</button>
-      <div id="btwLeftNote" style="display:none;background:#FBF3E7;border:1px solid #E6D8A8;border-radius:9px;padding:10px 12px;font-size:12px;color:#6b5a1f;line-height:1.55;margin-bottom:10px;"></div>
+      <div id="btwLeftNote" style="display:none;background:var(--amber-bg);border:1px solid color-mix(in srgb, var(--amber) 45%, transparent);border-radius:9px;padding:10px 12px;font-size:12px;color:var(--ink);line-height:1.55;margin-bottom:10px;"></div>
       <button id="btwCopyEmr" style="width:100%;background:var(--moss);color:#fff;border:1px solid var(--moss);border-radius:9px;padding:10px 16px;font-family:var(--font-body);font-weight:600;font-size:13px;cursor:pointer;margin-bottom:10px;">Copy summary for EMR</button>
       <div id="btwDownloadRow" style="display:flex;gap:8px;margin-bottom:10px;">
         <button id="btwDownloadCsv" style="flex:1;background:var(--panel);color:var(--moss);border:1px solid var(--moss);border-radius:9px;padding:10px 12px;font-family:var(--font-body);font-weight:600;font-size:13px;cursor:pointer;">Download record (CSV)</button>
@@ -4963,10 +4983,10 @@
       </div>
 
       <div id="btwComposeArea">
-      <div id="btwFutureCard" style="display:none;background:#FBF7E9;border:1px solid #E6D8A8;border-radius:12px;padding:14px 16px;margin-bottom:16px;">
-        <div style="font-family:var(--font-mono);font-size:10.5px;letter-spacing:0.05em;text-transform:uppercase;color:#8a6d1f;margin-bottom:6px;">A note you left for a harder day</div>
-        <div id="btwFutureCardBody" style="font-size:14px;line-height:1.55;color:#5a4a1a;white-space:pre-wrap;"></div>
-        <div id="btwFutureCardDate" style="font-size:11px;color:#8a7a4a;margin-top:8px;"></div>
+      <div id="btwFutureCard" style="display:none;background:var(--amber-bg);border:1px solid color-mix(in srgb, var(--amber) 45%, transparent);border-radius:12px;padding:14px 16px;margin-bottom:16px;">
+        <div style="font-family:var(--font-mono);font-size:10.5px;letter-spacing:0.05em;text-transform:uppercase;color:var(--amber);margin-bottom:6px;">A note you left for a harder day</div>
+        <div id="btwFutureCardBody" style="font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;"></div>
+        <div id="btwFutureCardDate" style="font-size:11px;color:var(--ink-soft);margin-top:8px;"></div>
         <button type="button" id="btwFutureCardDismiss" style="background:none;border:none;padding:0;margin-top:8px;font-family:var(--font-body);font-size:11px;color:var(--moss);text-decoration:underline;cursor:pointer;">Thanks, close this</button>
       </div>
       <div class="btw-mk-moodhead" style="margin-bottom:2px;">
