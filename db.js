@@ -1911,6 +1911,10 @@ export async function finishClinicSetupUpload(id, { charts = 0, patients = 0, sk
   );
 }
 
+export async function setClinicSetupStatus(id, status) {
+  await pool.query(`UPDATE clinic_setups SET status = $2 WHERE id = $1`, [id, status]);
+}
+
 export async function markClinicSetupClaimSent(id) {
   await pool.query(`UPDATE clinic_setups SET claim_sent_at = now() WHERE id = $1`, [id]);
 }
