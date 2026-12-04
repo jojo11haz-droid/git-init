@@ -3478,7 +3478,7 @@
   .btw-or-apollo .tag.bad{border-color:var(--clay,#C0392B);color:var(--clay,#C0392B);}
   .btw-or-apollo details summary{cursor:pointer;color:var(--moss);font-size:12px;margin-top:4px;}
   .btw-or-apollo pre{white-space:pre-wrap;font:inherit;margin:6px 0 0;line-height:1.45;}
-  .btw-or-notes{margin-top:3px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;}
+  .btw-or-notes{margin-top:3px;color:var(--ink-soft);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;}
   .btw-or-notes.open{display:block;-webkit-line-clamp:unset;white-space:pre-wrap;}
   .btw-or-side{flex:0 0 236px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;text-align:right;}
   .btw-or-steps{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--ink-soft);}
@@ -3500,7 +3500,18 @@
   .btw-or-chips button.on{background:var(--moss);border-color:var(--moss);color:#fff;}
   .btw-or-script{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin:6px 0 4px;font-size:13.5px;line-height:1.5;color:var(--ink);white-space:pre-wrap;}
   .btw-or-outcomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;margin-top:8px;}
-  .btw-or-work{margin:8px 0 0;font-size:12.5px;color:var(--ink-soft);}
+  .btw-or-work{margin:2px 0 10px;font-size:12.5px;color:var(--ink-soft);}
+  .btw-or-work[open]{padding-bottom:4px;}
+  .btw-or-work > .btw-or-funnel:first-of-type{margin-top:8px;}
+  .btw-or-detect{margin-top:10px;}
+  .btw-or-detect button{border:1px dashed var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--font-body);}
+  .btw-or-filters{display:flex;gap:6px;}
+  #btwOutreachOverlay .btw-or-right{flex:1 1 100%;min-width:0;justify-content:flex-start;}
+  #btwOutreachOverlay .btw-or-right input[type=search]{flex:1;min-width:140px;max-width:none;}
+  #btwOutreachOverlay .btw-or-tabs{max-width:100%;overflow-x:auto;}
+  .btw-or-filters select{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;max-width:170px;cursor:pointer;}
+  .btw-or-filters select.on{border-color:var(--moss);color:var(--moss);font-weight:600;}
+  .btw-or-sub button{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;}
   .btw-or-work summary{cursor:pointer;font-weight:700;color:var(--ink);}
   .btw-or-work table{border-collapse:collapse;margin-top:6px;width:100%;max-width:520px;}
   .btw-or-work th,.btw-or-work td{text-align:left;padding:3px 8px 3px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;}
@@ -6065,20 +6076,20 @@
         <div class="btw-modal-eyebrow">Owner · Outreach</div>
         <h2 id="btwOrTitle" style="margin-bottom:2px;">Clinic outreach</h2>
         <div class="btw-or-sub" id="btwOrSub"></div>
-        <div class="btw-or-funnel" id="btwOrFunnel"></div>
-        <div class="btw-or-funnel btw-or-lifunnel" id="btwOrLiFunnel"></div>
-        <div class="btw-or-hot" id="btwOrHot" hidden></div>
-        <div class="btw-or-hot bounce" id="btwOrBounce" hidden></div>
-        <details class="btw-or-work" id="btwOrWork" hidden><summary>What’s working</summary><div id="btwOrWorkBody"></div></details>
+        <details class="btw-or-work" id="btwOrWork"><summary>Stats and what’s working</summary>
+          <div class="btw-or-funnel" id="btwOrFunnel"></div>
+          <div class="btw-or-funnel btw-or-lifunnel" id="btwOrLiFunnel"></div>
+          <div id="btwOrWorkBody"></div>
+          <div class="btw-or-detect" id="btwOrDetectWrap"></div>
+        </details>
         <div class="btw-or-tools">
           <div class="btw-or-tabs" role="tablist" id="btwOrTabs"></div>
           <div class="btw-or-right">
             <input type="search" id="btwOrSearch" placeholder="Search…" aria-label="Search clinics">
+            <span class="btw-or-filters" id="btwOrFilters"></span>
             <button type="button" class="btw-or-b" id="btwOrAdd">+ Add clinic</button>
           </div>
         </div>
-        <div class="btw-or-profs" id="btwOrProfs" role="group" aria-label="Filter by profession"></div>
-        <div class="btw-or-profs btw-or-sw" id="btwOrSw" role="group" aria-label="Filter by booking software"></div>
         <div class="btw-or-lifilter" id="btwOrLiF" aria-live="polite"></div>
         <div class="btw-form-error" id="btwOrError"></div>
       </div>
@@ -15569,7 +15580,7 @@
     'You looked and couldn’t find them. Click Undo if you find them later.':'Vous avez cherché sans les trouver. Cliquez Annuler si vous les trouvez plus tard.',
     'Check LinkedIn. When they accept, click ✓ They accepted. No answer after 3 weeks? Withdraw the invitation in LinkedIn.':'Vérifiez LinkedIn. Quand elles acceptent, cliquez ✓ Acceptée. Pas de réponse après 3 semaines ? Retirez l’invitation dans LinkedIn.',
     '10–20 a day is plenty. Copy note, open LinkedIn, send, then click ✓ Invitation sent.':'10 à 20 par jour, c’est assez. Copiez la note, ouvrez LinkedIn, envoyez, puis cliquez ✓ Invitation envoyée.',
-    'For the next days.':'Pour les prochains jours.', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.':'Remerciez, ou partagez la vidéo d’une minute dans un message LinkedIn au bon moment.', 'Message them':'À leur écrire', 'Booking software:':'Logiciel de rendez-vous :', 'None found':'Aucun trouvé', 'Not checked':'Non vérifié', 'Detect booking software':'Détecter le logiciel de rendez-vous', 'Check all again':'Tout revérifier', 'Booking software, from their website':'Logiciel de rendez-vous, d’après leur site', 'Checking websites':'Vérification des sites', 'Booking software found for':'Logiciel de rendez-vous trouvé pour', 'clinics checked.':'cliniques vérifiées.', 'Check every clinic’s website again? It takes a few minutes.':'Revérifier le site de chaque clinique ? Cela prend quelques minutes.', 'Recent in':'Récents in', 'Accepted, message them':'Acceptées : à leur écrire', 'Accepted, messaged':'Acceptées : message envoyé', 'Accepted in the last 14 days. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Acceptées ces 14 derniers jours. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'Sent in the last 14 days, not accepted yet.':'Envoyées ces 14 derniers jours, pas encore acceptées.', 'Messaged':'Message envoyé', 'They accepted. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Ces personnes ont accepté. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'You sent them a message. If they answer, log it as Replied.':'Vous leur avez écrit. En cas de réponse, notez-la comme Répondu.', 'Copy message':'Copier le message', '✓ Messaged':'✓ Message envoyé',
+    'For the next days.':'Pour les prochains jours.', 'Say thanks, or share the 1-minute video in a LinkedIn message when it fits.':'Remerciez, ou partagez la vidéo d’une minute dans un message LinkedIn au bon moment.', 'Message them':'À leur écrire', 'Stats and what’s working':'Statistiques et ce qui fonctionne', 'Filter by booking software':'Filtrer par logiciel de rendez-vous', 'Any software':'Tout logiciel', 'Booking software:':'Logiciel de rendez-vous :', 'None found':'Aucun trouvé', 'Not checked':'Non vérifié', 'Detect booking software':'Détecter le logiciel de rendez-vous', 'Check all again':'Tout revérifier', 'Booking software, from their website':'Logiciel de rendez-vous, d’après leur site', 'Checking websites':'Vérification des sites', 'Booking software found for':'Logiciel de rendez-vous trouvé pour', 'clinics checked.':'cliniques vérifiées.', 'Check every clinic’s website again? It takes a few minutes.':'Revérifier le site de chaque clinique ? Cela prend quelques minutes.', 'Recent in':'Récents in', 'Accepted, message them':'Acceptées : à leur écrire', 'Accepted, messaged':'Acceptées : message envoyé', 'Accepted in the last 14 days. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Acceptées ces 14 derniers jours. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'Sent in the last 14 days, not accepted yet.':'Envoyées ces 14 derniers jours, pas encore acceptées.', 'Messaged':'Message envoyé', 'They accepted. Copy the message, send it in LinkedIn, then click ✓ Messaged.':'Ces personnes ont accepté. Copiez le message, envoyez-le dans LinkedIn, puis cliquez ✓ Message envoyé.', 'You sent them a message. If they answer, log it as Replied.':'Vous leur avez écrit. En cas de réponse, notez-la comme Répondu.', 'Copy message':'Copier le message', '✓ Messaged':'✓ Message envoyé',
     'Search LinkedIn, then paste their profile in ⋯ → Edit details.':'Cherchez sur LinkedIn, puis collez leur profil dans ⋯ → Modifier les détails.',
     'Apollo sends their emails. Don’t email them by hand.':'Apollo leur envoie les courriels. Ne leur écrivez pas à la main.',
     'Apollo sends the emails':'Apollo envoie les courriels', 'Find their email first':"Trouvez d'abord leur courriel",
@@ -16419,8 +16430,10 @@
       const fr = curLang === 'fr';
       if(due) bits.push(fr ? '<b>' + due + ' relance' + (due > 1 ? 's' : '') + '</b> à envoyer' : '<b>' + due + ' follow-up' + (due > 1 ? 's' : '') + '</b> to send');
       if(rep) bits.push(fr ? '<b>' + rep + ' réponse' + (rep > 1 ? 's' : '') + '</b> à donner' : '<b>' + rep + ' repl' + (rep > 1 ? 'ies' : 'y') + '</b> to answer');
+      const bnc0 = leads.filter(bounced).length;
+      if(bnc0) bits.push(fr ? '<b>' + bnc0 + ' courriel' + (bnc0 > 1 ? 's' : '') + '</b> rebondi' + (bnc0 > 1 ? 's' : '') + ' (appelez)' : '<b>' + bnc0 + ' bounced email' + (bnc0 > 1 ? 's' : '') + '</b> (call instead)');
       if(ready) bits.push(fr ? '<b>' + ready + '</b> clinique' + (ready > 1 ? 's' : '') + ' prête' + (ready > 1 ? 's' : '') + ' pour un premier courriel' : '<b>' + ready + '</b> clinic' + (ready > 1 ? 's' : '') + ' ready for a first email');
-      $o('btwOrSub').innerHTML = bits.length ? (fr ? "Aujourd'hui : " : 'Today: ') + bits.join(', ') + '.' : ownerT('Nothing to do today. Add clinics or find more email addresses.');
+      $o('btwOrSub').innerHTML = bits.length ? (fr ? "Aujourd'hui : " : 'Today: ') + bits.map(b => '<button type="button" data-orgo="today">' + b + '</button>').join(', ') + '.' : ownerT('Nothing to do today. Add clinics or find more email addresses.');
       const sent = leads.length - n('to_contact');
       const steps = [[n('to_contact'), 'not contacted'], [sent, 'emailed'], [rep + n('trial') + n('customer'), 'replied'], [n('trial') + n('customer'), 'trials'], [n('customer'), 'customers']];
       $o('btwOrFunnel').innerHTML = steps.map(s => '<span class="n"><b>' + s[0] + '</b>' + s[1] + '</span>').join('<i>→</i>');
@@ -16430,17 +16443,11 @@
       const liSteps = [['haslink', liCount('toinvite') + liSent, 'on LinkedIn'], ['invited', liSent, 'invitations sent'], ['connected', liCount('connected'), 'connected']];
       $o('btwOrLiFunnel').innerHTML = '<span class="lbl">in</span>' + liSteps.map(x => '<button type="button" class="n' + (liF === x[0] ? ' on' : '') + '" data-orli="' + x[0] + '"><b>' + x[1] + '</b>' + esc(ownerT(x[2])) + '</button>').join('<i>→</i>')
         + (liCount('sent') ? '<span class="wait">' + esc(ownerT('waiting to accept:')) + ' <b>' + liCount('sent') + '</b></span>' : '');
-      // Who answered, at a glance: one button per clinic, jumps straight to its card.
-      const chips = arr => '<span class="who">' + arr.sort(byName).map(l => '<button type="button" data-orjump="' + esc(l.id) + '">' + esc(firstName(l) ? firstName(l) + ' · ' + l.name : l.name) + '</button>').join('') + '</span>';
-      const hotL = leads.filter(l => l.status === 'replied'), bncL = leads.filter(bounced);
-      const hot = $o('btwOrHot'), bnc = $o('btwOrBounce');
-      hot.hidden = !hotL.length; bnc.hidden = !bncL.length;
-      if(hotL.length) hot.innerHTML = '<span>🔥 <b>' + (fr ? hotL.length + (hotL.length > 1 ? ' cliniques ont répondu' : ' clinique a répondu') : hotL.length + (hotL.length > 1 ? ' clinics replied' : ' clinic replied')) + '</b>' + esc(fr ? ' : répondez-leur aujourd’hui.' : ': answer them today.') + '</span>' + chips(hotL);
       // What's working: replies per profession and per language, among clinics you've emailed.
       const ANS = { replied:1, trial:1, customer:1, not_interested:1 };
       const contacted = leads.filter(l => l.status !== 'to_contact' && !inSeq(l));
-      const work = $o('btwOrWork'); work.hidden = contacted.length < 5;
-      if(!work.hidden){
+      $o('btwOrWorkBody').innerHTML = '';
+      if(contacted.length >= 5){
         const row = (lab, arr) => { const r = arr.filter(l => ANS[l.status] && l.status !== 'not_interested').length, n = arr.length; return [lab, n, r, n ? Math.round(r * 100 / n) : 0]; };
         const rows = Object.keys(PROF).map(k => row(PROF[k], contacted.filter(l => (l.profession || 'other') === k))).filter(r => r[1])
           .concat([row(fr ? 'En français' : 'In French', contacted.filter(l => l.lang !== 'en')), row(fr ? 'En anglais' : 'In English', contacted.filter(l => l.lang === 'en'))].filter(r => r[1]));
@@ -16452,31 +16459,31 @@
       // How many clinics asked for a practice-software connection, by software: the case for SOC 2.
       const integL = leads.filter(l => l.integ);
       if(integL.length){
-        work.hidden = false;
         const by = {}; integL.forEach(l => { const k = l.integ; by[k] = (by[k] || 0) + 1; });
         const parts = Object.keys(by).sort((a, b) => by[b] - by[a]).map(k => esc(k) + ' ' + by[k]).join(', ');
         const oldSum = $o('btwOrWorkBody').querySelector('.btw-or-integsum'); if(oldSum) oldSum.remove();
         $o('btwOrWorkBody').insertAdjacentHTML('beforeend', '<div class="btw-or-integsum" style="margin-top:8px;">🔌 <b>' + esc(ownerT('Asked about integration')) + ': ' + integL.length + '</b> (' + parts + ')</div>');
       }
-      if(bncL.length) bnc.innerHTML = '<span>⚠️ <b>' + (fr ? bncL.length + (bncL.length > 1 ? ' courriels ont rebondi' : ' courriel a rebondi') : bncL.length + (bncL.length > 1 ? ' emails bounced' : ' email bounced')) + '</b>' + esc(fr ? ' : appelez plutôt.' : ': call them instead.') + '</span>' + chips(bncL);
       const c = counts();
       $o('btwOrTabs').innerHTML = [['today','Today'],['replied','Replied'],['waiting','Waiting'],['closed','Done'],['linkedin','LinkedIn'],['lirecent','Recent in'],['all','All']].map(([k, lab]) =>
         '<button type="button" role="tab" aria-selected="' + (tab === k) + '" data-ortab="' + k + '" class="' + (tab === k ? 'on' : '') + '">' + lab + '<span class="c">' + c[k] + '</span></button>').join('');
       const q = ($o('btwOrSearch').value || '').trim().toLowerCase();
-      // Profession chips: every profession that has at least one clinic, with its count.
+      // Filters, as two small dropdowns: profession, and booking software (from each
+      // clinic's website). The website check itself lives under Stats.
       const present = Object.keys(PROF).filter(k => leads.some(l => (l.profession || 'other') === k));
       if(prof !== 'all' && present.indexOf(prof) < 0) prof = 'all';
-      $o('btwOrProfs').innerHTML = [['all', 'All professions', leads.length]].concat(present.map(k => [k, PROF[k], leads.filter(l => (l.profession || 'other') === k).length]))
-        .map(([k, lab, cnt]) => '<button type="button" data-orprof="' + k + '" aria-pressed="' + (prof === k) + '" class="' + (prof === k ? 'on' : '') + '">' + esc(lab) + '<span class="c">' + cnt + '</span></button>').join('');
-      // Booking software chips (from each clinic's website), plus the button that checks them.
       const swCount = {}; leads.forEach(l => { const k = swOf(l); swCount[k] = (swCount[k] || 0) + 1; });
       const swNames = Object.keys(swCount).filter(k => k !== 'none' && k !== 'unchecked').sort((a, b) => swCount[b] - swCount[a]);
       if(sw !== 'all' && !swCount[sw]) sw = 'all';
-      const swChip = (k, lab, cnt) => '<button type="button" data-orsw="' + esc(k) + '" aria-pressed="' + (sw === k) + '" class="' + (sw === k ? 'on' : '') + '">' + esc(lab) + '<span class="c">' + cnt + '</span></button>';
+      const opt = (v, lab, cur) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(lab) + '</option>';
+      let fHtml = '<select data-f="prof" aria-label="' + esc(ownerT('Filter by profession')) + '" class="' + (prof !== 'all' ? 'on' : '') + '">' + opt('all', ownerT('All professions'), prof) +
+        present.map(k => opt(k, ownerT(PROF[k]) + ' (' + leads.filter(l => (l.profession || 'other') === k).length + ')', prof)).join('') + '</select>';
+      if(swNames.length || swCount.none) fHtml += '<select data-f="sw" aria-label="' + esc(ownerT('Filter by booking software')) + '" class="' + (sw !== 'all' ? 'on' : '') + '">' + opt('all', ownerT('Any software'), sw) +
+        swNames.map(k => opt(k, k + ' (' + swCount[k] + ')', sw)).join('') + (swCount.none ? opt('none', ownerT('None found') + ' (' + swCount.none + ')', sw) : '') +
+        (swCount.unchecked ? opt('unchecked', ownerT('Not checked') + ' (' + swCount.unchecked + ')', sw) : '') + '</select>';
+      if($o('btwOrFilters').dataset.html !== fHtml){ $o('btwOrFilters').innerHTML = fHtml; $o('btwOrFilters').dataset.html = fHtml; }
       const withSite = leads.filter(l => (l.website || '').trim()).length, unchecked = leads.filter(l => (l.website || '').trim() && !l.sched_at).length;
-      $o('btwOrSw').innerHTML = (swNames.length || swCount.none ? '<span class="lbl">' + esc(ownerT('Booking software:')) + '</span>' + swChip('all', ownerT('All'), leads.length) + swNames.map(k => swChip(k, k, swCount[k])).join('') +
-          (swCount.none ? swChip('none', ownerT('None found'), swCount.none) : '') + (swCount.unchecked ? swChip('unchecked', ownerT('Not checked'), swCount.unchecked) : '') : '') +
-        '<button type="button" class="det" id="btwOrDetect"' + (schedRunning ? ' disabled' : '') + '>' + esc(schedRunning ? schedRunning : (unchecked ? '🔍 ' + ownerT('Detect booking software') + ' (' + unchecked + ')' : '🔍 ' + ownerT('Check all again') + ' (' + withSite + ')')) + '</button>';
+      $o('btwOrDetectWrap').innerHTML = '<button type="button" id="btwOrDetect"' + (schedRunning ? ' disabled' : '') + '>' + esc(schedRunning ? schedRunning : (unchecked ? '🔍 ' + ownerT('Detect booking software') + ' (' + unchecked + ')' : '🔍 ' + ownerT('Check all again') + ' (' + withSite + ')')) + '</button>';
       // A LinkedIn step picked at the top shows here as a pill you can remove.
       const LIF_LABEL = { haslink:'On LinkedIn', invited:'Invitations sent', toinvite:'To invite', sent:'Invitation sent', connected:'Connected' };
       $o('btwOrLiF').innerHTML = liF === 'all' ? '' : '<button type="button" class="btw-or-lipill" data-orli="all" aria-label="' + esc(ownerT('Remove the LinkedIn filter')) + '"><span class="lbl">in</span>' + esc(ownerT(LIF_LABEL[liF] || '')) + ' <b aria-hidden="true">✕</b></button>';
@@ -16708,9 +16715,14 @@
         } catch(e){ schedRunning = ''; render(); }
       }, 3000);
     }
-    $o('btwOrSw').addEventListener('click', async function(e){
-      const b = e.target.closest('[data-orsw]');
-      if(b){ sw = b.dataset.orsw; render(); return; }
+    $o('btwOrFilters').addEventListener('change', function(e){
+      const f = e.target.dataset.f; if(!f) return;
+      if(f === 'prof'){ prof = e.target.value; try { localStorage.setItem('btw_or_prof', prof); } catch(_){} }
+      else if(f === 'sw') sw = e.target.value;
+      render();
+    });
+    $o('btwOrSub').addEventListener('click', function(e){ if(!e.target.closest('[data-orgo]')) return; tab = 'today'; $o('btwOrSearch').value = ''; render(); $o('btwOrList').scrollTop = 0; });
+    $o('btwOrDetectWrap').addEventListener('click', async function(e){
       if(!e.target.closest('#btwOrDetect') || schedRunning) return;
       const unchecked = leads.filter(l => (l.website || '').trim() && !l.sched_at).length;
       if(!unchecked && !confirm(ownerT('Check every clinic’s website again? It takes a few minutes.'))) return;
@@ -16719,7 +16731,6 @@
         schedRunning = ownerT('Checking websites') + (j.total ? ' ' + (j.done || 0) + ' / ' + j.total : '') + '…'; render(); pollSched();
       } catch(err){ toast(err.message); }
     });
-    $o('btwOrProfs').addEventListener('click', function(e){ const b = e.target.closest('[data-orprof]'); if(!b) return; prof = b.dataset.orprof; try { localStorage.setItem('btw_or_prof', prof); } catch(_){} render(); });
     // Banner chips: open the tab that holds the clinic, then scroll to and flash its card.
     ov.addEventListener('click', function(e){
       const b = e.target.closest('[data-orjump]'); if(!b) return;
