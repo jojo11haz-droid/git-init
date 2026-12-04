@@ -40,7 +40,7 @@ import {
   bumpSiteStat, siteStatsSummary, storeDemoRequest, listDemoRequests,
   listOutreachLeads, createOutreachLead, updateOutreachLead, deleteOutreachLead,
   storageStats, purgeOldMedia,
-  createClinicSetup, linkClinicSetup, listClinicSetups, getClinicSetup, getClinicSetupByToken, replaceClinicSetupToken,
+  createClinicSetup, linkClinicSetup, setClinicSetupStatus, listClinicSetups, getClinicSetup, getClinicSetupByToken, replaceClinicSetupToken,
   startClinicSetupUpload, finishClinicSetupUpload, markClinicSetupClaimSent, deleteClinicSetup, listPatientsWithUnreadCharts
 , addClinicianMessage, listClinicianMessages, markClinicianMessagesRead, addClientReply, markClientRepliesRead, countUnreadReplies, setPatientLang, setClinicianLang, getEngagementByClinician , setPatientBodySex, setClinicianBrand, setClinicianBrandLogo, getClinicianBrandLogo, setPatientPrefs, setPatientExerciseSource } from './db.js';
 import { sanitizeBrand, effectiveBrand, sanitizePrefs, sniffImage, LOGO_MAX_BYTES } from './brand.js';
@@ -5540,6 +5540,19 @@ app.get('/api/setup/:token', requireDb, setupLookupLimiter, async (req, res) => 
 
 // The clinic makes its own account here (or links one it already has, with
 // its password). A new account goes through the usual licence review.
+// The clinic would rather start from scratch: no export. It can still import
+// later from its account (Import & export), or come back to this link.
+app.post('/api/setup/:token/scratch', requireDb, setupLookupLimiter, async (req, res) => {
+  try {
+    const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));
+    if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
+    if (!s.clinician_id) return res.status(409).json({ error: 'Make your account first, just above.' });
+    const undo = !!(req.body && req.body.undo);
+    if (undo ? s.status === 'scratch' : (s.status === 'waiting' || s.status === 'error')) await setClinicSetupStatus(s.id, undo ? 'waiting' : 'scratch');
+    res.json({ ok: true, approved: !!s.licence_verified });
+  } catch (err) { console.error('Error marking setup as from scratch:', err); res.status(500).json({ error: 'Could not load this page.' }); }
+});
+
 app.post('/api/setup/:token/account', requireDb, signupLimiter, async (req, res) => {
   try {
     const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));

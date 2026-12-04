@@ -59,6 +59,8 @@
   .check a{color:var(--moss);}
   .okline{margin:4px 0 0;font-size:14.5px;color:var(--moss);font-weight:600;}
   .lock{opacity:.45;pointer-events:none;}
+  .scratchlink{margin:2px 4px 0;font-size:14px;color:var(--ink-soft);}
+  .scratchlink a{color:var(--moss);}
   [hidden]{display:none !important;}
   :focus-visible{outline:2px solid var(--moss);outline-offset:2px;}
 </style>
@@ -100,6 +102,13 @@
         <p class="status err" id="acErr" role="alert"></p>
       </form>
       <p class="okline" id="acDone" hidden></p>
+    </div>
+
+    <p class="scratchlink" id="scratchAsk" hidden><a href="#" id="scratchGo"></a></p>
+    <div class="card done" id="scratchCard" hidden>
+      <strong data-t="scH"></strong>
+      <p id="scP"></p>
+      <div class="acts"><a class="btn pri" id="scOpen" href="/" hidden></a><button type="button" class="btn" id="scUndo" data-t="scUndo"></button></div>
     </div>
 
     <div class="card lock" id="step2">
@@ -241,6 +250,11 @@
       doneH: function(c, p){ return c + ' dossier' + (c > 1 ? 's' : '') + ' reçu' + (c > 1 ? 's' : '') + ' pour ' + p + ' patient·e' + (p > 1 ? 's' : ''); },
       doneP: 'Merci! Vous recevrez un courriel dès que votre permis est vérifié et que votre compte est ouvert. Si votre logiciel vous a remis d’autres parties, envoyez-les aussi.',
       doneOpen: 'Ouvrir mon compte',
+      scAsk: 'Vous préférez ne pas importer vos dossiers ? Commencer à zéro',
+      scH: 'Vous commencez à zéro',
+      scP: 'Parfait : votre compte sera vide, et vous ajoutez vos patient·es quand vous voulez. Vous pourrez aussi importer vos dossiers plus tard (Importer et exporter, dans votre compte).',
+      scWait: ' Votre compte s’ouvre dès que votre permis est vérifié : vous recevrez un courriel.',
+      scUndo: 'Finalement, importer mes dossiers',
       skipped: function(n){ return ' ' + n + ' fichier' + (n > 1 ? 's n’ont' : ' n’a') + ' pas pu être lu' + (n > 1 ? 's' : '') + ' (trop lourd ou format inconnu).'; },
       another: 'Envoyer une autre partie',
       tooBig: function(mb){ return 'C’est trop lourd pour un seul envoi (plus de ' + mb + ' Mo). Envoyez-le en quelques parties.'; },
@@ -296,6 +310,11 @@
       doneH: function(c, p){ return c + ' chart' + (c === 1 ? '' : 's') + ' received for ' + p + ' patient' + (p === 1 ? '' : 's'); },
       doneP: 'Thank you! You’ll get an email as soon as your licence is checked and your account opens. If your software gave you other parts, send them too.',
       doneOpen: 'Open my account',
+      scAsk: 'Rather not bring your charts in? Start from scratch',
+      scH: 'You’re starting from scratch',
+      scP: 'All set: your account starts empty, and you add patients whenever you like. You can still import your charts later (Import & export, in your account).',
+      scWait: ' Your account opens as soon as your licence is checked: you’ll get an email.',
+      scUndo: 'Actually, bring my charts in',
       skipped: function(n){ return ' ' + n + ' file' + (n === 1 ? '' : 's') + ' couldn’t be read (too large or an unknown format).'; },
       another: 'Send another part',
       tooBig: function(mb){ return 'That’s too big for one send (over ' + mb + ' MB). Send it in a few parts.'; },
@@ -378,7 +397,18 @@
     var has = !!(info && info.hasAccount);
     $('acForm').hidden = has; $('acDone').hidden = !has;
     $('step2').classList.toggle('lock', !has); $('step3').classList.toggle('lock', !has);
-    if(has){ $('acDone').textContent = acMode === 'existing' ? tr('acLinked') : tr('acDone')(acEmailDone); return; }
+
+    var scratch = has && info.status === 'scratch';
+    $('scratchCard').hidden = !scratch; $('step2').hidden = scratch; $('step3').hidden = scratch;
+    $('scratchAsk').hidden = !has || scratch || info.uploads > 0 || info.status === 'processing';
+    $('scratchGo').textContent = tr('scAsk');
+    $('scP').textContent = tr('scP') + (info && !info.approved ? tr('scWait') : '');
+    $('scOpen').hidden = !(info && info.approved); $('scOpen').textContent = tr('doneOpen');
+    if(has){
+      var line = acMode === 'existing' ? tr('acLinked') : tr('acDone')(acEmailDone);
+      if(info.status === 'scratch') line = line.replace(/ (Next: your charts|Étape suivante : vos dossiers)\.$/, '');
+      $('acDone').textContent = line; return;
+    }
     var kinds = tr('kinds'), cur = $('acKind').value || (info && info.prefill && info.prefill.kind) || 'therapist';
     $('acKind').innerHTML = Object.keys(kinds).map(function(k){ return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + kinds[k] + '</option>'; }).join('');
     $('acTermsLbl').innerHTML = tr('acTerms');
@@ -388,6 +418,17 @@
     $('acGo').textContent = ex ? tr('acGoExisting') : tr('acGo');
     $('acSwitch').textContent = ex ? tr('acNew') : tr('acHave');
   }
+  function scratch(undo){
+    fetch(api + '/scratch', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Btw-Lang': lang }, body: JSON.stringify(undo ? { undo: true } : {}) })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(x){
+        if(!x.ok){ $('acErr').textContent = x.j.error || tr('errFailed'); return; }
+        info.status = undo ? 'waiting' : 'scratch'; paint();
+        (undo ? $('step2') : $('scratchCard')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }).catch(function(){ status(tr('errNet'), true); });
+  }
+  $('scratchGo').addEventListener('click', function(e){ e.preventDefault(); scratch(false); });
+  $('scUndo').addEventListener('click', function(){ scratch(true); });
   $('acSwitch').addEventListener('click', function(e){ e.preventDefault(); acMode = acMode === 'new' ? 'existing' : 'new'; $('acErr').textContent = ''; paintAccount(); });
   $('acForm').addEventListener('submit', function(e){
     e.preventDefault();
