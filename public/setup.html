@@ -41,7 +41,13 @@
   ul.safe li{margin:3px 0;}
   .pick{display:block;font-size:14px;font-weight:600;margin:4px 0 8px;}
   .pick select{display:block;width:100%;margin-top:6px;font:inherit;font-weight:400;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);}
-  .acts{display:flex;gap:8px;flex-wrap:wrap;}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .mailbox{margin-top:10px;padding:12px;border-radius:12px;background:var(--moss-light);}
+  .mailbox label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin:8px 0 3px;}
+  .mailbox label:first-child{margin-top:0;}
+  .mailbox input,.mailbox textarea{width:100%;font:inherit;font-size:14px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);}
+  .mailbox textarea{resize:vertical;line-height:1.45;}
+  .hint-link{display:inline-block;font-size:13.5px;color:var(--moss);margin-top:4px;}
   .hint{font-size:13px;color:var(--ink-soft);margin:8px 0 0;}
   .hint a{color:var(--moss);}
   [hidden]{display:none !important;}
@@ -70,9 +76,21 @@
         <select id="sw"></select>
       </label>
       <p id="swHow"></p>
-      <div class="acts">
-        <button type="button" class="btn" id="swMail" hidden></button>
-        <button type="button" class="btn" id="swCopy" hidden></button>
+      <a href="#" class="hint-link" id="swAsk" hidden></a>
+      <div class="mailbox" id="swBox" hidden>
+        <label for="swTo" data-t="to"></label>
+        <input type="email" id="swTo" autocomplete="off">
+        <p class="hint" id="swToHint" hidden></p>
+        <label for="swSubject" data-t="subject"></label>
+        <input type="text" id="swSubject">
+        <label for="swBody" data-t="message"></label>
+        <textarea id="swBody" rows="9"></textarea>
+        <div class="acts">
+          <a class="btn pri" id="swMailApp" href="#"></a>
+          <a class="btn" id="swGmail" href="#" target="_blank" rel="noopener">Gmail</a>
+          <a class="btn" id="swOutlook" href="#" target="_blank" rel="noopener">Outlook</a>
+          <button type="button" class="btn" id="swCopy"></button>
+        </div>
       </div>
       <p class="hint" id="swNote" role="status" aria-live="polite"></p>
     </div>
@@ -160,8 +178,13 @@
       which: 'Votre logiciel de rendez-vous',
       choose: 'Choisissez…', otherName: 'Autre logiciel',
       mail: function(n){ return '✉️ Écrire le courriel à ' + n; },
-      copy: 'Copier la demande',
-      copied: 'Demande copiée. Collez-la dans un courriel ou le clavardage d’aide de votre logiciel.',
+      copy: 'Copier',
+      to: 'À', subject: 'Objet', message: 'Message (modifiable)',
+      mailApp: '✉️ Ouvrir dans mon application courriel',
+      toHint: function(n){ return 'Ajoutez l’adresse du soutien de ' + n + ' (sur leur site, page Aide ou Contact), ou collez le message dans leur clavardage d’aide.'; },
+      ask: 'Vous préférez que leur soutien s’en occupe ? Écrivez-leur',
+      sentQ: 'Envoyé ? Revenez ici quand vous aurez reçu le fichier : ce lien reste valide.',
+      copied: 'Copié. Collez-le dans un courriel ou le clavardage d’aide de votre logiciel.',
       copyFail: 'La copie n’a pas fonctionné. Écrivez-leur : « Pourriez-vous exporter tous nos dossiers en PDF, avec la liste des patients ? »',
       s2h: 'Déposez ici ce que votre logiciel vous a donné',
       s2p: 'Un zip, des PDF, un tableur de notes : tel quel, sans rien ouvrir. Plusieurs fichiers à la fois, c’est parfait.',
@@ -197,8 +220,13 @@
       which: 'Your booking software',
       choose: 'Choose…', otherName: 'Other software',
       mail: function(n){ return '✉️ Write the email to ' + n; },
-      copy: 'Copy the request',
-      copied: 'Request copied. Paste it into an email or your software’s help chat.',
+      copy: 'Copy',
+      to: 'To', subject: 'Subject', message: 'Message (you can edit it)',
+      mailApp: '✉️ Open in my email app',
+      toHint: function(n){ return 'Add ' + n + '’s support address (on their website’s Help or Contact page), or paste the message into their help chat.'; },
+      ask: 'Rather have their support do it? Write to them',
+      sentQ: 'Sent? Come back here when you get the file: this link keeps working.',
+      copied: 'Copied. Paste it into an email or your software’s help chat.',
       copyFail: 'Copy didn’t work here. Write to them: “Could you export all our charts as PDFs, with the patient list?”',
       s2h: 'Drop what your software gave you',
       s2p: 'A zip, PDFs, a spreadsheet of notes: as they came, without opening anything. Several files at once is fine.',
@@ -243,17 +271,36 @@
       ? { subject: 'Demande d’exportation de tous nos dossiers', body: 'Bonjour' + (n ? ' l’équipe ' + n : '') + ',\n\nJe gère le compte de notre clinique. Pourriez-vous préparer une exportation de tous nos dossiers patients : les notes de dossier en PDF (ou en tableur), avec la liste qui associe chaque dossier à son patient ?\n\nNous importons nos dossiers dans un autre outil utilisé par notre clinique.\n\nMerci beaucoup,\n' + me }
       : { subject: 'Request for an export of all our charts', body: 'Hello' + (n ? ' ' + n + ' team' : '') + ',\n\nI manage our clinic’s account. Could you please prepare an export of all our patients’ charts: the chart notes as PDFs (or a spreadsheet), with the list that matches each chart to its patient?\n\nWe’re bringing our records into another tool our clinic uses.\n\nThank you,\n' + me };
   }
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var MOBILE = IOS || /Android/i.test(navigator.userAgent);
+  var askOpen = false;
   function paintSw(){
     var sel = $('sw');
     sel.innerHTML = '<option value="">' + tr('choose') + '</option>' + SW.map(function(x){ return '<option value="' + x.k + '"' + (x.k === sw ? ' selected' : '') + '>' + swName(x) + '</option>'; }).join('');
     var x = swOf(sw);
     $('swHow').textContent = x ? x[lang] : '';
     $('swHow').hidden = !x;
-    $('swMail').hidden = !(x && x.email);
-    if(x && x.email) $('swMail').textContent = tr('mail')(x.name);
-    $('swCopy').hidden = !x || !!x.email || !!x.self;
-    $('swCopy').textContent = tr('copy');
+    // Self-serve software: the email is there only if they'd rather ask support.
+    $('swAsk').hidden = !(x && x.self) || askOpen;
+    $('swAsk').textContent = tr('ask');
+    $('swBox').hidden = !x || (x.self && !askOpen);
     $('swNote').textContent = '';
+    if(!x) return;
+    var r = request(x);
+    $('swTo').value = x.email || '';
+    $('swToHint').hidden = !!x.email; $('swToHint').textContent = tr('toHint')(swName(x));
+    $('swSubject').value = r.subject; $('swBody').value = r.body;
+    $('swMailApp').textContent = tr('mailApp'); $('swCopy').textContent = tr('copy');
+    $('swGmail').hidden = MOBILE; $('swOutlook').hidden = MOBILE;
+    compose();
+  }
+  // Every way to send it: the phone's or computer's mail app, Gmail or Outlook
+  // on the web (computers), or copy it into their help chat.
+  function compose(){
+    var to = $('swTo').value.trim(), su = $('swSubject').value, body = $('swBody').value, E = encodeURIComponent;
+    $('swMailApp').href = 'mailto:' + E(to) + '?subject=' + E(su) + '&body=' + E(body);
+    $('swGmail').href = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + E(to) + '&su=' + E(su) + '&body=' + E(body);
+    $('swOutlook').href = 'https://outlook.office.com/mail/deeplink/compose?to=' + E(to) + '&subject=' + E(su) + '&body=' + E(body);
   }
   function paint(){
     document.documentElement.lang = lang; document.title = tr('title');
@@ -365,14 +412,13 @@
   $('folder').addEventListener('change', function(){ var l = fromList($('folder').files); $('folder').value = ''; send(l); });
   $('pickFolder').addEventListener('click', function(e){ e.preventDefault(); $('folder').click(); });
   $('another').addEventListener('click', function(){ $('done').hidden = true; $('drop').hidden = false; status(''); });
-  $('sw').addEventListener('change', function(){ sw = $('sw').value; try { localStorage.setItem('btw_setup_sw', sw); } catch(_){} paintSw(); });
-  $('swMail').addEventListener('click', function(){
-    var x = swOf(sw); if(!x || !x.email) return; var r = request(x);
-    location.href = 'mailto:' + x.email + '?subject=' + encodeURIComponent(r.subject) + '&body=' + encodeURIComponent(r.body);
-  });
+  $('sw').addEventListener('change', function(){ sw = $('sw').value; askOpen = false; try { localStorage.setItem('btw_setup_sw', sw); } catch(_){} paintSw(); });
+  ['swTo', 'swSubject', 'swBody'].forEach(function(id){ $(id).addEventListener('input', compose); });
+  ['swMailApp', 'swGmail', 'swOutlook'].forEach(function(id){ $(id).addEventListener('click', function(){ setTimeout(function(){ $('swNote').textContent = tr('sentQ'); }, 600); }); });
+  $('swAsk').addEventListener('click', function(e){ e.preventDefault(); askOpen = true; paintSw(); });
   $('swCopy').addEventListener('click', function(){
-    var x = swOf(sw); if(!x) return; var r = request(x), text = r.subject + '\n\n' + r.body;
-    var done = function(ok){ $('swNote').textContent = ok ? tr('copied') : tr('copyFail'); };
+    var text = $('swSubject').value + '\n\n' + $('swBody').value;
+    var done = function(ok){ $('swNote').textContent = ok ? tr('copied') : tr('copyFail'); if(!ok){ $('swBody').focus(); $('swBody').select(); } };
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){ done(true); }, function(){ done(false); });
     else done(false);
   });
