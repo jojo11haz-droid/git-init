@@ -318,6 +318,8 @@ ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT ''
 -- file sent twice isn't stored twice: { people: {key: patientId, ...}, firsts:
 -- {first: [key, ...]}, seen: [content hash, ...] }.
 ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS import_state JSONB NOT NULL DEFAULT '{}'::jsonb;
+-- The owner's own test runs (sample files, no emails), shown only to the owner.
+ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS test BOOLEAN NOT NULL DEFAULT false;
 -- The practice software they asked Between to connect to (e.g. 'Jane'; '' = never asked).
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS integ TEXT NOT NULL DEFAULT '';
 -- Leads added later from data/outreach-updates.json, so each is added once
@@ -1844,7 +1846,7 @@ export async function storePatientDocument(patientId, { uploadedBy, filename, mi
 
 // --- Clinic setups (owner-made accounts with a private export link) ---
 
-const SETUP_COLS = `s.id, s.clinician_id, s.lang, s.software, s.status, s.charts, s.patients, s.skipped, s.uploads, s.last_error,
+const SETUP_COLS = `s.id, s.clinician_id, s.lang, s.software, s.test, s.status, s.charts, s.patients, s.skipped, s.uploads, s.last_error,
   s.last_upload_at, s.claim_sent_at, s.expires_at, s.created_at, s.kind,
   (s.status = 'processing' AND s.last_upload_at < now() - interval '30 minutes') AS stuck,
   COALESCE(c.name, NULLIF(s.contact, '')) AS name, COALESCE(c.email, NULLIF(s.email, '')) AS email,
@@ -1853,11 +1855,11 @@ const SETUP_COLS = `s.id, s.clinician_id, s.lang, s.software, s.status, s.charts
   c.licence_verified, c.licence_number, c.licence_order, c.discipline, c.account_type,
   (SELECT max(cs.created_at) FROM auth_sessions cs WHERE cs.clinician_id = c.id) AS signed_in_at`;
 
-export async function createClinicSetup(tokenHash, lang, ttlDays, { software = '', practice = '', contact = '', email = '', kind = '' } = {}) {
+export async function createClinicSetup(tokenHash, lang, ttlDays, { software = '', practice = '', contact = '', email = '', kind = '', test = false } = {}) {
   const { rows } = await pool.query(
-    `INSERT INTO clinic_setups (token_hash, lang, expires_at, software, practice, contact, email, kind)
-     VALUES ($1, $2, now() + ($3 || ' days')::interval, $4, $5, $6, $7, $8) RETURNING id`,
-    [tokenHash, lang === 'en' ? 'en' : 'fr', String(ttlDays), String(software).slice(0, 40), String(practice).slice(0, 160), String(contact).slice(0, 120), String(email).slice(0, 200), String(kind).slice(0, 40)]
+    `INSERT INTO clinic_setups (token_hash, lang, expires_at, software, practice, contact, email, kind, test)
+     VALUES ($1, $2, now() + ($3 || ' days')::interval, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [tokenHash, lang === 'en' ? 'en' : 'fr', String(ttlDays), String(software).slice(0, 40), String(practice).slice(0, 160), String(contact).slice(0, 120), String(email).slice(0, 200), String(kind).slice(0, 40), !!test]
   );
   return rows[0].id;
 }
@@ -1933,6 +1935,33 @@ export async function activePatientIds(clinicianId, ids) {
   if (!ids.length) return new Set();
   const { rows } = await pool.query(`SELECT id FROM patients WHERE clinician_id = $1 AND left_at IS NULL AND id = ANY($2::uuid[])`, [clinicianId, ids]);
   return new Set(rows.map(r => r.id));
+}
+
+// What a test import made, for the owner to check: each patient with their
+// documents (name and reading status) and private note.
+export async function clinicImportResults(clinicianId) {
+  const { rows } = await pool.query(
+    `SELECT p.id, p.display_name, p.clinician_note, p.ai_consent_enabled,
+       COALESCE(json_agg(json_build_object('filename', d.filename, 'status', d.ai_status, 'summary', d.ai_summary) ORDER BY d.created_at)
+         FILTER (WHERE d.id IS NOT NULL), '[]') AS docs
+     FROM patients p LEFT JOIN patient_documents d ON d.patient_id = p.id
+     WHERE p.clinician_id = $1 AND p.left_at IS NULL
+     GROUP BY p.id ORDER BY p.display_name`, [clinicianId]);
+  return rows;
+}
+// A test clinic, removed with everything it made (patients go with it).
+export async function deleteTestClinician(clinicianId) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows } = await client.query(`SELECT 1 FROM clinic_setups WHERE clinician_id = $1 AND test`, [clinicianId]);
+    if (rows.length) {
+      await client.query(`DELETE FROM patients WHERE clinician_id = $1`, [clinicianId]);
+      await client.query(`DELETE FROM clinicians WHERE id = $1`, [clinicianId]);
+    }
+    await client.query('COMMIT');
+  } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; }
+  finally { client.release(); }
 }
 
 export async function setClinicSetupStatus(id, status) {

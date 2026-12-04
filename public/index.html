@@ -3579,6 +3579,13 @@
   .btw-su-row .st.err{color:var(--clay);}
   .btw-su-row .btw-or-sheet-acts{margin-top:4px;}
   .btw-su-row .btw-or-b{font-size:12.5px;padding:5px 9px;}
+  .btw-su-test{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;background:#FFF3BF;color:#5c4400;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px;}
+  .btw-su-res{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;font-size:13px;}
+  .btw-su-res table{width:100%;border-collapse:collapse;}
+  .btw-su-res th,.btw-su-res td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
+  .btw-su-res th{font-size:12px;color:var(--ink-soft);font-weight:600;}
+  .btw-su-res td.note{white-space:pre-wrap;color:var(--ink-soft);max-width:340px;}
+  .btw-su-res .docs{color:var(--ink-soft);}
   @media (max-width:640px){
     .btw-or-lead{flex-direction:column;gap:8px;}
     .btw-or-side{flex:none;width:100%;align-items:flex-start;text-align:left;}
@@ -6232,7 +6239,7 @@
             <div class="btw-form-field"><label for="btwCsLang">Their language</label><select id="btwCsLang"><option value="fr">French</option><option value="en">English</option></select></div>
           </div>
           <div class="btw-form-error" id="btwCsError"></div>
-          <div class="btw-or-sheet-acts"><button type="button" class="btw-or-b pri" id="btwCsCreate">Create the link</button></div>
+          <div class="btw-or-sheet-acts"><button type="button" class="btw-or-b pri" id="btwCsCreate">Create the link</button><button type="button" class="btw-or-b" id="btwCsTest" title="Run the whole clinic flow yourself with sample files. Only you see this, and no emails are sent.">🧪 Test it yourself</button></div>
           <div class="btw-su-result" id="btwCsResult" hidden>
             <div id="btwCsLinkWrap">
               <div class="btw-or-lbl">Their private link <small>(works for 30 days; shown only now)</small></div>
@@ -15761,7 +15768,14 @@
     'No email address yet. Open it anyway and add it in Gmail?':"Pas encore d'adresse courriel. L'ouvrir quand même et l'ajouter dans Gmail ?",
     'Account made. Their email is ready below: open it in Gmail and press Send.':'Compte créé. Leur courriel est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.',
     'Their account email is ready below: open it in Gmail and press Send.':'Leur courriel de compte est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.',
-    'Email it myself':'Je l’envoie moi-même', 'Their last file didn’t finish opening. Ask them to send it again.':"Leur dernier fichier n'a pas fini de s'ouvrir. Demandez-leur de le renvoyer.", 'Starting from scratch (no file)':'Commence à zéro (aucun fichier)', 'Waiting for them to make their account':'En attente de la création de leur compte', 'Licence to check':'Permis à vérifier',
+    'Email it myself':'Je l’envoie moi-même', 'Their last file is XML, which can’t be read yet. They need to ask their software for PDFs.':"Leur dernier fichier est en XML, qui ne se lit pas encore. La clinique doit demander des PDF à son logiciel.",
+    'Their last zip has a password. They need a version without one.':'Leur dernier zip a un mot de passe. Il leur faut une version sans mot de passe.', 'No charts were found in their last file.':"Aucun dossier n'a été trouvé dans leur dernier fichier.", '🧪 Test it yourself':'🧪 Tester vous-même', 'TEST':'TEST', 'Open test page':'Ouvrir la page test', 'See what was imported':'Voir ce qui a été importé',
+    'Read the charts (test)':'Lire les dossiers (test)', 'Delete test':'Supprimer le test', 'unread':'non lu', 'read':'lu', 'error':'erreur', 'reading…':'lecture…', 'Patient':'Patient', 'Charts':'Dossiers', 'Private note':'Note privée',
+    'charts are being read. Open “See what was imported” in a minute.':'dossiers en lecture. Ouvrez « Voir ce qui a été importé » dans une minute.', 'Nothing waiting to be read.':"Rien n'attend d'être lu.",
+    'Delete this test? Its test account and every patient it made are deleted.':'Supprimer ce test ? Son compte test et tous les patients créés seront supprimés.',
+    'No patients yet: send a sample export from the test page.':"Aucun patient pour l'instant : envoyez une exportation d'exemple à partir de la page test.",
+    'Make the test account on the test page first.':"Créez d'abord le compte test sur la page test.",
+    'Test clinic made: its page opened in a new tab. Only you see it.':'Clinique test créée : sa page s’est ouverte dans un nouvel onglet. Vous seul·e la voyez.', 'Their last file didn’t finish opening. Ask them to send it again.':"Leur dernier fichier n'a pas fini de s'ouvrir. Demandez-leur de le renvoyer.", 'Starting from scratch (no file)':'Commence à zéro (aucun fichier)', 'Waiting for them to make their account':'En attente de la création de leur compte', 'Licence to check':'Permis à vérifier',
     'Create the link':'Créer le lien', 'Contact name':'Personne-ressource', '(to send the link)':'(pour envoyer le lien)', 'Add the clinic’s name.':'Ajoutez le nom de la clinique.',
     'Link made. Their email is ready below: open it in Gmail and press Send.':'Lien créé. Leur courriel est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.',
     'Tell them their account is open':'Leur dire que leur compte est ouvert',
@@ -17062,7 +17076,7 @@
     let suSetups = [], suEmailOn = false, suLastLink = '', suLastLang = 'fr', suLastName = '';
     function suStatus(s){
       if(s.status === 'processing') return ['', ownerT('Opening their file…')];
-      if(s.status === 'error') return ['err', (s.charts ? s.charts + ' ' + ownerT('charts') + ' · ' + s.patients + ' ' + ownerT('patients') + ' · ' : '') + ownerT(s.error === 'failed' ? 'Their last file didn’t finish opening. Ask them to send it again.' : 'Their file couldn’t be opened. Ask them to send the zip as it came.')];
+      if(s.status === 'error') return ['err', (s.charts ? s.charts + ' ' + ownerT('charts') + ' · ' + s.patients + ' ' + ownerT('patients') + ' · ' : '') + ownerT(({ failed: 'Their last file didn’t finish opening. Ask them to send it again.', xml: 'Their last file is XML, which can’t be read yet. They need to ask their software for PDFs.', password: 'Their last zip has a password. They need a version without one.', nocharts: 'No charts were found in their last file.' })[s.error] || 'Their file couldn’t be opened. Ask them to send the zip as it came.')];
       if(s.status === 'scratch') return ['ok', ownerT('Starting from scratch (no file)')];
       if(s.charts) return ['ok', s.charts + ' ' + ownerT('charts') + ' · ' + s.patients + ' ' + ownerT('patients') + (s.skipped ? ' · ' + s.skipped + ' ' + ownerT('skipped') : '')];
       return ['', ownerT('Waiting for their file')];
@@ -17072,15 +17086,42 @@
         const st = suStatus(s);
         const acct = !s.hasAccount ? ownerT('Waiting for them to make their account')
           : (s.name ? s.name + (s.email ? ' · ' + s.email : '') + ' · ' : '') + (s.approved ? ownerT('Licence approved') : ownerT('Licence to check')) + (s.signedIn ? ' · ' + ownerT('They signed in') : '');
-        return '<div class="btw-su-row" data-su="' + esc(s.id) + '"><b>' + esc(s.practice || s.name) + '</b>' +
+        return '<div class="btw-su-row" data-su="' + esc(s.id) + '"><b>' + esc(s.practice || s.name) + '</b>' + (s.test ? '<span class="btw-su-test">' + esc(ownerT('TEST')) + '</span>' : '') +
           '<div class="st ' + st[0] + '">' + esc(st[1]) + '</div><div class="st">' + esc(acct) + '</div>' +
           '<div class="btw-or-sheet-acts">' +
             (s.hasAccount && !s.approved ? '<button type="button" class="btw-or-b pri" data-suact="approve" title="' + esc(ownerT('Check their licence on the order’s public registry first')) + '">✓ ' + esc(ownerT('Approve licence')) + (s.licence ? ' (' + esc(s.licence) + ')' : '') + '</button>' : '') +
-            '<button type="button" class="btw-or-b" data-suact="link">' + esc(ownerT('New upload link')) + '</button>' +
-            '<button type="button" class="btw-or-b ghost" data-suact="remove" style="color:var(--clay);">' + esc(ownerT('Remove')) + '</button>' +
-          '</div></div>';
+            (s.test ? '<button type="button" class="btw-or-b" data-suact="open">' + esc(ownerT('Open test page')) + '</button>' +
+              '<button type="button" class="btw-or-b" data-suact="results">' + esc(ownerT('See what was imported')) + '</button>' +
+              '<button type="button" class="btw-or-b" data-suact="testread">' + esc(ownerT('Read the charts (test)')) + '</button>'
+              : '<button type="button" class="btw-or-b" data-suact="link">' + esc(ownerT('New upload link')) + '</button>') +
+            '<button type="button" class="btw-or-b ghost" data-suact="remove" style="color:var(--clay);">' + esc(ownerT(s.test ? 'Delete test' : 'Remove')) + '</button>' +
+          '</div><div class="btw-su-res" hidden></div></div>';
       }).join('') : '<div class="btw-or-hint">' + esc(ownerT('None yet.')) + '</div>';
     }
+    // A test clinic's import, patient by patient: what Between made of the files.
+    async function suResults(row, s, refresh){
+      const box = row.querySelector('.btw-su-res');
+      if(!refresh && !box.hidden){ box.hidden = true; return; }
+      box.hidden = false; box.textContent = ownerT('Loading…');
+      try {
+        const r = await api('GET', '/api/admin/clinic-setups/' + encodeURIComponent(s.id) + '/results');
+        const st = { skipped: ownerT('unread'), done: ownerT('read'), error: ownerT('error'), pending: ownerT('reading…') };
+        box.innerHTML = r.patients.length ? '<div class="scroll"><table><thead><tr><th>' + esc(ownerT('Patient')) + '</th><th>' + esc(ownerT('Charts')) + '</th><th>' + esc(ownerT('Private note')) + '</th></tr></thead><tbody>' +
+          r.patients.map(p => '<tr><td><b>' + esc(p.display_name) + '</b></td><td class="docs">' + (p.docs || []).map(d => esc(d.filename || '?') + ' <i>(' + esc(st[d.status] || d.status || '') + ')</i>').join('<br>') + '</td><td class="note">' + esc(p.clinician_note || '—') + '</td></tr>').join('') +
+          '</tbody></table></div>' : esc(ownerT(s.hasAccount ? 'No patients yet: send a sample export from the test page.' : 'Make the test account on the test page first.'));
+      } catch(e){ box.textContent = e.message; }
+    }
+    $o('btwCsTest').addEventListener('click', async function(){
+      const w = window.open('about:blank', '_blank');
+      this.disabled = true;
+      try {
+        const r = await api('POST', '/api/admin/clinic-setups', { test: true, practice: $o('btwCsPractice').value, kind: $o('btwCsKind').value, software: $o('btwCsSw').value, lang: $o('btwCsLang').value });
+        suSetups.unshift(r.setup); suRender();
+        if(w) w.location = r.link; else location.href = r.link;
+        toast(ownerT('Test clinic made: its page opened in a new tab. Only you see it.'));
+      } catch(e){ if(w) w.close(); $o('btwCsError').textContent = e.message; }
+      finally { this.disabled = false; }
+    });
     async function suLoad(){
       try { const r = await api('GET', '/api/admin/clinic-setups'); suSetups = r.setups || []; suEmailOn = !!r.emailConfigured; suRender(); }
       catch(e){ $o('btwCsList').innerHTML = '<div class="btw-form-error">' + esc(e.message) + '</div>'; }
@@ -17152,8 +17193,22 @@
       const row = b.closest('[data-su]'), s = suSetups.find(x => x.id === row.dataset.su); if(!s) return;
       const act = b.dataset.suact;
       try {
+        if(act === 'open'){
+          // A fresh link each time (links are only shown once), opened in a new tab.
+          const w = window.open('about:blank', '_blank');
+          const r = await api('POST', '/api/admin/clinic-setups/' + encodeURIComponent(s.id) + '/link', {});
+          if(w) w.location = r.link; else location.href = r.link;
+          return;
+        }
+        if(act === 'results'){ await suResults(row, s); return; }
+        if(act === 'testread'){
+          b.disabled = true;
+          const r = await api('POST', '/api/admin/clinic-setups/' + encodeURIComponent(s.id) + '/test-read', {});
+          toast(r.charts ? r.charts + ' ' + ownerT('charts are being read. Open “See what was imported” in a minute.') : ownerT('Nothing waiting to be read.'));
+          b.disabled = false; setTimeout(() => suResults(row, s, true), 4000); return;
+        }
         if(act === 'remove'){
-          if(!confirm(ownerT('Remove this setup? The upload link stops working. Their account and anything already sent stay.'))) return;
+          if(!confirm(ownerT(s.test ? 'Delete this test? Its test account and every patient it made are deleted.' : 'Remove this setup? The upload link stops working. Their account and anything already sent stay.'))) return;
           await api('DELETE', '/api/admin/clinic-setups/' + encodeURIComponent(s.id));
           suSetups = suSetups.filter(x => x.id !== s.id); suRender(); return;
         }
