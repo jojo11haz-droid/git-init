@@ -1835,7 +1835,7 @@ export async function storePatientDocument(patientId, { uploadedBy, filename, mi
 
 const SETUP_COLS = `s.id, s.clinician_id, s.lang, s.software, s.status, s.charts, s.patients, s.skipped, s.uploads, s.last_error,
   s.last_upload_at, s.claim_sent_at, s.expires_at, s.created_at,
-  c.name, c.email, c.practice_name, c.licence_verified, c.discipline, c.account_type,
+  c.name, c.email, c.practice_name, c.licence_verified, c.licence_number, c.licence_order, c.discipline, c.account_type,
   (SELECT max(cs.created_at) FROM auth_sessions cs WHERE cs.clinician_id = c.id) AS signed_in_at`;
 
 export async function createClinicSetup(tokenHash, clinicianId, lang, ttlDays, software = '') {

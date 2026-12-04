@@ -2272,7 +2272,9 @@ app.post('/api/auth/password/reset-confirm', requireDb, async (req, res) => {
       return res.status(400).json({ error: 'This reset link is invalid or has expired. Request a new one.' });
     }
     await consumePasswordReset(reset.token_hash, reset.clinician_id, await hashPassword(newPassword));
-    res.json({ ok: true });
+    // The address, for the page to sign them straight in (the link was emailed to it).
+    const who = await getClinicianById(reset.clinician_id);
+    res.json({ ok: true, email: (who && who.email) || null });
   } catch (err) {
     console.error('Error in reset-confirm:', err);
     res.status(500).json({ error: 'Could not reset the password.' });
@@ -5426,7 +5428,8 @@ function setupJson(s) {
     id: s.id, name: s.name, email: s.email, practice: s.practice_name || '', lang: s.lang, software: s.software || '',
     status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads,
     error: s.last_error || '', lastUploadAt: s.last_upload_at, claimSentAt: s.claim_sent_at,
-    signedIn: !!s.signed_in_at, approved: !!s.licence_verified, expiresAt: s.expires_at, createdAt: s.created_at
+    signedIn: !!s.signed_in_at, approved: !!s.licence_verified, clinicianId: s.clinician_id,
+    licence: [s.licence_order, s.licence_number].filter(Boolean).join(' '), expiresAt: s.expires_at, createdAt: s.created_at
   };
 }
 
@@ -5506,7 +5509,7 @@ app.post('/api/admin/clinic-setups/:id/claim', requireDb, requireAuth, requireSi
     if (!s) return res.status(404).json({ error: 'Clinic setup not found.' });
     const token = generateSessionToken();
     await createPasswordReset(hashSessionToken(token), s.clinician_id, CLAIM_TTL_MINUTES);
-    const link = `${emailLinkOrigin(req)}/?reset=${token}`;
+    const link = `${emailLinkOrigin(req)}/?reset=${token}&welcome=1`;
     let sent = false;
     if (req.body && req.body.send && emailConfigured()) {
       await sendEmail({ to: s.email, ...claimEmail(s.lang, { name: s.name, practice: s.practice_name, link, patients: s.patients }) });
