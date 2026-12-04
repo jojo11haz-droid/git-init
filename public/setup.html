@@ -50,6 +50,15 @@
   .hint-link{display:inline-block;font-size:13.5px;color:var(--moss);margin-top:4px;}
   .hint{font-size:13px;color:var(--ink-soft);margin:8px 0 0;}
   .hint a{color:var(--moss);}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:6px;}
+  @media (max-width:560px){ .grid2{grid-template-columns:minmax(0,1fr);} }
+  .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--ink-soft);}
+  .fld input,.fld select{font:inherit;font-size:16px;font-weight:400;color:var(--ink);padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel);}
+  .check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:12px;line-height:1.45;}
+  .check input{margin-top:3px;width:18px;height:18px;flex:none;}
+  .check a{color:var(--moss);}
+  .okline{margin:4px 0 0;font-size:14.5px;color:var(--moss);font-weight:600;}
+  .lock{opacity:.45;pointer-events:none;}
   [hidden]{display:none !important;}
   :focus-visible{outline:2px solid var(--moss);outline-offset:2px;}
 </style>
@@ -70,8 +79,31 @@
     <h1 id="hello"></h1>
     <p class="lead" data-t="lead"></p>
 
-    <div class="card">
-      <h2><span class="num">1</span><span data-t="s1h"></span></h2>
+    <div class="card" id="acct">
+      <h2><span class="num">1</span><span data-t="acH"></span></h2>
+      <form id="acForm" novalidate>
+        <p data-t="acP"></p>
+        <div class="grid2" id="acNewFields">
+          <label class="fld"><span data-t="acName"></span><input id="acName" autocomplete="name" maxlength="120"></label>
+          <label class="fld"><span data-t="acPractice"></span><input id="acPractice" autocomplete="organization" maxlength="160"></label>
+          <label class="fld"><span data-t="acKind"></span><select id="acKind"></select></label>
+          <label class="fld"><span data-t="acLicence"></span><input id="acLicence" maxlength="60"></label>
+          <label class="fld"><span data-t="acOrder"></span><input id="acOrder" maxlength="60" placeholder="OPQ, OPPQ…"></label>
+        </div>
+        <div class="grid2">
+          <label class="fld"><span data-t="acEmail"></span><input id="acEmail" type="email" autocomplete="email" maxlength="200"></label>
+          <label class="fld"><span data-t="acPassword"></span><input id="acPassword" type="password" autocomplete="new-password" minlength="10"></label>
+        </div>
+        <label class="check" id="acTermsRow"><input type="checkbox" id="acTerms"> <span id="acTermsLbl"></span></label>
+        <div class="acts"><button type="submit" class="btn pri" id="acGo"></button></div>
+        <p class="hint"><a href="#" id="acSwitch"></a></p>
+        <p class="status err" id="acErr" role="alert"></p>
+      </form>
+      <p class="okline" id="acDone" hidden></p>
+    </div>
+
+    <div class="card lock" id="step2">
+      <h2><span class="num">2</span><span data-t="s1h"></span></h2>
       <label class="pick"><span data-t="which"></span>
         <select id="sw"></select>
       </label>
@@ -95,8 +127,8 @@
       <p class="hint" id="swNote" role="status" aria-live="polite"></p>
     </div>
 
-    <div class="card">
-      <h2><span class="num">2</span><span data-t="s2h"></span></h2>
+    <div class="card lock" id="step3">
+      <h2><span class="num">3</span><span data-t="s2h"></span></h2>
       <p data-t="s2p"></p>
       <div class="drop" id="drop" tabindex="0" role="button">
         <b data-t="dropB"></b>
@@ -112,7 +144,7 @@
     <div class="card done" id="done" hidden>
       <strong id="doneH"></strong>
       <p id="doneP"></p>
-      <button type="button" class="btn" id="another" data-t="another"></button>
+      <div class="acts"><a class="btn pri" id="doneOpen" href="/" hidden></a><button type="button" class="btn" id="another" data-t="another"></button></div>
     </div>
 
     <div class="card">
@@ -174,6 +206,18 @@
       badH: 'Ce lien ne fonctionne plus',
       hello: function(n){ return 'Bonjour ' + n + ', on prépare votre compte'; },
       lead: 'Envoyez-nous vos dossiers d’un coup : Between les classe pour vous, patient·e par patient·e. Vous n’avez rien à copier à la main.',
+      acH: 'Créez votre compte',
+      acP: 'Votre compte Between, à votre nom. Votre permis est vérifié par notre équipe, habituellement en moins d’une journée.',
+      acName: 'Votre nom', acPractice: 'Nom de la clinique', acKind: 'Profession', acLicence: 'Numéro de permis', acOrder: 'Ordre (facultatif)',
+      acEmail: 'Courriel', acPassword: 'Mot de passe (10 caractères ou plus)',
+      acTerms: 'J’accepte les <a href="/terms.html" target="_blank" rel="noopener">conditions d’utilisation</a> et l’<a href="/clinic-data-agreement.html" target="_blank" rel="noopener">entente sur les données de la clinique</a>.',
+      acGo: 'Créer mon compte', acGoExisting: 'Lier mon compte',
+      acHave: 'Vous avez déjà un compte Between ? Liez-le plutôt', acNew: 'Créer un nouveau compte plutôt',
+      acDone: function(e){ return '✓ Compte créé' + (e ? ' pour ' + e : '') + '. Étape suivante : vos dossiers.'; },
+      acLinked: '✓ Votre compte Between est lié à ce lien. Étape suivante : vos dossiers.',
+      acExists: 'Un compte existe déjà avec ce courriel. Liez-le avec votre mot de passe :',
+      acMissing: 'Remplissez chaque champ, puis acceptez les conditions.',
+      kinds: { therapist: 'Psychothérapie / psychologie', physio: 'Physiothérapie', kinesiology: 'Kinésiologie', osteo: 'Ostéopathie', occupational: 'Ergothérapie', speech: 'Orthophonie', nutrition: 'Nutrition', neuropsych: 'Neuropsychologie' },
       s1h: 'Demandez l’exportation à votre logiciel',
       which: 'Votre logiciel de rendez-vous',
       choose: 'Choisissez…', otherName: 'Autre logiciel',
@@ -195,7 +239,8 @@
       packing: 'Préparation des fichiers…',
       opening: 'Reçu. On ouvre les fichiers et on classe les dossiers…',
       doneH: function(c, p){ return c + ' dossier' + (c > 1 ? 's' : '') + ' reçu' + (c > 1 ? 's' : '') + ' pour ' + p + ' patient·e' + (p > 1 ? 's' : ''); },
-      doneP: 'Merci! Vous recevrez un courriel pour choisir votre mot de passe. Si votre logiciel vous a remis d’autres parties, envoyez-les aussi.',
+      doneP: 'Merci! Vous recevrez un courriel dès que votre permis est vérifié et que votre compte est ouvert. Si votre logiciel vous a remis d’autres parties, envoyez-les aussi.',
+      doneOpen: 'Ouvrir mon compte',
       skipped: function(n){ return ' ' + n + ' fichier' + (n > 1 ? 's n’ont' : ' n’a') + ' pas pu être lu' + (n > 1 ? 's' : '') + ' (trop lourd ou format inconnu).'; },
       another: 'Envoyer une autre partie',
       tooBig: function(mb){ return 'C’est trop lourd pour un seul envoi (plus de ' + mb + ' Mo). Envoyez-le en quelques parties.'; },
@@ -216,6 +261,18 @@
       badH: 'This link no longer works',
       hello: function(n){ return 'Hello ' + n + ', we’re setting up your account'; },
       lead: 'Send us your charts in one go: Between files them for you, patient by patient. Nothing to copy by hand.',
+      acH: 'Make your account',
+      acP: 'Your own Between account. Our team checks your licence, usually within a day.',
+      acName: 'Your name', acPractice: 'Clinic name', acKind: 'Profession', acLicence: 'Licence number', acOrder: 'Order (optional)',
+      acEmail: 'Email', acPassword: 'Password (10 characters or more)',
+      acTerms: 'I accept the <a href="/terms.html" target="_blank" rel="noopener">terms of use</a> and the <a href="/clinic-data-agreement.html" target="_blank" rel="noopener">clinic data agreement</a>.',
+      acGo: 'Create my account', acGoExisting: 'Link my account',
+      acHave: 'Already have a Between account? Link it instead', acNew: 'Make a new account instead',
+      acDone: function(e){ return '✓ Account made' + (e ? ' for ' + e : '') + '. Next: your charts.'; },
+      acLinked: '✓ Your Between account is linked to this link. Next: your charts.',
+      acExists: 'There’s already an account with this email. Link it with your password:',
+      acMissing: 'Fill in each field, then accept the terms.',
+      kinds: { therapist: 'Psychotherapy / psychology', physio: 'Physiotherapy', kinesiology: 'Kinesiology', osteo: 'Osteopathy', occupational: 'Occupational therapy', speech: 'Speech therapy', nutrition: 'Nutrition', neuropsych: 'Neuropsychology' },
       s1h: 'Ask your software for the export',
       which: 'Your booking software',
       choose: 'Choose…', otherName: 'Other software',
@@ -237,7 +294,8 @@
       packing: 'Getting the files ready…',
       opening: 'Received. Opening the files and filing the charts…',
       doneH: function(c, p){ return c + ' chart' + (c === 1 ? '' : 's') + ' received for ' + p + ' patient' + (p === 1 ? '' : 's'); },
-      doneP: 'Thank you! You’ll get an email to choose your password. If your software gave you other parts, send them too.',
+      doneP: 'Thank you! You’ll get an email as soon as your licence is checked and your account opens. If your software gave you other parts, send them too.',
+      doneOpen: 'Open my account',
       skipped: function(n){ return ' ' + n + ' file' + (n === 1 ? '' : 's') + ' couldn’t be read (too large or an unknown format).'; },
       another: 'Send another part',
       tooBig: function(mb){ return 'That’s too big for one send (over ' + mb + ' MB). Send it in a few parts.'; },
@@ -307,12 +365,51 @@
     [].forEach.call(document.querySelectorAll('[data-t]'), function(el){ var v = tr(el.getAttribute('data-t')); if(typeof v === 'string') el.textContent = v; });
     [].forEach.call(document.querySelectorAll('.langs button'), function(b){ b.classList.toggle('on', b.getAttribute('data-lang') === lang); });
     paintSw();
+    paintAccount();
     if(info){
       $('hello').textContent = tr('hello')(info.practice || info.name);
       $('dropS').textContent = tr('dropS')(info.maxMb);
       showState();
     }
   }
+  // Step 1: the clinic makes its own account (or links the one it has).
+  var acMode = 'new', acEmailDone = '';
+  function paintAccount(){
+    var has = !!(info && info.hasAccount);
+    $('acForm').hidden = has; $('acDone').hidden = !has;
+    $('step2').classList.toggle('lock', !has); $('step3').classList.toggle('lock', !has);
+    if(has){ $('acDone').textContent = acMode === 'existing' ? tr('acLinked') : tr('acDone')(acEmailDone); return; }
+    var kinds = tr('kinds'), cur = $('acKind').value || (info && info.prefill && info.prefill.kind) || 'therapist';
+    $('acKind').innerHTML = Object.keys(kinds).map(function(k){ return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + kinds[k] + '</option>'; }).join('');
+    $('acTermsLbl').innerHTML = tr('acTerms');
+    var ex = acMode === 'existing';
+    $('acNewFields').hidden = ex; $('acTermsRow').hidden = ex;
+    $('acPassword').autocomplete = ex ? 'current-password' : 'new-password';
+    $('acGo').textContent = ex ? tr('acGoExisting') : tr('acGo');
+    $('acSwitch').textContent = ex ? tr('acNew') : tr('acHave');
+  }
+  $('acSwitch').addEventListener('click', function(e){ e.preventDefault(); acMode = acMode === 'new' ? 'existing' : 'new'; $('acErr').textContent = ''; paintAccount(); });
+  $('acForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var ex = acMode === 'existing', body = { email: $('acEmail').value.trim(), password: $('acPassword').value };
+    if(ex) body.existing = true;
+    else { body.name = $('acName').value.trim(); body.practice = $('acPractice').value.trim(); body.kind = $('acKind').value; body.licenceNumber = $('acLicence').value.trim(); body.licenceOrder = $('acOrder').value.trim(); body.terms = $('acTerms').checked; }
+    if(!body.email || !body.password || (!ex && (!body.name || !body.terms))){ $('acErr').textContent = tr('acMissing'); return; }
+    $('acGo').disabled = true; $('acErr').textContent = '';
+    fetch(api + '/account', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Btw-Lang': lang }, body: JSON.stringify(body) })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(x){
+        $('acGo').disabled = false;
+        if(!x.ok){
+          if(x.j.code === 'exists'){ acMode = 'existing'; paintAccount(); $('acErr').textContent = tr('acExists'); $('acPassword').value = ''; $('acPassword').focus(); return; }
+          $('acErr').textContent = x.j.error || tr('errFailed'); return;
+        }
+        acEmailDone = body.email; info.hasAccount = true; info.approved = !!x.j.approved;
+        paint();
+        $('step2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+      .catch(function(){ $('acGo').disabled = false; $('acErr').textContent = tr('errNet'); });
+  });
   function status(msg, err){ $('status').textContent = msg || ''; $('status').className = 'status' + (err ? ' err' : ''); }
   function showState(){
     var errs = { zip: 'errZip', password: 'errPassword', nocharts: 'errNoCharts', xml: 'errXml', failed: 'errFailed' };
@@ -321,7 +418,8 @@
     if(info.uploads > 0 && info.charts > 0){
       $('done').hidden = false;
       $('doneH').textContent = tr('doneH')(info.charts, info.patients);
-      $('doneP').textContent = tr('doneP') + (info.skipped ? tr('skipped')(info.skipped) : '');
+      $('doneP').textContent = (info.approved ? '' : tr('doneP')) + (info.skipped ? tr('skipped')(info.skipped) : '');
+      $('doneOpen').hidden = !info.approved; $('doneOpen').textContent = tr('doneOpen');
       if(info.uploads > lastUploads){ $('drop').hidden = true; status(''); }
     }
   }
@@ -335,6 +433,7 @@
         lastUploads = j.uploads;
         try { sw = localStorage.getItem('btw_setup_sw') || ''; } catch(_){}
         if(!sw && j.software) sw = j.software;
+        if(j.prefill){ $('acName').value = j.prefill.name || ''; $('acEmail').value = j.prefill.email || ''; $('acPractice').value = j.prefill.practice || ''; }
       }
       $('main').hidden = false; paint();
       if(j.status === 'processing'){ if(!polling) polling = setInterval(load, 3000); }

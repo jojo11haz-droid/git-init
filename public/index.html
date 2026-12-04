@@ -6222,19 +6222,17 @@
         <button type="button" class="btw-or-back" data-orclose>← Back to the list</button>
         <div class="btw-or-sheet-body">
           <h3>Set up a clinic</h3>
-          <div class="who">Make their account and get a private link. They send their software’s export through it (one zip: every chart plus the patient list), and Between files each chart on its patient. You only see the counts. Their licence still goes through the usual review.</div>
+          <div class="who">Get a private link to send them. On it, they make their own account (name, password, licence, terms), then send their software’s export, and Between files each chart on its patient. You only see the counts, and approve their licence when it’s in.</div>
           <div class="btw-or-grid">
-            <div class="btw-form-field"><label for="btwCsName">Their name</label><input type="text" id="btwCsName" maxlength="120" placeholder="e.g. Marie Roy"></div>
-            <div class="btw-form-field"><label for="btwCsEmail">Their email</label><input type="email" id="btwCsEmail" maxlength="200"></div>
             <div class="btw-form-field"><label for="btwCsPractice">Clinic name</label><input type="text" id="btwCsPractice" maxlength="160"></div>
+            <div class="btw-form-field"><label for="btwCsEmail">Their email <span style="font-weight:400;">(to send the link)</span></label><input type="email" id="btwCsEmail" maxlength="200"></div>
+            <div class="btw-form-field"><label for="btwCsName">Contact name <span style="font-weight:400;">(optional)</span></label><input type="text" id="btwCsName" maxlength="120" placeholder="e.g. Marie Roy"></div>
             <div class="btw-form-field"><label for="btwCsKind">Profession</label><select id="btwCsKind"><option value="therapist">Psychotherapy / psychology</option><option value="physio">Physiotherapy</option><option value="kinesiology">Kinesiology</option><option value="osteo">Osteopathy</option><option value="occupational">Occupational therapy</option><option value="speech">Speech therapy</option><option value="nutrition">Nutrition</option><option value="neuropsych">Neuropsychology</option></select></div>
-            <div class="btw-form-field"><label for="btwCsLicence">Licence number</label><input type="text" id="btwCsLicence" maxlength="60"></div>
-            <div class="btw-form-field"><label for="btwCsOrder">Order <span style="font-weight:400;">(optional)</span></label><input type="text" id="btwCsOrder" maxlength="60" placeholder="e.g. OPQ, OPPQ"></div>
             <div class="btw-form-field"><label for="btwCsSw">Their booking software</label><select id="btwCsSw"><option value="">They’ll choose</option><option value="jane">Jane</option><option value="cliniko">Cliniko</option><option value="gorendezvous">GOrendezvous</option><option value="owl">Owl Practice</option><option value="simplepractice">SimplePractice</option><option value="juvonno">Juvonno</option><option value="clinicmaster">ClinicMaster</option><option value="clinicsense">ClinicSense</option><option value="noterro">Noterro</option><option value="practicebetter">Practice Better</option><option value="zanda">Zanda</option><option value="other">Other</option></select></div>
             <div class="btw-form-field"><label for="btwCsLang">Their language</label><select id="btwCsLang"><option value="fr">French</option><option value="en">English</option></select></div>
           </div>
           <div class="btw-form-error" id="btwCsError"></div>
-          <div class="btw-or-sheet-acts"><button type="button" class="btw-or-b pri" id="btwCsCreate">Create account and link</button></div>
+          <div class="btw-or-sheet-acts"><button type="button" class="btw-or-b pri" id="btwCsCreate">Create the link</button></div>
           <div class="btw-su-result" id="btwCsResult" hidden>
             <div id="btwCsLinkWrap">
               <div class="btw-or-lbl">Their private link <small>(works for 30 days; shown only now)</small></div>
@@ -15756,14 +15754,19 @@
     'Send it without a personal first line? Emails with one get more replies.':'Envoyer sans phrase personnelle ? Les courriels qui en ont une obtiennent plus de réponses.',
     'Nothing to do today. Add clinics or find more email addresses.':"Rien à faire aujourd'hui. Ajoutez des cliniques ou trouvez d'autres adresses courriel.",
     '🏥 Set up a clinic':'🏥 Préparer une clinique', 'Set up a clinic':'Préparer une clinique', '🏥 Set up their account':'🏥 Préparer leur compte',
-    'Make their account and get a private link. They send their software’s export through it (one zip: every chart plus the patient list), and Between files each chart on its patient. You only see the counts. Their licence still goes through the usual review.':"Créez leur compte et obtenez un lien privé. La clinique y envoie l'exportation de son logiciel (un zip : tous les dossiers et la liste des patients), et Between range chaque dossier avec son patient. Vous ne voyez que les nombres. Leur permis passe quand même par la vérification habituelle.",
+    'Get a private link to send them. On it, they make their own account (name, password, licence, terms), then send their software’s export, and Between files each chart on its patient. You only see the counts, and approve their licence when it’s in.':"Obtenez un lien privé à leur envoyer. La clinique y crée son propre compte (nom, mot de passe, permis, conditions), puis envoie l'exportation de son logiciel, et Between range chaque dossier avec son patient. Vous ne voyez que les nombres, et vous approuvez leur permis une fois reçu.",
     'Their booking software':'Leur logiciel de rendez-vous', 'Email it to them':'Leur envoyer par courriel', 'Their account email':'Leur courriel de compte',
     '(works for 30 days; shown only now)':'(valide 30 jours; affiché seulement maintenant)', 'To':'À',
     'Opens a ready email from owner@betweenpsych.com. Check it, then press Send. On LinkedIn instead? Copy email and paste it in your chat.':"Ouvre un courriel prêt à partir de owner@betweenpsych.com. Vérifiez-le, puis appuyez sur Envoyer. Plutôt sur LinkedIn ? Copiez le courriel et collez-le dans votre conversation.",
     'No email address yet. Open it anyway and add it in Gmail?':"Pas encore d'adresse courriel. L'ouvrir quand même et l'ajouter dans Gmail ?",
     'Account made. Their email is ready below: open it in Gmail and press Send.':'Compte créé. Leur courriel est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.',
     'Their account email is ready below: open it in Gmail and press Send.':'Leur courriel de compte est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.',
-    'Email it myself':'Je l’envoie moi-même', 'Approve licence':'Approuver le permis', 'Check their licence on the order’s public registry first':'Vérifiez d’abord leur permis dans le registre public de l’ordre',
+    'Email it myself':'Je l’envoie moi-même', 'Waiting for them to make their account':'En attente de la création de leur compte', 'Licence to check':'Permis à vérifier',
+    'Create the link':'Créer le lien', 'Contact name':'Personne-ressource', '(to send the link)':'(pour envoyer le lien)', 'Add the clinic’s name.':'Ajoutez le nom de la clinique.',
+    'Link made. Their email is ready below: open it in Gmail and press Send.':'Lien créé. Leur courriel est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.',
+    'Tell them their account is open':'Leur dire que leur compte est ouvert',
+    'Approved. They got the “Your account is open” email.':'Approuvé. La clinique a reçu le courriel « Votre compte est ouvert ».',
+    'Approved. Their “account is open” email is ready below: open it in Gmail and press Send.':'Approuvé. Leur courriel « compte ouvert » est prêt plus bas : ouvrez-le dans Gmail et appuyez sur Envoyer.', 'Approve licence':'Approuver le permis', 'Check their licence on the order’s public registry first':'Vérifiez d’abord leur permis dans le registre public de l’ordre',
     'Approve their licence? Check the name and number on the professional order’s public registry first.':"Approuver leur permis ? Vérifiez d'abord le nom et le numéro dans le registre public de l'ordre professionnel.",
     'Approved. Now email them their account link.':'Approuvé. Envoyez-leur maintenant le lien de leur compte.', 'Email their account link':'Leur envoyer le lien du compte', 'They’ll choose':'La clinique choisira', 'Their name':'Leur nom', 'Their email':'Leur courriel', 'Licence number':'Numéro de permis', 'Order':'Ordre', 'Their language':'Leur langue',
     'Create account and link':'Créer le compte et le lien', 'Their private link':'Leur lien privé', '(works for 30 days; shown only now, copy it)':'(valide 30 jours; affiché seulement maintenant, copiez-le)',
@@ -17066,13 +17069,12 @@
     function suRender(){
       $o('btwCsList').innerHTML = suSetups.length ? suSetups.map(function(s){
         const st = suStatus(s);
-        const bits = [s.approved ? ownerT('Licence approved') : ownerT('Licence not approved yet'), s.signedIn ? ownerT('They signed in') : (s.claimSentAt ? ownerT('Account email sent') + ' ' + fmt(String(s.claimSentAt).slice(0, 10)) : ownerT('Account email not sent'))];
-        return '<div class="btw-su-row" data-su="' + esc(s.id) + '"><b>' + esc(s.practice || s.name) + '</b>' + (s.practice ? ' <span style="font-size:12.5px;color:var(--ink-soft);">· ' + esc(s.name) + '</span>' : '') +
-          '<div class="st ' + st[0] + '">' + esc(st[1]) + '</div><div class="st">' + esc(bits.join(' · ')) + '</div>' +
+        const acct = !s.hasAccount ? ownerT('Waiting for them to make their account')
+          : (s.name ? s.name + (s.email ? ' · ' + s.email : '') + ' · ' : '') + (s.approved ? ownerT('Licence approved') : ownerT('Licence to check')) + (s.signedIn ? ' · ' + ownerT('They signed in') : '');
+        return '<div class="btw-su-row" data-su="' + esc(s.id) + '"><b>' + esc(s.practice || s.name) + '</b>' +
+          '<div class="st ' + st[0] + '">' + esc(st[1]) + '</div><div class="st">' + esc(acct) + '</div>' +
           '<div class="btw-or-sheet-acts">' +
-            (suEmailOn ? '<button type="button" class="btw-or-b' + (s.charts && !s.claimSentAt ? ' pri' : '') + '" data-suact="send">' + esc(ownerT(s.claimSentAt ? 'Send the account email again' : 'Send the account email')) + '</button>' : '') +
-            (!s.approved ? '<button type="button" class="btw-or-b' + (s.charts ? ' pri' : '') + '" data-suact="approve" title="' + esc(ownerT('Check their licence on the order’s public registry first')) + '">✓ ' + esc(ownerT('Approve licence')) + (s.licence ? ' (' + esc(s.licence) + ')' : '') + '</button>' : '') +
-            '<button type="button" class="btw-or-b' + (!suEmailOn && s.approved && s.charts && !s.claimSentAt ? ' pri' : '') + '" data-suact="claimcopy">✉️ ' + esc(ownerT(suEmailOn ? 'Email it myself' : 'Email their account link')) + '</button>' +
+            (s.hasAccount && !s.approved ? '<button type="button" class="btw-or-b pri" data-suact="approve" title="' + esc(ownerT('Check their licence on the order’s public registry first')) + '">✓ ' + esc(ownerT('Approve licence')) + (s.licence ? ' (' + esc(s.licence) + ')' : '') + '</button>' : '') +
             '<button type="button" class="btw-or-b" data-suact="link">' + esc(ownerT('New upload link')) + '</button>' +
             '<button type="button" class="btw-or-b ghost" data-suact="remove" style="color:var(--clay);">' + esc(ownerT('Remove')) + '</button>' +
           '</div></div>';
@@ -17103,10 +17105,10 @@
       setTimeout(() => { $o('btwCsResult').scrollIntoView({ block: 'start', behavior: 'smooth' }); if(sb && !$o('btwCsTo').value) $o('btwCsTo').focus(); }, 30);
     }
     function suMessage(){
-      const first = String(suLastName || '').trim().split(/\s+/)[0];
+      const first = String(suLastName || '').trim().split(/\s+/)[0] || (suLastLang === 'en' ? 'there' : '');
       return suLastLang === 'en'
-        ? 'Hi ' + first + ',\n\nAs promised, here is the private link to bring your patients into Between. Pick your booking software on the page: it shows how to get every chart out of it in one go (and writes the request to their support when needed). Then drop what they give you there, as it came:\n\n' + suLastLink + '\n\nNothing is read and no patient is contacted until you say so in your account. The link works for 30 days.\n\nThanks!'
-        : 'Bonjour ' + first + ',\n\nComme promis, voici le lien privé pour importer vos patient·es dans Between. Choisissez votre logiciel de rendez-vous sur la page : elle indique comment en sortir tous les dossiers d’un coup (et écrit la demande à leur soutien au besoin). Déposez-y ensuite ce qu’ils vous remettent, tel quel :\n\n' + suLastLink + '\n\nRien n’est lu et aucun·e patient·e n’est contacté·e tant que vous ne le décidez pas dans votre compte. Le lien est valide 30 jours.\n\nMerci!';
+        ? 'Hi ' + first + ',\n\nAs promised, here is your private link to set up Between with your patients already in it. On the page, you make your account (about a minute), pick your booking software to see how to get every chart out of it in one go, then drop what they give you there, as it came:\n\n' + suLastLink + '\n\nNothing is read and no patient is contacted until you say so in your account. The link works for 30 days.\n\nThanks!'
+        : 'Bonjour ' + first + ',\n\nComme promis, voici votre lien privé pour démarrer Between avec vos patient·es déjà importé·es. Sur la page, vous créez votre compte (environ une minute), choisissez votre logiciel de rendez-vous pour voir comment en sortir tous les dossiers d’un coup, puis déposez-y ce qu’ils vous remettent, tel quel :\n\n' + suLastLink + '\n\nRien n’est lu et aucun·e patient·e n’est contacté·e tant que vous ne le décidez pas dans votre compte. Le lien est valide 30 jours.\n\nMerci!';
     }
     function suShowLink(link, lang, name, email){
       suLastLink = link; suLastLang = lang; suLastName = name;
@@ -17125,21 +17127,20 @@
       const swMap = { 'Jane':'jane', 'Cliniko':'cliniko', 'GOrendezvous':'gorendezvous', 'Owl Practice':'owl', 'SimplePractice':'simplepractice', 'Juvonno':'juvonno', 'ClinicMaster':'clinicmaster', 'ClinicSense':'clinicsense', 'Noterro':'noterro', 'Practice Better':'practicebetter', 'Zanda':'zanda' };
       const found = l ? swOf(l) : '';
       $o('btwCsSw').value = swMap[found] || (found && found !== 'unchecked' && found !== 'none' ? 'other' : '');
-      $o('btwCsLicence').value = ''; $o('btwCsOrder').value = '';
       $o('btwCsError').textContent = ''; $o('btwCsResult').hidden = true;
       $o('btwOrSetup').hidden = false; suLoad();
-      setTimeout(() => $o(l && l.contact ? 'btwCsLicence' : 'btwCsName').focus(), 30);
+      setTimeout(() => $o(l ? 'btwCsEmail' : 'btwCsPractice').focus(), 30);
     }
     $o('btwOrSetupBtn').addEventListener('click', () => openSetup(null));
     $o('btwCsCreate').addEventListener('click', async function(){
-      const body = { name: $o('btwCsName').value, email: $o('btwCsEmail').value, practice: $o('btwCsPractice').value, kind: $o('btwCsKind').value, licenceNumber: $o('btwCsLicence').value, licenceOrder: $o('btwCsOrder').value, lang: $o('btwCsLang').value, software: $o('btwCsSw').value };
-      if(!body.name.trim()){ $o('btwCsError').textContent = ownerT('Add their name.'); return; }
+      const body = { name: $o('btwCsName').value, email: $o('btwCsEmail').value, practice: $o('btwCsPractice').value, kind: $o('btwCsKind').value, lang: $o('btwCsLang').value, software: $o('btwCsSw').value };
+      if(!body.practice.trim()){ $o('btwCsError').textContent = ownerT('Add the clinic’s name.'); return; }
       this.disabled = true; $o('btwCsError').textContent = '';
       try {
         const r = await api('POST', '/api/admin/clinic-setups', body);
         suShowLink(r.link, body.lang, body.name, body.email);
         suSetups.unshift(r.setup); suRender();
-        toast(ownerT('Account made. Their email is ready below: open it in Gmail and press Send.'));
+        toast(ownerT('Link made. Their email is ready below: open it in Gmail and press Send.'));
       } catch(e){ $o('btwCsError').textContent = e.message; }
       finally { this.disabled = false; }
     });
@@ -17156,24 +17157,19 @@
           suSetups = suSetups.filter(x => x.id !== s.id); suRender(); return;
         }
         if(act === 'approve'){
-          if(!confirm(ownerT('Approve their licence? Check the name and number on the professional order’s public registry first.') + (s.licence ? '\n\n' + s.name + ' · ' + s.licence : ''))) return;
+          if(!confirm(ownerT('Approve their licence? Check the name and number on the professional order’s public registry first.') + '\n\n' + (s.name || '') + (s.licence ? ' · ' + s.licence : ''))) return;
           b.disabled = true;
-          await api('POST', '/api/admin/clinicians/' + encodeURIComponent(s.clinicianId) + '/verify', { verified: true });
-          suSetups = suSetups.map(x => x.id === s.id ? Object.assign({}, x, { approved: true }) : x); suRender();
-          toast(ownerT('Approved. Now email them their account link.')); return;
+          const r = await api('POST', '/api/admin/clinic-setups/' + encodeURIComponent(s.id) + '/approve', {});
+          suSetups = suSetups.map(x => x.id === s.id ? r.setup : x); suRender();
+          if(r.sent) toast(ownerT('Approved. They got the “Your account is open” email.'));
+          else { suFill(s.email, r.email.subject, r.email.text, 'Tell them their account is open', false); toast(ownerT('Approved. Their “account is open” email is ready below: open it in Gmail and press Send.')); }
+          return;
         }
         b.disabled = true;
         if(act === 'link'){
           const r = await api('POST', '/api/admin/clinic-setups/' + encodeURIComponent(s.id) + '/link', {});
           suShowLink(r.link, s.lang, s.name, s.email);
           toast(ownerT('New link made. The old one no longer works.'));
-        } else {
-          const send = act === 'send';
-          if(send && !confirm(ownerT('Send them the “Your account is ready” email now?'))){ b.disabled = false; return; }
-          const r = await api('POST', '/api/admin/clinic-setups/' + encodeURIComponent(s.id) + '/claim', { send: send });
-          if(r.sent) toast(ownerT('Sent. The link to choose a password works for 7 days.'));
-          else { suFill(s.email, r.email.subject, r.email.text, 'Their account email', false); toast(ownerT('Their account email is ready below: open it in Gmail and press Send.')); }
-          suSetups = suSetups.map(x => x.id === s.id ? r.setup : x);
         }
         suRender();
       } catch(err){ toast(err.message); b.disabled = false; }
