@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Between · Setup</title>
+<style>
+  :root{ --moss:#1E4C86; --moss-light:#EAEEF5; --clay:#C0392B; --ink:#1A1E1C; --ink-soft:#5A6169; --paper:#F5F4F1; --line:#E4E3DD; --panel:#fff; }
+  @media (prefers-color-scheme: dark){ :root{ --moss:#8DB3E8; --moss-light:#1D2735; --clay:#E8796D; --ink:#ECEDEA; --ink-soft:#A5ABB2; --paper:#121416; --line:#2A2E33; --panel:#1A1D20; } }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;line-height:1.6;}
+  .wrap{max-width:640px;margin:0 auto;padding:32px 16px 64px;}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .brand{font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px;}
+  .langs{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel);}
+  .langs button{border:0;background:none;font-weight:600;font-size:12px;font-family:inherit;color:var(--ink-soft);padding:5px 11px;border-radius:999px;cursor:pointer;}
+  .langs button.on{background:var(--moss);color:var(--paper);}
+  h1{font-size:26px;line-height:1.25;margin:26px 0 6px;}
+  .lead{color:var(--ink-soft);margin:0 0 20px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;margin:14px 0;}
+  .card h2{font-size:16px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline;}
+  .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--moss-light);color:var(--moss);font-size:13px;font-weight:700;flex:none;}
+  .card p{margin:4px 0 8px;font-size:14.5px;}
+  .btn{display:inline-block;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;font-size:14px;padding:9px 14px;border-radius:10px;cursor:pointer;text-decoration:none;}
+  .btn.pri{background:var(--moss);border-color:var(--moss);color:var(--paper);}
+  .btn:disabled{opacity:.55;cursor:default;}
+  .drop{border:2px dashed var(--line);border-radius:14px;padding:26px 16px;text-align:center;cursor:pointer;margin-top:8px;}
+  .drop.over{border-color:var(--moss);background:var(--moss-light);}
+  .drop b{display:block;font-size:15px;margin-bottom:4px;}
+  .drop small{color:var(--ink-soft);}
+  .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:12px;}
+  .bar i{display:block;height:100%;width:0;background:var(--moss);transition:width .2s;}
+  .status{margin-top:10px;font-size:14px;}
+  .status.err{color:var(--clay);}
+  .done{background:var(--moss-light);border-color:transparent;}
+  .done strong{font-size:18px;}
+  ul.safe{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-soft);}
+  ul.safe li{margin:3px 0;}
+  [hidden]{display:none !important;}
+  :focus-visible{outline:2px solid var(--moss);outline-offset:2px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="/">Between</a>
+    <div class="langs" role="group" aria-label="Language"><button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button></div>
+  </div>
+
+  <div id="bad" hidden>
+    <h1 data-t="badH"></h1>
+    <p class="lead" id="badMsg"></p>
+  </div>
+
+  <div id="main" hidden>
+    <h1 id="hello"></h1>
+    <p class="lead" data-t="lead"></p>
+
+    <div class="card">
+      <h2><span class="num">1</span><span data-t="s1h"></span></h2>
+      <p data-t="s1p"></p>
+      <button type="button" class="btn" id="askJane" data-t="s1btn"></button>
+      <p style="font-size:13px;color:var(--ink-soft);margin-top:10px;" data-t="s1other"></p>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">2</span><span data-t="s2h"></span></h2>
+      <p data-t="s2p"></p>
+      <div class="drop" id="drop" tabindex="0" role="button">
+        <b data-t="dropB"></b>
+        <small id="dropS"></small>
+      </div>
+      <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+      <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="card done" id="done" hidden>
+      <strong id="doneH"></strong>
+      <p id="doneP"></p>
+      <button type="button" class="btn" id="another" data-t="another"></button>
+    </div>
+
+    <div class="card">
+      <h2 data-t="safeH"></h2>
+      <ul class="safe">
+        <li data-t="safe1"></li>
+        <li data-t="safe2"></li>
+        <li data-t="safe3"></li>
+        <li data-t="safe4"></li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var T = {
+    fr: {
+      title: 'Between · Préparation de votre compte',
+      badH: 'Ce lien ne fonctionne plus',
+      hello: function(n){ return 'Bonjour ' + n + ', on prépare votre compte'; },
+      lead: 'Envoyez-nous vos dossiers en un seul fichier : Between les classe pour vous, patient·e par patient·e. Vous n’avez rien à copier à la main.',
+      s1h: 'Demandez l’exportation à votre logiciel',
+      s1p: 'Avec Jane, l’équipe de soutien prépare une exportation complète des dossiers (batch export) : un fichier zip avec les notes en PDF et la liste qui associe chaque dossier à son patient. Le bouton ci-dessous écrit le courriel pour vous.',
+      s1btn: '✉️ Écrire le courriel à Jane',
+      s1other: 'Autre logiciel (Cliniko, Owl, GOrendezvous…) : demandez à leur soutien une exportation de tous les dossiers en PDF, avec la liste des patients.',
+      s2h: 'Déposez le fichier zip ici',
+      s2p: 'Tel que vous l’avez reçu, sans l’ouvrir. Vous pouvez en envoyer plusieurs si votre logiciel l’a séparé en parties.',
+      dropB: 'Choisir le fichier zip',
+      dropS: function(mb){ return 'ou glissez-le ici · jusqu’à ' + mb + ' Mo par fichier'; },
+      sending: function(p){ return 'Envoi… ' + p + ' %'; },
+      opening: 'Reçu. On ouvre le fichier et on classe les dossiers…',
+      doneH: function(c, p){ return c + ' dossier' + (c > 1 ? 's' : '') + ' reçu' + (c > 1 ? 's' : '') + ' pour ' + p + ' patient·e' + (p > 1 ? 's' : ''); },
+      doneP: 'Merci! Vous recevrez un courriel pour choisir votre mot de passe. Si votre logiciel vous a remis d’autres parties, envoyez-les aussi.',
+      skipped: function(n){ return ' ' + n + ' fichier' + (n > 1 ? 's n’ont' : ' n’a') + ' pas pu être lu' + (n > 1 ? 's' : '') + ' (trop lourd ou format inconnu).'; },
+      another: 'Envoyer une autre partie',
+      errZip: 'Ce fichier n’a pas pu être ouvert. Envoyez le fichier zip tel que votre logiciel vous l’a remis.',
+      errPassword: 'Ce fichier zip est protégé par un mot de passe. Demandez une version sans mot de passe, ou écrivez-nous.',
+      errNoCharts: 'Aucun dossier (PDF ou image) trouvé dans ce fichier.',
+      errFailed: 'Un problème est survenu pendant l’ouverture. Réessayez dans quelques minutes.',
+      errNet: 'L’envoi a été interrompu. Vérifiez votre connexion et réessayez.',
+      notZip: 'Choisissez le fichier .zip remis par votre logiciel.',
+      safeH: 'Vos données',
+      safe1: 'Le fichier est envoyé par une connexion chiffrée et rangé dans votre compte seulement.',
+      safe2: 'L’équipe de Between ne voit que le nombre de dossiers reçus, jamais leur contenu.',
+      safe3: 'Rien n’est lu tant que vous n’avez pas confirmé, dans votre compte, que vos patient·es ont donné leur accord.',
+      safe4: 'Personne n’est contacté : vos patient·es ne reçoivent rien tant que vous ne les invitez pas.'
+    },
+    en: {
+      title: 'Between · Setting up your account',
+      badH: 'This link no longer works',
+      hello: function(n){ return 'Hello ' + n + ', we’re setting up your account'; },
+      lead: 'Send us your charts in one file: Between files them for you, patient by patient. Nothing to copy by hand.',
+      s1h: 'Ask your software for the export',
+      s1p: 'With Jane, their support team prepares a batch export of all charts: one zip file with the notes as PDFs and the list that matches each chart to its patient. The button below writes the email for you.',
+      s1btn: '✉️ Write the email to Jane',
+      s1other: 'Other software (Cliniko, Owl, GOrendezvous…): ask their support for an export of every chart as PDFs, with the patient list.',
+      s2h: 'Drop the zip file here',
+      s2p: 'As you received it, without opening it. You can send several if your software split it into parts.',
+      dropB: 'Choose the zip file',
+      dropS: function(mb){ return 'or drag it here · up to ' + mb + ' MB per file'; },
+      sending: function(p){ return 'Sending… ' + p + '%'; },
+      opening: 'Received. Opening the file and filing the charts…',
+      doneH: function(c, p){ return c + ' chart' + (c === 1 ? '' : 's') + ' received for ' + p + ' patient' + (p === 1 ? '' : 's'); },
+      doneP: 'Thank you! You’ll get an email to choose your password. If your software gave you other parts, send them too.',
+      skipped: function(n){ return ' ' + n + ' file' + (n === 1 ? '' : 's') + ' couldn’t be read (too large or an unknown format).'; },
+      another: 'Send another part',
+      errZip: 'This file couldn’t be opened. Send the zip file as your software gave it to you.',
+      errPassword: 'This zip file is password-protected. Ask for a version without a password, or write to us.',
+      errNoCharts: 'No charts (PDF or images) found in this file.',
+      errFailed: 'Something went wrong while opening it. Try again in a few minutes.',
+      errNet: 'The upload was interrupted. Check your connection and try again.',
+      notZip: 'Choose the .zip file your software gave you.',
+      safeH: 'Your data',
+      safe1: 'The file is sent over an encrypted connection and kept in your account only.',
+      safe2: 'The Between team sees only how many charts arrived, never what’s in them.',
+      safe3: 'Nothing is read until you confirm, in your account, that your patients agreed.',
+      safe4: 'Nobody is contacted: your patients receive nothing until you invite them.'
+    }
+  };
+  var token = location.pathname.split('/').filter(Boolean)[1] || '';
+  var api = '/api/setup/' + encodeURIComponent(token);
+  var lang = 'fr', info = null, lastUploads = 0, polling = null;
+  try { var saved = localStorage.getItem('btw_setup_lang'); if(saved === 'en' || saved === 'fr') lang = saved; } catch(_){}
+  var $ = function(id){ return document.getElementById(id); };
+  function tr(k){ return T[lang][k]; }
+  function paint(){
+    document.documentElement.lang = lang; document.title = tr('title');
+    [].forEach.call(document.querySelectorAll('[data-t]'), function(el){ var v = tr(el.getAttribute('data-t')); if(typeof v === 'string') el.textContent = v; });
+    [].forEach.call(document.querySelectorAll('.langs button'), function(b){ b.classList.toggle('on', b.getAttribute('data-lang') === lang); });
+    if(info){
+      $('hello').textContent = tr('hello')(info.practice || info.name);
+      $('dropS').textContent = tr('dropS')(info.maxMb);
+      showState();
+    }
+  }
+  function status(msg, err){ $('status').textContent = msg || ''; $('status').className = 'status' + (err ? ' err' : ''); }
+  function showState(){
+    var errs = { zip: 'errZip', password: 'errPassword', nocharts: 'errNoCharts', failed: 'errFailed' };
+    if(info.status === 'processing'){ status(tr('opening')); $('bar').hidden = true; return; }
+    if(info.status === 'error'){ status(tr(errs[info.error] || 'errFailed'), true); $('drop').hidden = false; return; }
+    if(info.uploads > 0 && info.charts > 0){
+      $('done').hidden = false;
+      $('doneH').textContent = tr('doneH')(info.charts, info.patients);
+      $('doneP').textContent = tr('doneP') + (info.skipped ? tr('skipped')(info.skipped) : '');
+      if(info.uploads > lastUploads){ $('drop').hidden = true; status(''); }
+    }
+  }
+  function load(){
+    return fetch(api, { headers: { 'X-Btw-Lang': lang } }).then(function(r){
+      return r.json().then(function(j){ if(!r.ok) throw new Error(j.error || 'error'); return j; });
+    }).then(function(j){
+      var first = !info; info = j;
+      if(first){ try { if(!localStorage.getItem('btw_setup_lang')) lang = j.lang === 'en' ? 'en' : 'fr'; } catch(_){ lang = j.lang === 'en' ? 'en' : 'fr'; } lastUploads = j.uploads; }
+      $('main').hidden = false; paint();
+      if(j.status === 'processing'){ if(!polling) polling = setInterval(load, 3000); }
+      else if(polling){ clearInterval(polling); polling = null; }
+    }).catch(function(e){ $('bad').hidden = false; $('main').hidden = true; $('badMsg').textContent = e.message; paint(); });
+  }
+  function send(file){
+    if(!file) return;
+    if(!/\.zip$/i.test(file.name) && !/zip/.test(file.type)){ status(tr('notZip'), true); return; }
+    if(info && file.size > info.maxMb * 1048576){ status(lang === 'en' ? 'This file is too big to send in one go (over ' + info.maxMb + ' MB). Send it in a few smaller zips.' : 'Ce fichier est trop lourd pour être envoyé d’un coup (plus de ' + info.maxMb + ' Mo). Envoyez-le en quelques zips plus petits.', true); return; }
+    $('done').hidden = true; $('drop').hidden = true; $('bar').hidden = false; $('barFill').style.width = '0';
+    lastUploads = info ? info.uploads : 0;
+    var x = new XMLHttpRequest();
+    x.open('POST', api + '/upload');
+    x.setRequestHeader('Content-Type', 'application/zip');
+    x.setRequestHeader('X-Btw-Lang', lang);
+    x.upload.onprogress = function(e){ if(e.lengthComputable){ var p = Math.round(e.loaded / e.total * 100); $('barFill').style.width = p + '%'; status(tr('sending')(p)); } };
+    x.onload = function(){
+      var j = {}; try { j = JSON.parse(x.responseText); } catch(_){}
+      if(x.status === 202){ status(tr('opening')); $('bar').hidden = true; info.status = 'processing'; if(!polling) polling = setInterval(load, 3000); return; }
+      $('bar').hidden = true; $('drop').hidden = false; status(j.error || tr('errFailed'), true);
+    };
+    x.onerror = function(){ $('bar').hidden = true; $('drop').hidden = false; status(tr('errNet'), true); };
+    x.send(file);
+  }
+  $('drop').addEventListener('click', function(){ $('file').click(); });
+  $('drop').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('file').click(); } });
+  $('drop').addEventListener('dragover', function(e){ e.preventDefault(); $('drop').classList.add('over'); });
+  $('drop').addEventListener('dragleave', function(){ $('drop').classList.remove('over'); });
+  $('drop').addEventListener('drop', function(e){ e.preventDefault(); $('drop').classList.remove('over'); send(e.dataTransfer.files[0]); });
+  $('file').addEventListener('change', function(){ var f = $('file').files[0]; $('file').value = ''; send(f); });
+  $('another').addEventListener('click', function(){ $('done').hidden = true; $('drop').hidden = false; status(''); });
+  $('askJane').addEventListener('click', function(){
+    var me = info ? info.name : '';
+    var fr = lang === 'fr';
+    var subject = fr ? 'Demande d’exportation complète des dossiers (batch export)' : 'Request for a batch chart export';
+    var body = fr
+      ? 'Bonjour l’équipe Jane,\n\nJe suis la personne propriétaire du compte de notre clinique. Pourriez-vous préparer une exportation complète (batch export) des dossiers de tous nos patients : les notes de dossier en PDF, avec le fichier Excel qui associe chaque dossier à son patient ?\n\nNous importons nos dossiers dans un autre outil utilisé par notre clinique.\n\nMerci beaucoup,\n' + me
+      : 'Hello Jane team,\n\nI’m the account owner for our clinic. Could you please prepare a batch export of all our patients’ charts: the chart notes as PDFs, with the spreadsheet that matches each chart to its patient?\n\nWe’re bringing our records into another tool our clinic uses.\n\nThank you,\n' + me;
+    location.href = 'mailto:support@janeapp.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  });
+  [].forEach.call(document.querySelectorAll('.langs button'), function(b){
+    b.addEventListener('click', function(){ lang = b.getAttribute('data-lang'); try { localStorage.setItem('btw_setup_lang', lang); } catch(_){} paint(); });
+  });
+  if(!token){ $('bad').hidden = false; paint(); } else load();
+})();
+</script>
+</body>
+</html>

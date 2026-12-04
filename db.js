@@ -287,6 +287,25 @@ ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS li_msg TEXT NOT NULL DEFAULT
 -- the site shows none, 'error' when it couldn't be read) and the day it was checked.
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS sched TEXT NOT NULL DEFAULT '';
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS sched_at TEXT NOT NULL DEFAULT '';
+
+-- A clinic the owner sets up for them: the account plus a private link where the
+-- clinic sends its software's export (one zip). The owner sees counts only.
+CREATE TABLE IF NOT EXISTS clinic_setups (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  token_hash TEXT NOT NULL UNIQUE,
+  clinician_id UUID NOT NULL REFERENCES clinicians(id) ON DELETE CASCADE,
+  lang TEXT NOT NULL DEFAULT 'fr',
+  status TEXT NOT NULL DEFAULT 'waiting',
+  charts INT NOT NULL DEFAULT 0,
+  patients INT NOT NULL DEFAULT 0,
+  skipped INT NOT NULL DEFAULT 0,
+  uploads INT NOT NULL DEFAULT 0,
+  last_error TEXT,
+  last_upload_at TIMESTAMPTZ,
+  claim_sent_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 -- The practice software they asked Between to connect to (e.g. 'Jane'; '' = never asked).
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS integ TEXT NOT NULL DEFAULT '';
 -- Leads added later from data/outreach-updates.json, so each is added once
@@ -1809,6 +1828,91 @@ export async function storePatientDocument(patientId, { uploadedBy, filename, mi
     [patientId, uploadedBy || 'patient', filename || null, mime, data]
   );
   return rows[0].id;
+}
+
+// --- Clinic setups (owner-made accounts with a private export link) ---
+
+const SETUP_COLS = `s.id, s.clinician_id, s.lang, s.status, s.charts, s.patients, s.skipped, s.uploads, s.last_error,
+  s.last_upload_at, s.claim_sent_at, s.expires_at, s.created_at,
+  c.name, c.email, c.practice_name, c.licence_verified, c.discipline, c.account_type,
+  (SELECT max(cs.created_at) FROM auth_sessions cs WHERE cs.clinician_id = c.id) AS signed_in_at`;
+
+export async function createClinicSetup(tokenHash, clinicianId, lang, ttlDays) {
+  const { rows } = await pool.query(
+    `INSERT INTO clinic_setups (token_hash, clinician_id, lang, expires_at)
+     VALUES ($1, $2, $3, now() + ($4 || ' days')::interval) RETURNING id`,
+    [tokenHash, clinicianId, lang === 'en' ? 'en' : 'fr', String(ttlDays)]
+  );
+  return rows[0].id;
+}
+
+export async function listClinicSetups() {
+  const { rows } = await pool.query(
+    `SELECT ${SETUP_COLS} FROM clinic_setups s JOIN clinicians c ON c.id = s.clinician_id ORDER BY s.created_at DESC LIMIT 100`
+  );
+  return rows;
+}
+
+export async function getClinicSetup(id) {
+  const { rows } = await pool.query(
+    `SELECT ${SETUP_COLS} FROM clinic_setups s JOIN clinicians c ON c.id = s.clinician_id WHERE s.id = $1`, [id]
+  );
+  return rows[0] || null;
+}
+
+// The setup a private link points to, while it hasn't expired.
+export async function getClinicSetupByToken(tokenHash) {
+  const { rows } = await pool.query(
+    `SELECT ${SETUP_COLS} FROM clinic_setups s JOIN clinicians c ON c.id = s.clinician_id
+     WHERE s.token_hash = $1 AND s.expires_at > now()`, [tokenHash]
+  );
+  return rows[0] || null;
+}
+
+export async function replaceClinicSetupToken(id, tokenHash, ttlDays) {
+  await pool.query(
+    `UPDATE clinic_setups SET token_hash = $2, expires_at = now() + ($3 || ' days')::interval WHERE id = $1`,
+    [id, tokenHash, String(ttlDays)]
+  );
+}
+
+// Claim the setup for one upload at a time; false when one is already running.
+export async function startClinicSetupUpload(id) {
+  const { rowCount } = await pool.query(
+    `UPDATE clinic_setups SET status = 'processing', last_error = NULL
+     WHERE id = $1 AND (status <> 'processing' OR last_upload_at < now() - interval '30 minutes')`, [id]
+  );
+  if (rowCount) await pool.query(`UPDATE clinic_setups SET last_upload_at = now() WHERE id = $1`, [id]);
+  return rowCount > 0;
+}
+
+export async function finishClinicSetupUpload(id, { charts = 0, patients = 0, skipped = 0, fail = null }) {
+  await pool.query(
+    `UPDATE clinic_setups SET status = $2, charts = charts + $3, patients = patients + $4, skipped = skipped + $5,
+       uploads = uploads + CASE WHEN $2 = 'received' THEN 1 ELSE 0 END, last_error = $6, last_upload_at = now()
+     WHERE id = $1`,
+    [id, fail ? 'error' : 'received', charts, patients, skipped, fail]
+  );
+}
+
+export async function markClinicSetupClaimSent(id) {
+  await pool.query(`UPDATE clinic_setups SET claim_sent_at = now() WHERE id = $1`, [id]);
+}
+
+export async function deleteClinicSetup(id) {
+  await pool.query(`DELETE FROM clinic_setups WHERE id = $1`, [id]);
+}
+
+// Patients of this clinician with imported charts still waiting to be read, and
+// no decision of their own on AI review.
+export async function listPatientsWithUnreadCharts(clinicianId) {
+  const { rows } = await pool.query(
+    `SELECT p.id, count(d.id)::int AS charts FROM patients p
+     JOIN patient_documents d ON d.patient_id = p.id AND d.ai_status = 'skipped' AND d.uploaded_by = 'clinician'
+     WHERE p.clinician_id = $1 AND p.left_at IS NULL AND p.consent_recorded_at IS NULL
+     GROUP BY p.id`, [clinicianId]
+  );
+  return rows;
 }
 
 // Documents left unread because the patient hadn't agreed to AI review yet,
