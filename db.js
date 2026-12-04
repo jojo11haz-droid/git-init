@@ -617,6 +617,14 @@ async function applyOutreachUpdates() {
            WHERE id = $1 AND li_ok = ''`, [u.id, u.li_ok]);
       } catch (e) {}
     }
+    // Booking software found by a web search (e.g. a clinic's own Jane page): filled only
+    // where the page has none yet, so the website check or the owner's own entry wins.
+    if (typeof u.sched === 'string' && /^[\w .+-]{2,40}$/.test(u.sched)) {
+      try {
+        await pool.query(`UPDATE outreach_leads SET sched = $2, sched_at = $3, updated_at = now() WHERE id = $1 AND sched = ''`,
+          [u.id, u.sched, isDay(u.last) ? u.last : new Date().toISOString().slice(0, 10)]);
+      } catch (e) {}
+    }
     // Sent them a LinkedIn message after they connected: filled once, only where the page has none.
     if (isDay(u.li_msg)) {
       try {
