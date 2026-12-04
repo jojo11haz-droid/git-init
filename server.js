@@ -41,7 +41,7 @@ import {
   listOutreachLeads, createOutreachLead, updateOutreachLead, deleteOutreachLead,
   storageStats, purgeOldMedia,
   createClinicSetup, linkClinicSetup, setClinicSetupStatus, listClinicSetups, getClinicSetup, getClinicSetupByToken, replaceClinicSetupToken,
-  startClinicSetupUpload, finishClinicSetupUpload, getClinicSetupImportState, saveClinicSetupImportState, activePatientIds, renamePatientIfUnchanged, markClinicSetupClaimSent, deleteClinicSetup, listPatientsWithUnreadCharts
+  startClinicSetupUpload, finishClinicSetupUpload, getClinicSetupImportState, saveClinicSetupImportState, activePatientIds, renamePatientIfUnchanged, clinicImportResults, deleteTestClinician, markClinicSetupClaimSent, deleteClinicSetup, listPatientsWithUnreadCharts
 , addClinicianMessage, listClinicianMessages, markClinicianMessagesRead, addClientReply, markClientRepliesRead, countUnreadReplies, setPatientLang, setClinicianLang, getEngagementByClinician , setPatientBodySex, setClinicianBrand, setClinicianBrandLogo, getClinicianBrandLogo, setPatientPrefs, setPatientExerciseSource } from './db.js';
 import { sanitizeBrand, effectiveBrand, sanitizePrefs, sniffImage, LOGO_MAX_BYTES } from './brand.js';
 import { encryptLink, decryptLink, checkLink, fetchCalendar, readEvents, matchEvents } from './calfeed.js';
@@ -67,7 +67,7 @@ import {
 import { rateLimit } from './rate-limit.js';
 import { fieldKey, fieldCopyHtml, fieldFaqJsonLd } from './field-copy.js';
 import { readSite, detectBookingSoftware } from './site-reader.js';
-import { exportEntries, unzipEntries, planImport, displayNames, chartMime } from './clinic-import.js';
+import { exportEntries, unzipEntries, planImport, displayNames, chartMime, textPdf } from './clinic-import.js';
 import { localizeErrors } from './errors_fr.js';
 import { signatureLens, SIGNATURE_LENS, sanitizeGoals, clampPoints, canonicalTags, tagField, needsAttention, PAIN_DISCIPLINES, sanitizeExercisesDone, sanitizeExercise, programKind, noteFormat, timeSavedSummary, programContext, sanitizeSuggestion , sanitizeExerciseStatus, sanitizeAppName, aiCheckInsFor, sanitizePlanQuestions, sanitizePlanAnswers, visitStats } from './clinical.js';
 import {
@@ -5427,7 +5427,7 @@ function setupJson(s) {
     id: s.id, name: s.name || '', email: s.email || '', practice: s.practice_name || '', lang: s.lang, software: s.software || '',
     status: s.stuck ? 'error' : s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads,
     error: s.stuck ? 'failed' : (s.last_error || ''), lastUploadAt: s.last_upload_at, openSentAt: s.claim_sent_at,
-    hasAccount: !!s.clinician_id, signedIn: !!s.signed_in_at, approved: !!s.licence_verified, clinicianId: s.clinician_id,
+    test: !!s.test, hasAccount: !!s.clinician_id, signedIn: !!s.signed_in_at, approved: !!s.licence_verified, clinicianId: s.clinician_id,
     licence: [s.licence_order, s.licence_number].filter(Boolean).join(' '), expiresAt: s.expires_at, createdAt: s.created_at
   };
 }
@@ -5461,7 +5461,8 @@ app.get('/api/admin/clinic-setups', requireDb, requireAuth, requireSiteOwner, as
 app.post('/api/admin/clinic-setups', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
   try {
     const b = req.body || {};
-    const practice = String(b.practice || '').trim().slice(0, 160);
+    const test = b.test === true;
+    const practice = String(b.practice || '').trim().slice(0, 160) || (test ? (b.lang === 'en' ? 'Test clinic' : 'Clinique test') : '');
     const contact = String(b.name || '').trim().slice(0, 120);
     const email = String(b.email || '').trim().slice(0, 200);
     if (!practice) return res.status(400).json({ error: 'A clinic name is required.' });
@@ -5469,7 +5470,7 @@ app.post('/api/admin/clinic-setups', requireDb, requireAuth, requireSiteOwner, a
     const token = generateSessionToken();
     const id = await createClinicSetup(hashSessionToken(token), b.lang === 'en' ? 'en' : 'fr', SETUP_TTL_DAYS, {
       software: SETUP_SOFTWARE.includes(b.software) ? b.software : '', practice, contact, email,
-      kind: SETUP_KINDS.includes(b.kind) ? b.kind : ''
+      kind: SETUP_KINDS.includes(b.kind) ? b.kind : '', test
     });
     res.status(201).json({ setup: setupJson(await getClinicSetup(id)), link: `${siteOrigin(req)}/setup/${token}` });
   } catch (err) {
@@ -5500,7 +5501,7 @@ app.post('/api/admin/clinic-setups/:id/approve', requireDb, requireAuth, require
     await setClinicianLicenceVerified(s.clinician_id, true);
     const mail = openEmail(s.lang, { name: s.name, practice: s.practice_name, link: `${emailLinkOrigin(req)}/`, patients: s.patients });
     let sent = false;
-    if (emailConfigured() && s.email) {
+    if (emailConfigured() && s.email && !s.test) {
       try { await sendEmail({ to: s.email, ...mail }); sent = true; await markClinicSetupClaimSent(s.id); }
       catch (e) { console.error('Account-open email failed:', e && e.message); }
     }
@@ -5508,9 +5509,107 @@ app.post('/api/admin/clinic-setups/:id/approve', requireDb, requireAuth, require
   } catch (err) { console.error('Error approving clinic setup:', err); res.status(500).json({ error: 'Could not update verification.' }); }
 });
 
-// Remove the setup (the link stops working). The account itself stays.
+// --- Test mode (owner only) ---
+// The owner runs the whole clinic flow on a test clinic: same page, same
+// processing, with sample exports and no emails. "See what was imported"
+// shows each patient, their charts and notes, so the owner can spot what to fix.
+function samplePdf(title, lines) { return textPdf(title, [{ date: '', text: lines.join('\n') }]); }
+const SAMPLE_PEOPLE = [
+  ['Maya', 'Rivera', 'Right shoulder pain after a fall 3 months ago, worse reaching overhead. Pain 6/10. Plan: pendulum exercises, scapular setting, review in 2 weeks.'],
+  ['Maya', 'Côté', 'Left knee pain when running downhill, 4 weeks. Pain 4/10 on stairs. Plan: quad strengthening, reduce mileage by half.'],
+  ['Léo', 'Martin', 'Low back pain, mechanical, 3 weeks, desk job. Pain 5/10 in the morning. Plan: walking 20 min a day, McKenzie extensions.'],
+  ['Sofia', 'Nguyen', 'Neck stiffness and headaches after long screen days. Pain 3/10. Plan: chin tucks, workstation changes.'],
+  ['Karim', 'Haddad', 'Post-op ACL reconstruction, week 6. Full extension, flexion 110°. Plan: progress closed-chain exercises.']
+];
+function sampleExport(kind) {
+  const files = {};
+  if (kind === 'cliniko') {
+    files['patients.csv'] = 'First Name,Last Name,Email\n' + SAMPLE_PEOPLE.map(p => p[0] + ',' + p[1] + ',sample@example.com').join('\n') + '\n';
+    let csv = 'Patient,Appointment Date,Treatment Note,Practitioner\n';
+    SAMPLE_PEOPLE.forEach((p, i) => {
+      csv += `"${p[1]}, ${p[0]}",2026-10-0${i + 1},"${p[2]}",Sample practitioner\n`;
+      csv += `"${p[1]}, ${p[0]}",2026-10-1${i + 1},"Follow-up: improving, pain down 2 points. Continue plan.",Sample practitioner\n`;
+    });
+    files['treatment_notes.csv'] = csv;
+  } else if (kind === 'folders') {
+    SAMPLE_PEOPLE.forEach(p => { files[`Export/${p[0]} ${p[1]}/Medical Records/initial-assessment.pdf`] = samplePdf(p[0] + ' ' + p[1] + ' - Initial assessment', [p[2]]); });
+  } else if (kind === 'xml') {
+    files['charts/chart-001.xml'] = '<?xml version="1.0"?><ClinicalDocument><patient>Sample</patient></ClinicalDocument>';
+  } else {
+    // Jane-style: chart PDFs with neutral names, a list matching them to patients,
+    // a second visit for one person and a chart with no name at all.
+    let list = 'Patient First Name,Patient Last Name,Chart Entry Title,File Name\n';
+    SAMPLE_PEOPLE.forEach((p, i) => {
+      const fn = `chart_${1001 + i}.pdf`;
+      files['Chart Export/' + fn] = samplePdf(p[0] + ' ' + p[1] + ' - Initial assessment', [p[2]]);
+      list += `${p[0]},${p[1]},Initial assessment and treatment plan,${fn}\n`;
+    });
+    files['Chart Export/chart_1100.pdf'] = samplePdf('Maya Rivera - Follow-up', ['Shoulder better, pain 3/10. Add band rows.']);
+    list += 'Maya,Rivera,Follow-up visit,chart_1100.pdf\n';
+    files['Chart Export/scan_0001.pdf'] = samplePdf('Scanned document', ['Referral letter, illegible name.']);
+    files['Chart Export/Chart_Entries.csv'] = list;
+  }
+  // A stored zip (no compression), read the same way as a real export.
+  const locals = [], centrals = []; let off = 0;
+  for (const [name, content] of Object.entries(files)) {
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8'), n = Buffer.from(name, 'utf8');
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x800, 6);
+    lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(n.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x800, 8);
+    ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(n.length, 28); ch.writeUInt32LE(off, 42);
+    locals.push(lh, n, data); centrals.push(ch, n); off += 30 + n.length + data.length;
+  }
+  const cd = Buffer.concat(centrals), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(centrals.length / 2, 8); end.writeUInt16LE(centrals.length / 2, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+
+app.get('/api/admin/clinic-setups/sample/:kind', requireDb, requireAuth, requireSiteOwner, (req, res) => {
+  const kind = ['jane', 'cliniko', 'folders', 'xml'].includes(req.params.kind) ? req.params.kind : 'jane';
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="sample-${kind}-export.zip"`);
+  res.send(sampleExport(kind));
+});
+
+app.get('/api/admin/clinic-setups/:id/results', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
+  try {
+    const s = await getClinicSetup(req.params.id);
+    if (!s || !s.test) return res.status(404).json({ error: 'Clinic setup not found.' });
+    res.json({ patients: s.clinician_id ? await clinicImportResults(s.clinician_id) : [] });
+  } catch (err) { console.error('Error reading test results:', err); res.status(500).json({ error: 'Could not load this page.' }); }
+});
+
+// The clinic's "Read the charts", for a test clinic, run by the owner.
+app.post('/api/admin/clinic-setups/:id/test-read', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
+  try {
+    const s = await getClinicSetup(req.params.id);
+    if (!s || !s.test || !s.clinician_id) return res.status(404).json({ error: 'Clinic setup not found.' });
+    const rows = await listPatientsWithUnreadCharts(s.clinician_id);
+    for (const r of rows) await setPatientConsent(s.clinician_id, r.id, true, 'v1-clinician-recorded-import');
+    const clinicianId = s.clinician_id;
+    (async () => {
+      for (const r of rows) {
+        try {
+          for (const id of await listSkippedDocumentIds(r.id)) {
+            const doc = await runDocInterpretation(id);
+            if (doc && doc.uploaded_by === 'clinician') await noteFromChart(clinicianId, r.id, doc);
+          }
+        } catch (e) { console.error('Reading test charts failed:', e && e.message); }
+      }
+    })();
+    res.json({ patients: rows.length, charts: rows.reduce((n, r) => n + r.charts, 0) });
+  } catch (err) { console.error('Error reading test charts:', err); res.status(500).json({ error: 'Could not import this chart.' }); }
+});
+
+// Remove the setup (the link stops working). The account itself stays; a
+// test clinic is removed with its account and everything it made.
 app.delete('/api/admin/clinic-setups/:id', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
-  try { await deleteClinicSetup(req.params.id); res.json({ ok: true }); }
+  try {
+    const s = await getClinicSetup(req.params.id);
+    if (s && s.test && s.clinician_id) await deleteTestClinician(s.clinician_id);
+    await deleteClinicSetup(req.params.id); res.json({ ok: true });
+  }
   catch (err) { console.error('Error deleting clinic setup:', err); res.status(500).json({ error: 'Could not set up this clinic.' }); }
 });
 
@@ -5532,7 +5631,7 @@ app.get('/api/setup/:token', requireDb, setupStatusLimiter, async (req, res) => 
     const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));
     if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
     res.json({
-      hasAccount: !!s.clinician_id, approved: !!s.licence_verified,
+      test: !!s.test, hasAccount: !!s.clinician_id, approved: !!s.licence_verified,
       name: s.name || '', practice: s.practice_name || '', lang: s.lang, software: s.software || '',
       prefill: s.clinician_id ? null : { name: s.prefill_name || '', email: s.prefill_email || '', kind: s.kind || '', practice: s.practice_name || '' },
       // An upload cut off by a restart would read "processing" forever: after 30
@@ -5591,9 +5690,12 @@ app.post('/api/setup/:token/account', requireDb, signupLimiter, async (req, res)
       : await createCoach({ name, email, passwordHash, teamName: practice, plan: 'team_monthly', discipline: kind, licenceVerified: !regulated, licenceNumber: regulated ? licence : null, licenceOrder: regulated ? order : null, province: regulated ? 'QC' : null });
     await setClinicianLang(clinician.id, s.lang === 'en' ? 'en' : 'fr').catch(() => {});
     await linkClinicSetup(s.id, clinician.id);
-    await startSession(res, req, clinician.id);
-    sendWelcomeEmail({ to: clinician.email, name: clinician.name, kind: clinician.licence_verified ? 'pro' : 'therapist', discipline: kind === 'therapist' ? undefined : kind });
-    notifyOwnerOfSignup(clinician);
+    // A test run by the owner: no emails, and the owner stays signed in as themselves.
+    if (!s.test) {
+      await startSession(res, req, clinician.id);
+      sendWelcomeEmail({ to: clinician.email, name: clinician.name, kind: clinician.licence_verified ? 'pro' : 'therapist', discipline: kind === 'therapist' ? undefined : kind });
+      notifyOwnerOfSignup(clinician);
+    }
     res.status(201).json({ ok: true, approved: !!clinician.licence_verified });
   } catch (err) {
     if (err && err.code === '23505') return res.status(409).json({ error: 'An account with this email already exists.', code: 'exists' });
@@ -5669,7 +5771,7 @@ async function processClinicExport(setup, buf) {
     state.seen = [...seen];
     await saveClinicSetupImportState(setup.id, state);
     await finishClinicSetupUpload(setup.id, { charts, patients: newPeople, skipped });
-    notifyOwner({ subject: 'Between: a clinic sent its export', lines: [setup.practice_name || setup.name, `${charts} charts, ${newPeople} new patients` + (dupes ? `, ${dupes} already received` : '') + (skipped ? `, ${skipped} skipped` : '')] });
+    if (!setup.test) notifyOwner({ subject: 'Between: a clinic sent its export', lines: [setup.practice_name || setup.name, `${charts} charts, ${newPeople} new patients` + (dupes ? `, ${dupes} already received` : '') + (skipped ? `, ${skipped} skipped` : '')] });
   } catch (err) {
     console.error('Clinic export import failed:', err && err.message);
     await saveClinicSetupImportState(setup.id, state).catch(() => {});

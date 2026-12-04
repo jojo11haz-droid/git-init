@@ -61,6 +61,9 @@
   .lock{opacity:.45;pointer-events:none;}
   .scratchlink{margin:2px 4px 0;font-size:14px;color:var(--ink-soft);}
   .scratchlink a{color:var(--moss);}
+  .testbar{background:#FFF3BF;color:#5c4400;border:1px solid #F2D675;border-radius:12px;padding:10px 14px;font-size:14px;margin:18px 0 0;line-height:1.45;}
+  .samples{margin-top:12px;padding:12px;border-radius:12px;background:#FFF3BF;color:#5c4400;font-size:14px;}
+  .samples .btn{font-size:13px;padding:7px 11px;}
   [hidden]{display:none !important;}
   :focus-visible{outline:2px solid var(--moss);outline-offset:2px;}
 </style>
@@ -78,6 +81,7 @@
   </div>
 
   <div id="main" hidden>
+    <div class="testbar" id="testBar" hidden><b>🧪 Test mode</b> <span data-t="testBar"></span></div>
     <h1 id="hello"></h1>
     <p class="lead" data-t="lead"></p>
 
@@ -146,6 +150,15 @@
       <input type="file" id="file" multiple hidden>
       <input type="file" id="folder" webkitdirectory multiple hidden>
       <p class="hint"><a href="#" id="pickFolder" data-t="folderLink"></a></p>
+      <div class="samples" id="samples" hidden>
+        <b data-t="sampleH"></b>
+        <div class="acts">
+          <button type="button" class="btn" data-sample="jane">Jane</button>
+          <button type="button" class="btn" data-sample="cliniko">Cliniko</button>
+          <button type="button" class="btn" data-sample="folders" data-t="sampleFolders"></button>
+          <button type="button" class="btn" data-sample="xml">XML</button>
+        </div>
+      </div>
       <div class="bar" id="bar" hidden><i id="barFill"></i></div>
       <div class="status" id="status" role="status" aria-live="polite"></div>
     </div>
@@ -250,6 +263,8 @@
       doneH: function(c, p){ return c + ' dossier' + (c > 1 ? 's' : '') + ' reçu' + (c > 1 ? 's' : '') + ' pour ' + p + ' patient·e' + (p > 1 ? 's' : ''); },
       doneP: 'Merci! Vous recevrez un courriel dès que votre permis est vérifié et que votre compte est ouvert. Si votre logiciel vous a remis d’autres parties, envoyez-les aussi.',
       doneOpen: 'Ouvrir mon compte',
+      testBar: 'Seule la personne propriétaire de Between voit ceci. Aucun courriel n’est envoyé. Résultats : Prospection → Préparer une clinique → Voir ce qui a été importé.',
+      sampleH: 'Essayer avec une exportation d’exemple :', sampleFolders: 'Dossiers par patient',
       scAsk: 'Vous préférez ne pas importer vos dossiers ? Commencer à zéro',
       scH: 'Vous commencez à zéro',
       scP: 'Parfait : votre compte sera vide, et vous ajoutez vos patient·es quand vous voulez. Vous pourrez aussi importer vos dossiers plus tard (Importer et exporter, dans votre compte).',
@@ -310,6 +325,8 @@
       doneH: function(c, p){ return c + ' chart' + (c === 1 ? '' : 's') + ' received for ' + p + ' patient' + (p === 1 ? '' : 's'); },
       doneP: 'Thank you! You’ll get an email as soon as your licence is checked and your account opens. If your software gave you other parts, send them too.',
       doneOpen: 'Open my account',
+      testBar: 'Only the Between owner sees this. No emails are sent. Results: Outreach → Set up a clinic → See what was imported.',
+      sampleH: 'Try it with a sample export:', sampleFolders: 'Folder per patient',
       scAsk: 'Rather not bring your charts in? Start from scratch',
       scH: 'You’re starting from scratch',
       scP: 'All set: your account starts empty, and you add patients whenever you like. You can still import your charts later (Import & export, in your account).',
@@ -386,6 +403,8 @@
     paintSw();
     paintAccount();
     if(info){
+      $('testBar').hidden = !info.test; $('samples').hidden = !info.test;
+      if(info.test){ $('doneOpen').hidden = true; $('scOpen').hidden = true; }
       $('hello').textContent = tr('hello')(info.practice || info.name);
       $('dropS').textContent = tr('dropS')(info.maxMb);
       showState();
@@ -466,7 +485,7 @@
       $('done').hidden = false;
       $('doneH').textContent = tr('doneH')(info.charts, info.patients);
       $('doneP').textContent = (info.approved ? '' : tr('doneP')) + (info.skipped ? tr('skipped')(info.skipped) : '');
-      $('doneOpen').hidden = !info.approved; $('doneOpen').textContent = tr('doneOpen');
+      $('doneOpen').hidden = !info.approved || !!info.test; $('doneOpen').textContent = tr('doneOpen');
       if(info.uploads > lastUploads){ $('drop').hidden = true; status(''); }
     }
   }
@@ -481,6 +500,7 @@
         try { sw = localStorage.getItem('btw_setup_sw') || ''; } catch(_){}
         if(!sw && j.software) sw = j.software;
         if(j.prefill){ $('acName').value = j.prefill.name || ''; $('acEmail').value = j.prefill.email || ''; $('acPractice').value = j.prefill.practice || ''; }
+        if(j.test && !j.hasAccount){ if(!$('acName').value) $('acName').value = 'Test Owner'; if(!$('acEmail').value) $('acEmail').value = 'test-' + Math.random().toString(36).slice(2, 8) + '@example.com'; $('acLicence').value = '00000'; $('acPassword').value = 'TestPassword123!'; $('acTerms').checked = true; }
       }
       $('main').hidden = false; paint();
       if(j.status === 'processing'){ if(!polling) polling = setInterval(load, 3000); }
@@ -561,6 +581,14 @@
   });
   $('file').addEventListener('change', function(){ var l = fromList($('file').files); $('file').value = ''; send(l); });
   $('folder').addEventListener('change', function(){ var l = fromList($('folder').files); $('folder').value = ''; send(l); });
+  $('samples').addEventListener('click', function(e){
+    var b = e.target.closest('[data-sample]'); if(!b) return;
+    status(tr('packing'));
+    fetch('/api/admin/clinic-setups/sample/' + b.getAttribute('data-sample'), { credentials: 'same-origin' })
+      .then(function(r){ if(!r.ok) throw new Error('owner'); return r.blob(); })
+      .then(function(bl){ send([{ file: new File([bl], 'sample-' + b.getAttribute('data-sample') + '.zip', { type: 'application/zip' }), path: 'sample.zip' }]); })
+      .catch(function(){ status(lang === 'fr' ? 'Connectez-vous à Between comme propriétaire dans ce navigateur pour utiliser les exemples.' : 'Sign in to Between as the owner in this browser to use the samples.', true); });
+  });
   $('pickFolder').addEventListener('click', function(e){ e.preventDefault(); $('folder').click(); });
   $('another').addEventListener('click', function(){ $('done').hidden = true; $('drop').hidden = false; status(''); });
   $('sw').addEventListener('change', function(){ sw = $('sw').value; askOpen = false; try { localStorage.setItem('btw_setup_sw', sw); } catch(_){} paintSw(); });
