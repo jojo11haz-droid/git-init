@@ -13,7 +13,12 @@ const pool = process.env.DATABASE_URL
         ? false
         : { rejectUnauthorized: false }, // most hosted free-tier Postgres requires SSL
       // Give up on a connection attempt instead of hanging if the database is unreachable.
-      connectionTimeoutMillis: 15000
+      connectionTimeoutMillis: 15000,
+      // Keep connections open between visits (the default closes them after 10
+      // seconds idle, so the next visitor paid for a fresh TLS connection to
+      // the database, often 1 to 2 seconds).
+      idleTimeoutMillis: 5 * 60 * 1000,
+      keepAlive: true
     })
   : null;
 // A dropped idle connection (database restart, network blip) must not crash

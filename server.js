@@ -191,15 +191,22 @@ app.use(express.json());
 // non-sensitive flags belong here: whether billing is live, and whether US
 // visitors are billed in real USD (vs. the CAD-conversion fallback) so the
 // pricing disclaimer can be accurate.
+// Asked on every page load: the founding-offer count (a database query) is
+// kept for a minute instead of being counted for each visitor.
+let _foundingCache = { at: 0, value: null };
 app.get('/api/public-config', async (req, res) => {
   let founding = { active: false };
-  try { founding = await foundingOffer(); } catch (e) {}
+  if (_foundingCache.value && Date.now() - _foundingCache.at < 60 * 1000) founding = _foundingCache.value;
+  else { try { founding = await foundingOffer(); _foundingCache = { at: Date.now(), value: founding }; } catch (e) {} }
   res.json({ stripe: stripeConfigured(), usdBilling: usdConfigured(), founding });
 });
 
 // The home page and the app script split out of it (see baseIndexHtml).
+// Pages use no-cache, not no-store: the browser keeps a copy but checks with
+// the server every time, so a new deploy still shows up at once, and an
+// unchanged page comes back as a tiny "not modified" instead of the whole page.
 app.get(['/', '/index.html'], (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', 'no-cache');
   res.type('html').send(homeHtml());
 });
 // The per-field copy block, for in-page field / language switches.
@@ -218,7 +225,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
     // cache it (no-store), so a new deploy always shows up immediately instead
     // of a stale copy — the recurring "it still shows the old version on my
     // phone" problem. Other assets can be cached for a while.
-    res.setHeader('Cache-Control', filePath.endsWith('.html') ? 'no-store' : 'public, max-age=3600');
+    res.setHeader('Cache-Control', filePath.endsWith('.html') ? 'no-cache' : 'public, max-age=3600');
   }
 }));
 
@@ -6763,8 +6770,8 @@ function appJsHandler(req, res) {
 }
 const _fieldHtmlCache = new Map();
 app.get(FIELD_PATHS, (req, res) => {
-  // Never cache the marketing HTML so new deploys aren't served stale.
-  res.setHeader('Cache-Control', 'no-store');
+  // Always checked with the server, so new deploys aren't served stale.
+  res.setHeader('Cache-Control', 'no-cache');
   const meta = FIELD_META[req.path];
   // /therapy is the default and canonical to "/", so it uses the base file.
   // Use send (not sendFile) so our no-cache header isn't overridden.
@@ -6781,7 +6788,7 @@ app.get(FIELD_PATHS, (req, res) => {
 // on the /fr URL and hreflang links back to the English page.
 const FR_PATHS = ['/fr', ...FIELD_PATHS.map(p => '/fr' + p)];
 app.get(FR_PATHS, (req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', 'no-cache');
   const p = req.path.replace(/\/+$/, '');
   const field = (p === '/fr' || p === '/fr/therapy') ? '/' : p.slice(3);
   const meta = FIELD_META_FR[field];
