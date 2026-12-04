@@ -561,6 +561,8 @@ extension ProStrings on S {
   String get tAll => _t('All', 'Tous');
   // Booking software detected from each clinic's website (owner outreach).
   String get tSwNone => _t('None found', 'Aucun trouvé');
+  String get tSwAny => _t('Any software', 'Tout logiciel');
+  String get tSwFilter => _t('Filter by booking software', 'Filtrer par logiciel de rendez-vous');
   String get tSwUnchecked => _t('Not checked', 'Non vérifié');
   String tSwDetect(int n) => _t('Detect booking software ($n)', 'Détecter le logiciel de rendez-vous ($n)');
   String get tSwRecheck => _t('Check all again', 'Tout revérifier');

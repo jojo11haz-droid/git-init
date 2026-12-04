@@ -725,38 +725,42 @@ class _ProOutreachScreenState extends State<ProOutreachScreen> {
                 ]),
               ),
               const SizedBox(height: 6),
-              // Booking software, from each clinic's website (the website's row).
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  if (swCount.length > 1 || swNames.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
-                        avatar: const Icon(Icons.event_available_outlined, size: 16),
-                        label: Text('${s.tAll} ${all.length}'),
-                        selected: _sw.isEmpty,
-                        onSelected: (_) => setState(() => _sw = ''),
-                      ),
-                    ),
+              // Booking software (from each clinic's website): one small menu, as on the
+              // website's dropdown; the website check is its last item.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: PopupMenuButton<String>(
+                  tooltip: s.tSwFilter,
+                  onSelected: (v) {
+                    if (v == '_detect') {
+                      _detectSoftware();
+                    } else {
+                      setState(() => _sw = v);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    CheckedPopupMenuItem(value: '', checked: _sw.isEmpty, child: Text(s.tSwAny)),
                     for (final k in [...swNames, if (swCount['none'] != null) 'none', if (swCount['unchecked'] != null) 'unchecked'])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text('${k == 'none' ? s.tSwNone : k == 'unchecked' ? s.tSwUnchecked : k} ${swCount[k]}'),
-                          selected: _sw == k,
-                          onSelected: (_) => setState(() => _sw = _sw == k ? '' : k),
-                        ),
+                      CheckedPopupMenuItem(
+                        value: k,
+                        checked: _sw == k,
+                        child: Text('${k == 'none' ? s.tSwNone : k == 'unchecked' ? s.tSwUnchecked : k} (${swCount[k]})'),
                       ),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: '_detect',
+                      enabled: _swRun == null && _leads != null,
+                      child: Text(unchecked > 0 ? s.tSwDetect(unchecked) : s.tSwRecheck),
+                    ),
                   ],
-                  ActionChip(
+                  child: Chip(
                     avatar: _swRun != null
                         ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: BtwColors.moss))
-                        : const Icon(Icons.travel_explore_rounded, size: 16),
-                    label: Text(_swRun ?? (unchecked > 0 ? s.tSwDetect(unchecked) : s.tSwRecheck)),
-                    onPressed: _swRun != null || _leads == null ? null : _detectSoftware,
+                        : const Icon(Icons.event_available_outlined, size: 16),
+                    label: Text(_swRun ??
+                        '${_sw.isEmpty ? s.tSwAny : _sw == 'none' ? s.tSwNone : _sw == 'unchecked' ? s.tSwUnchecked : _sw} ▾'),
                   ),
-                ]),
+                ),
               ),
               const SizedBox(height: 10),
               if (_li) ..._liSections(s, all),
