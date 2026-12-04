@@ -92,6 +92,71 @@ function subpageLinks(html, base) {
   return out.slice(0, MAX_PAGES - 1);
 }
 
+// ---- Which booking software a clinic uses, from its own website: the "Book
+// online" button links to (or embeds) the software's site, e.g. clinic.janeapp.com.
+// Order matters only for ties; the software named most often on the page wins.
+export const BOOKING_SOFTWARE = [
+  ['Jane', /janeapp\.com/gi],
+  ['Cliniko', /cliniko\.com/gi],
+  ['GOrendezvous', /gorendezvous\.com/gi],
+  ['Juvonno', /juvonno\.com/gi],
+  ['ClinicSense', /clinicsense\.com/gi],
+  ['Noterro', /noterro\.com|soapvault\.com/gi],
+  ['Owl Practice', /owlpractice\.(?:ca|com)/gi],
+  ['SimplePractice', /simplepractice\.com/gi],
+  ['ClinicMaster', /clinicmaster\.com/gi],
+  ['Practice Perfect', /practiceperfect(?:emr)?\.com|ppemr\./gi],
+  ['Practice Better', /practicebetter\.io/gi],
+  ['Medexa', /medexa\.(?:com|ca)/gi],
+  ['Zanda', /zandahealth\.com|powerdiary\.com/gi],
+  ['Mindbody', /mindbodyonline\.com|mindbody\.io/gi],
+  ['Acuity', /acuityscheduling\.com/gi],
+  ['Calendly', /calendly\.com/gi],
+  ['Setmore', /setmore\.com/gi],
+  ['Fresha', /fresha\.com/gi],
+  ['Vagaro', /vagaro\.com/gi],
+  ['Square', /squareup\.com\/appointments|square\.site\/book/gi]
+];
+// The software a page points to (its links, embeds and its own address), or null.
+export function detectBookingInHtml(html, url) {
+  const text = String(url || '') + ' ' + String(html || '');
+  let best = null, bestN = 0;
+  for (const [name, re] of BOOKING_SOFTWARE) {
+    const n = (text.match(re) || []).length;
+    if (n > bestN) { best = name; bestN = n; }
+  }
+  return best;
+}
+// Pages on the same site likely to hold the booking button.
+const BOOK_PAGE = /(rendez|rdv|reserv|réserv|book|booking|appointment|prendre|horaire|schedule|en-ligne|online|contact)/i;
+function bookingLinks(html, base) {
+  const out = []; const seen = new Set([base.split('#')[0]]);
+  const b = new URL(base);
+  for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    let u; try { u = new URL(decode(m[1]), b); } catch (e) { continue; }
+    if (u.hostname !== b.hostname || !/^https?:$/.test(u.protocol) || /\.(pdf|jpe?g|png|gif|webp|zip|docx?)$/i.test(u.pathname)) continue;
+    const key = u.toString().split('#')[0];
+    if (seen.has(key)) continue;
+    if (BOOK_PAGE.test(u.pathname) || BOOK_PAGE.test(m[2].replace(/<[^>]+>/g, ''))) { seen.add(key); out.push(key); }
+  }
+  return out.slice(0, 2);
+}
+// → the software's name, or 'none' when the site shows no known booking tool.
+// Throws when the site can't be read (bad_url / http_xxx / not_html / timeout).
+export async function detectBookingSoftware(url, opts = {}) {
+  const allowLocal = !!opts.allowLocal;
+  let start = String(url || '').trim();
+  if (/^[a-z][a-z0-9+.-]*:/i.test(start) && !/^https?:\/\//i.test(start)) throw new Error('bad_url');
+  if (!/^https?:\/\//i.test(start)) start = 'https://' + start;
+  const home = await fetchPage(start, allowLocal);
+  let found = detectBookingInHtml(home.html, home.url);
+  if (found) return found;
+  for (const link of bookingLinks(home.html, home.url)) {
+    try { const p = await fetchPage(link, allowLocal); found = detectBookingInHtml(p.html, p.url); if (found) return found; } catch (e) {}
+  }
+  return 'none';
+}
+
 // → { pages: [{ url, text }], text } or throws (bad_url / http_xxx / not_html / timeout).
 export async function readSite(url, opts = {}) {
   const allowLocal = !!opts.allowLocal;

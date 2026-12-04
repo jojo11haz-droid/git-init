@@ -283,6 +283,10 @@ ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS li_ok TEXT NOT NULL DEFAULT 
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS li_none TEXT NOT NULL DEFAULT '';
 -- The day the owner sent them a LinkedIn message after connecting ('' = not yet).
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS li_msg TEXT NOT NULL DEFAULT '';
+-- The booking software the clinic's website points to ('Jane', 'Cliniko'…, 'none' when
+-- the site shows none, 'error' when it couldn't be read) and the day it was checked.
+ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS sched TEXT NOT NULL DEFAULT '';
+ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS sched_at TEXT NOT NULL DEFAULT '';
 -- The practice software they asked Between to connect to (e.g. 'Jane'; '' = never asked).
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS integ TEXT NOT NULL DEFAULT '';
 -- Leads added later from data/outreach-updates.json, so each is added once
@@ -2716,10 +2720,10 @@ export async function listDemoRequests(limit = 100) {
 }
 
 // --- Owner: clinic outreach list ---
-const OUTREACH_COLS = `id, name, contact, profession, city, lang, email, phone, website, linkedin, apollo_id, li_at, li_ok, li_none, li_msg, integ, status,
+const OUTREACH_COLS = `id, name, contact, profession, city, lang, email, phone, website, linkedin, apollo_id, li_at, li_ok, li_none, li_msg, integ, sched, sched_at, status,
   next_at AS next, last_at AS last, notes, created_at, updated_at`;
 const OUTREACH_SET = { name: 'name', contact: 'contact', profession: 'profession', city: 'city', lang: 'lang', email: 'email',
-  phone: 'phone', website: 'website', linkedin: 'linkedin', apollo_id: 'apollo_id', li_at: 'li_at', li_ok: 'li_ok', li_none: 'li_none', li_msg: 'li_msg', integ: 'integ', status: 'status', next: 'next_at', last: 'last_at', notes: 'notes' };
+  phone: 'phone', website: 'website', linkedin: 'linkedin', apollo_id: 'apollo_id', li_at: 'li_at', li_ok: 'li_ok', li_none: 'li_none', li_msg: 'li_msg', integ: 'integ', sched: 'sched', sched_at: 'sched_at', status: 'status', next: 'next_at', last: 'last_at', notes: 'notes' };
 
 export async function listOutreachLeads() {
   const { rows } = await pool.query(`SELECT ${OUTREACH_COLS} FROM outreach_leads ORDER BY created_at, name`);
