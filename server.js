@@ -40,7 +40,7 @@ import {
   bumpSiteStat, siteStatsSummary, storeDemoRequest, listDemoRequests,
   listOutreachLeads, createOutreachLead, updateOutreachLead, deleteOutreachLead,
   storageStats, purgeOldMedia,
-  createClinicSetup, listClinicSetups, getClinicSetup, getClinicSetupByToken, replaceClinicSetupToken,
+  createClinicSetup, linkClinicSetup, listClinicSetups, getClinicSetup, getClinicSetupByToken, replaceClinicSetupToken,
   startClinicSetupUpload, finishClinicSetupUpload, markClinicSetupClaimSent, deleteClinicSetup, listPatientsWithUnreadCharts
 , addClinicianMessage, listClinicianMessages, markClinicianMessagesRead, addClientReply, markClientRepliesRead, countUnreadReplies, setPatientLang, setClinicianLang, getEngagementByClinician , setPatientBodySex, setClinicianBrand, setClinicianBrandLogo, getClinicianBrandLogo, setPatientPrefs, setPatientExerciseSource } from './db.js';
 import { sanitizeBrand, effectiveBrand, sanitizePrefs, sniffImage, LOGO_MAX_BYTES } from './brand.js';
@@ -5416,7 +5416,6 @@ app.post('/api/patients/import-chart',
 // licence is approved it confirms that its patients agreed before anything is
 // read. Patients aren't contacted until the clinic invites them.
 const SETUP_TTL_DAYS = 30;
-const CLAIM_TTL_MINUTES = 7 * 24 * 60;
 const SETUP_UPLOAD_MAX = Number(process.env.SETUP_UPLOAD_MAX_MB || 150) * 1024 * 1024;
 const SETUP_MAX_CHARTS = 3000;
 // The clinic page has steps for each of these (its key); '' = the clinic picks.
@@ -5425,31 +5424,30 @@ const SETUP_KINDS = ['therapist', 'physio', 'kinesiology', 'osteo', 'occupationa
 
 function setupJson(s) {
   return {
-    id: s.id, name: s.name, email: s.email, practice: s.practice_name || '', lang: s.lang, software: s.software || '',
+    id: s.id, name: s.name || '', email: s.email || '', practice: s.practice_name || '', lang: s.lang, software: s.software || '',
     status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads,
-    error: s.last_error || '', lastUploadAt: s.last_upload_at, claimSentAt: s.claim_sent_at,
-    signedIn: !!s.signed_in_at, approved: !!s.licence_verified, clinicianId: s.clinician_id,
+    error: s.last_error || '', lastUploadAt: s.last_upload_at, openSentAt: s.claim_sent_at,
+    hasAccount: !!s.clinician_id, signedIn: !!s.signed_in_at, approved: !!s.licence_verified, clinicianId: s.clinician_id,
     licence: [s.licence_order, s.licence_number].filter(Boolean).join(' '), expiresAt: s.expires_at, createdAt: s.created_at
   };
 }
 
-function claimEmail(lang, { name, practice, link, patients }) {
-  const who = practice || name;
+// "Your account is open", once the owner approves the licence.
+function openEmail(lang, { name, practice, link, patients }) {
+  const first = String(name || '').trim().split(/\s+/)[0];
   return lang === 'en'
-    ? { subject: 'Your Between account is ready',
-        text: `Hello ${name},\n\nYour Between account${practice ? ' for ' + practice : ''} is set up` +
+    ? { subject: 'Your Between account is open',
+        text: `Hello ${first},\n\nYour licence is confirmed: your Between account${practice ? ' for ' + practice : ''} is open` +
           (patients ? `, with ${patients} patients already brought in from your booking software` : '') + `.\n\n` +
-          `Choose your password here (the link works for 7 days):\n${link}\n\n` +
-          `Nothing has been sent to your patients: they hear from Between only when you invite them. ` +
-          `Imported charts stay unread until you confirm, in your account, that your patients agreed.\n\n` +
-          `Between` }
-    : { subject: 'Votre compte Between est prêt',
-        text: `Bonjour ${name},\n\nVotre compte Between${practice ? ' pour ' + practice : ''} est prêt` +
+          `Sign in here with the email and password you chose:\n${link}\n\n` +
+          (patients ? `Your imported charts stay unread until you confirm, in your account, that your patients agreed. ` : '') +
+          `Nothing has been sent to your patients: they hear from Between only when you invite them.\n\nBetween` }
+    : { subject: 'Votre compte Between est ouvert',
+        text: `Bonjour ${first},\n\nVotre permis est confirmé : votre compte Between${practice ? ' pour ' + practice : ''} est ouvert` +
           (patients ? `, avec ${patients} patient·es déjà importé·es de votre logiciel de rendez-vous` : '') + `.\n\n` +
-          `Choisissez votre mot de passe ici (le lien est valide 7 jours) :\n${link}\n\n` +
-          `Rien n'a été envoyé à vos patient·es : Between ne les contacte que lorsque vous les invitez. ` +
-          `Les dossiers importés restent non lus tant que vous n'avez pas confirmé, dans votre compte, que vos patient·es ont donné leur accord.\n\n` +
-          `Between` };
+          `Connectez-vous ici avec le courriel et le mot de passe que vous avez choisis :\n${link}\n\n` +
+          (patients ? `Les dossiers importés restent non lus tant que vous n'avez pas confirmé, dans votre compte, que vos patient·es ont donné leur accord. ` : '') +
+          `Rien n'a été envoyé à vos patient·es : Between ne les contacte que lorsque vous les invitez.\n\nBetween` };
 }
 
 app.get('/api/admin/clinic-setups', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
@@ -5457,34 +5455,24 @@ app.get('/api/admin/clinic-setups', requireDb, requireAuth, requireSiteOwner, as
   catch (err) { console.error('Error listing clinic setups:', err); res.status(500).json({ error: 'Could not load clinic setups.' }); }
 });
 
-// Make the account (normal licence review still applies: it's never approved
-// here) and the private link. The link is shown once, in this response.
+// The private link. Only the clinic's name is needed: the clinic makes its own
+// account on the page (name, email, password, licence, terms). Anything else
+// the owner knows just prefills that page. The link is shown once, here.
 app.post('/api/admin/clinic-setups', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
   try {
     const b = req.body || {};
-    const name = String(b.name || '').trim().slice(0, 120);
-    const email = String(b.email || '').trim().slice(0, 200);
     const practice = String(b.practice || '').trim().slice(0, 160);
-    const licence = String(b.licenceNumber || '').trim().slice(0, 60);
-    const kind = SETUP_KINDS.includes(b.kind) ? b.kind : 'therapist';
-    const lang = b.lang === 'en' ? 'en' : 'fr';
-    if (!name) return res.status(400).json({ error: 'Name is required.' });
-    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'A valid email is required.' });
-    const regulated = kind === 'therapist' || ['physio', 'nutrition', 'neuropsych', 'speech', 'occupational'].includes(kind);
-    if (regulated && !licence) return res.status(400).json({ error: 'A professional licence/order number is required.' });
-    if (await getClinicianByEmail(email)) return res.status(409).json({ error: 'An account with this email already exists.' });
-    // A random password nobody knows: the clinic chooses its own from the email.
-    const passwordHash = await hashPassword(generateSessionToken());
-    const clinician = kind === 'therapist'
-      ? await createClinician({ name, email, passwordHash, licenceNumber: licence, licenceOrder: String(b.licenceOrder || '').trim().slice(0, 60) || null, province: 'QC', practiceName: practice || null, plan: 'solo_premium' })
-      : await createCoach({ name, email, passwordHash, teamName: practice || null, plan: 'team_monthly', discipline: kind, licenceVerified: !regulated, licenceNumber: regulated ? licence : null, licenceOrder: regulated ? (String(b.licenceOrder || '').trim().slice(0, 60) || null) : null, province: regulated ? 'QC' : null });
-    if (lang) await setClinicianLang(clinician.id, lang).catch(() => {});
+    const contact = String(b.name || '').trim().slice(0, 120);
+    const email = String(b.email || '').trim().slice(0, 200);
+    if (!practice) return res.status(400).json({ error: 'A clinic name is required.' });
+    if (email && !EMAIL_RE.test(email)) return res.status(400).json({ error: 'A valid email is required.' });
     const token = generateSessionToken();
-    const software = SETUP_SOFTWARE.includes(b.software) ? b.software : '';
-    const id = await createClinicSetup(hashSessionToken(token), clinician.id, lang, SETUP_TTL_DAYS, software);
+    const id = await createClinicSetup(hashSessionToken(token), b.lang === 'en' ? 'en' : 'fr', SETUP_TTL_DAYS, {
+      software: SETUP_SOFTWARE.includes(b.software) ? b.software : '', practice, contact, email,
+      kind: SETUP_KINDS.includes(b.kind) ? b.kind : ''
+    });
     res.status(201).json({ setup: setupJson(await getClinicSetup(id)), link: `${siteOrigin(req)}/setup/${token}` });
   } catch (err) {
-    if (err && err.code === '23505') return res.status(409).json({ error: 'An account with this email already exists.' });
     console.error('Error creating clinic setup:', err);
     res.status(500).json({ error: 'Could not set up this clinic.' });
   }
@@ -5501,23 +5489,23 @@ app.post('/api/admin/clinic-setups/:id/link', requireDb, requireAuth, requireSit
   } catch (err) { console.error('Error renewing setup link:', err); res.status(500).json({ error: 'Could not set up this clinic.' }); }
 });
 
-// "Your account is ready": a link to choose a password (7 days). Sent from
-// Between's email when it's set up; the link is returned too, to send by hand.
-app.post('/api/admin/clinic-setups/:id/claim', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
+// Approve the licence (the owner checked it on the order's registry) and tell
+// the clinic its account is open: sent from Between's email when it's set up,
+// and returned so the owner can send it from Gmail otherwise.
+app.post('/api/admin/clinic-setups/:id/approve', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
   try {
     const s = await getClinicSetup(req.params.id);
     if (!s) return res.status(404).json({ error: 'Clinic setup not found.' });
-    const token = generateSessionToken();
-    await createPasswordReset(hashSessionToken(token), s.clinician_id, CLAIM_TTL_MINUTES);
-    const link = `${emailLinkOrigin(req)}/?reset=${token}&welcome=1`;
+    if (!s.clinician_id) return res.status(409).json({ error: 'They haven’t made their account yet.' });
+    await setClinicianLicenceVerified(s.clinician_id, true);
+    const mail = openEmail(s.lang, { name: s.name, practice: s.practice_name, link: `${emailLinkOrigin(req)}/`, patients: s.patients });
     let sent = false;
-    if (req.body && req.body.send && emailConfigured()) {
-      await sendEmail({ to: s.email, ...claimEmail(s.lang, { name: s.name, practice: s.practice_name, link, patients: s.patients }) });
-      sent = true;
+    if (emailConfigured() && s.email) {
+      try { await sendEmail({ to: s.email, ...mail }); sent = true; await markClinicSetupClaimSent(s.id); }
+      catch (e) { console.error('Account-open email failed:', e && e.message); }
     }
-    await markClinicSetupClaimSent(s.id);
-    res.json({ setup: setupJson(await getClinicSetup(s.id)), link, sent, email: claimEmail(s.lang, { name: s.name, practice: s.practice_name, link, patients: s.patients }) });
-  } catch (err) { console.error('Error sending claim email:', err); res.status(500).json({ error: 'Could not send the email.' }); }
+    res.json({ setup: setupJson(await getClinicSetup(s.id)), sent, email: mail });
+  } catch (err) { console.error('Error approving clinic setup:', err); res.status(500).json({ error: 'Could not update verification.' }); }
 });
 
 // Remove the setup (the link stops working). The account itself stays.
@@ -5540,8 +5528,60 @@ app.get('/api/setup/:token', requireDb, setupLookupLimiter, async (req, res) => 
   try {
     const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));
     if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
-    res.json({ name: s.name, practice: s.practice_name || '', lang: s.lang, software: s.software || '', status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads, error: s.last_error || '', maxMb: Math.round(SETUP_UPLOAD_MAX / 1048576) });
+    res.json({
+      hasAccount: !!s.clinician_id, approved: !!s.licence_verified,
+      name: s.name || '', practice: s.practice_name || '', lang: s.lang, software: s.software || '',
+      prefill: s.clinician_id ? null : { name: s.prefill_name || '', email: s.prefill_email || '', kind: s.kind || '', practice: s.practice_name || '' },
+      status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads, error: s.last_error || '',
+      maxMb: Math.round(SETUP_UPLOAD_MAX / 1048576)
+    });
   } catch (err) { console.error('Error reading setup link:', err); res.status(500).json({ error: 'Could not load this page.' }); }
+});
+
+// The clinic makes its own account here (or links one it already has, with
+// its password). A new account goes through the usual licence review.
+app.post('/api/setup/:token/account', requireDb, signupLimiter, async (req, res) => {
+  try {
+    const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));
+    if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
+    if (s.clinician_id) return res.status(409).json({ error: 'The account for this link is already made.' });
+    const b = req.body || {};
+    const email = String(b.email || '').trim().slice(0, 200);
+    const password = String(b.password || '');
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'A valid email is required.' });
+    const existing = await getClinicianByEmail(email);
+    if (b.existing) {
+      // Already on Between: the right password links this account, nothing else changes.
+      if (!existing || !(await verifyPassword(password, existing.password_hash))) return res.status(401).json({ error: 'Invalid email or password.' });
+      await linkClinicSetup(s.id, existing.id);
+      return res.json({ ok: true, approved: !!existing.licence_verified, linked: true });
+    }
+    if (existing) return res.status(409).json({ error: 'An account with this email already exists.', code: 'exists' });
+    const name = String(b.name || '').trim().slice(0, 120);
+    const practice = String(b.practice || '').trim().slice(0, 160) || s.practice_name || null;
+    const licence = String(b.licenceNumber || '').trim().slice(0, 60);
+    const order = String(b.licenceOrder || '').trim().slice(0, 60) || null;
+    const kind = SETUP_KINDS.includes(b.kind) ? b.kind : 'therapist';
+    if (!name) return res.status(400).json({ error: 'Name is required.' });
+    if (password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (b.terms !== true) return res.status(400).json({ error: 'Please accept the terms to continue.' });
+    const regulated = kind === 'therapist' || ['physio', 'nutrition', 'neuropsych', 'speech', 'occupational'].includes(kind);
+    if (regulated && !licence) return res.status(400).json({ error: 'A professional licence/order number is required.' });
+    const passwordHash = await hashPassword(password);
+    const clinician = kind === 'therapist'
+      ? await createClinician({ name, email, passwordHash, licenceNumber: licence, licenceOrder: order, province: 'QC', practiceName: practice, plan: 'solo_premium' })
+      : await createCoach({ name, email, passwordHash, teamName: practice, plan: 'team_monthly', discipline: kind, licenceVerified: !regulated, licenceNumber: regulated ? licence : null, licenceOrder: regulated ? order : null, province: regulated ? 'QC' : null });
+    await setClinicianLang(clinician.id, s.lang === 'en' ? 'en' : 'fr').catch(() => {});
+    await linkClinicSetup(s.id, clinician.id);
+    await startSession(res, req, clinician.id);
+    sendWelcomeEmail({ to: clinician.email, name: clinician.name, kind: clinician.licence_verified ? 'pro' : 'therapist', discipline: kind === 'therapist' ? undefined : kind });
+    notifyOwnerOfSignup(clinician);
+    res.status(201).json({ ok: true, approved: !!clinician.licence_verified });
+  } catch (err) {
+    if (err && err.code === '23505') return res.status(409).json({ error: 'An account with this email already exists.', code: 'exists' });
+    console.error('Error creating account from setup link:', err);
+    res.status(500).json({ error: 'Could not create account.' });
+  }
 });
 
 // Open the export and file each chart. Runs after the upload is answered.
@@ -5596,6 +5636,7 @@ app.post('/api/setup/:token/upload', requireDb, setupLookupLimiter,
       if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
       if (!req.body || !req.body.length) return res.status(400).json({ error: 'No file received.' });
       if (req.body.readUInt32LE(0) !== 0x04034b50) return res.status(415).json({ error: 'Please send the files your software gave you.' });
+      if (!s.clinician_id) return res.status(409).json({ error: 'Make your account first, just above.' });
       if (!(await startClinicSetupUpload(s.id))) return res.status(409).json({ error: 'A file is already being opened. Wait a minute and try again.' });
       const buf = req.body;
       setImmediate(() => { processClinicExport(s, buf); });

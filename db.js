@@ -307,6 +307,13 @@ CREATE TABLE IF NOT EXISTS clinic_setups (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS software TEXT NOT NULL DEFAULT '';
+-- The clinic now makes its own account on the private page: until then the
+-- setup holds only what the owner knew (for the page to prefill).
+ALTER TABLE clinic_setups ALTER COLUMN clinician_id DROP NOT NULL;
+ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS practice TEXT NOT NULL DEFAULT '';
+ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS contact TEXT NOT NULL DEFAULT '';
+ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS email TEXT NOT NULL DEFAULT '';
+ALTER TABLE clinic_setups ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT '';
 -- The practice software they asked Between to connect to (e.g. 'Jane'; '' = never asked).
 ALTER TABLE outreach_leads ADD COLUMN IF NOT EXISTS integ TEXT NOT NULL DEFAULT '';
 -- Leads added later from data/outreach-updates.json, so each is added once
@@ -1834,29 +1841,37 @@ export async function storePatientDocument(patientId, { uploadedBy, filename, mi
 // --- Clinic setups (owner-made accounts with a private export link) ---
 
 const SETUP_COLS = `s.id, s.clinician_id, s.lang, s.software, s.status, s.charts, s.patients, s.skipped, s.uploads, s.last_error,
-  s.last_upload_at, s.claim_sent_at, s.expires_at, s.created_at,
-  c.name, c.email, c.practice_name, c.licence_verified, c.licence_number, c.licence_order, c.discipline, c.account_type,
+  s.last_upload_at, s.claim_sent_at, s.expires_at, s.created_at, s.kind,
+  COALESCE(c.name, NULLIF(s.contact, '')) AS name, COALESCE(c.email, NULLIF(s.email, '')) AS email,
+  COALESCE(NULLIF(c.practice_name, ''), NULLIF(s.practice, '')) AS practice_name,
+  s.contact AS prefill_name, s.email AS prefill_email,
+  c.licence_verified, c.licence_number, c.licence_order, c.discipline, c.account_type,
   (SELECT max(cs.created_at) FROM auth_sessions cs WHERE cs.clinician_id = c.id) AS signed_in_at`;
 
-export async function createClinicSetup(tokenHash, clinicianId, lang, ttlDays, software = '') {
+export async function createClinicSetup(tokenHash, lang, ttlDays, { software = '', practice = '', contact = '', email = '', kind = '' } = {}) {
   const { rows } = await pool.query(
-    `INSERT INTO clinic_setups (token_hash, clinician_id, lang, expires_at, software)
-     VALUES ($1, $2, $3, now() + ($4 || ' days')::interval, $5) RETURNING id`,
-    [tokenHash, clinicianId, lang === 'en' ? 'en' : 'fr', String(ttlDays), String(software || '').slice(0, 40)]
+    `INSERT INTO clinic_setups (token_hash, lang, expires_at, software, practice, contact, email, kind)
+     VALUES ($1, $2, now() + ($3 || ' days')::interval, $4, $5, $6, $7, $8) RETURNING id`,
+    [tokenHash, lang === 'en' ? 'en' : 'fr', String(ttlDays), String(software).slice(0, 40), String(practice).slice(0, 160), String(contact).slice(0, 120), String(email).slice(0, 200), String(kind).slice(0, 40)]
   );
   return rows[0].id;
 }
 
+// The clinic made (or signed in to) its account on the private page.
+export async function linkClinicSetup(id, clinicianId) {
+  await pool.query(`UPDATE clinic_setups SET clinician_id = $2 WHERE id = $1`, [id, clinicianId]);
+}
+
 export async function listClinicSetups() {
   const { rows } = await pool.query(
-    `SELECT ${SETUP_COLS} FROM clinic_setups s JOIN clinicians c ON c.id = s.clinician_id ORDER BY s.created_at DESC LIMIT 100`
+    `SELECT ${SETUP_COLS} FROM clinic_setups s LEFT JOIN clinicians c ON c.id = s.clinician_id ORDER BY s.created_at DESC LIMIT 100`
   );
   return rows;
 }
 
 export async function getClinicSetup(id) {
   const { rows } = await pool.query(
-    `SELECT ${SETUP_COLS} FROM clinic_setups s JOIN clinicians c ON c.id = s.clinician_id WHERE s.id = $1`, [id]
+    `SELECT ${SETUP_COLS} FROM clinic_setups s LEFT JOIN clinicians c ON c.id = s.clinician_id WHERE s.id = $1`, [id]
   );
   return rows[0] || null;
 }
@@ -1864,7 +1879,7 @@ export async function getClinicSetup(id) {
 // The setup a private link points to, while it hasn't expired.
 export async function getClinicSetupByToken(tokenHash) {
   const { rows } = await pool.query(
-    `SELECT ${SETUP_COLS} FROM clinic_setups s JOIN clinicians c ON c.id = s.clinician_id
+    `SELECT ${SETUP_COLS} FROM clinic_setups s LEFT JOIN clinicians c ON c.id = s.clinician_id
      WHERE s.token_hash = $1 AND s.expires_at > now()`, [tokenHash]
   );
   return rows[0] || null;
