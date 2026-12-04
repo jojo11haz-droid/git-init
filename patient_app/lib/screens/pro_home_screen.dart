@@ -516,6 +516,10 @@ class _ProHomeScreenState extends State<ProHomeScreen>
                   ),
                 ];
               }(),
+              if (pro.unreadCharts > 0) ...[
+                const SizedBox(height: 12),
+                const _ImportedChartsCard(),
+              ],
               if (pro.owner && pro.fieldAs != null) ...[
                 const SizedBox(height: 10),
                 Align(
@@ -1667,5 +1671,66 @@ class _Dot extends StatelessWidget {
         width: 9,
         height: 9,
         decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+  }
+}
+
+/// Charts a clinic setup brought in wait unread until the professional
+/// confirms their patients agreed, as on the website's caseload.
+class _ImportedChartsCard extends StatefulWidget {
+  const _ImportedChartsCard();
+
+  @override
+  State<_ImportedChartsCard> createState() => _ImportedChartsCardState();
+}
+
+class _ImportedChartsCardState extends State<_ImportedChartsCard> {
+  bool _ok = false;
+  bool _busy = false;
+  String? _msg;
+
+  Future<void> _read() async {
+    setState(() => _busy = true);
+    final s = context.read<AppState>().s;
+    final pro = context.read<ProState>();
+    try {
+      final n = await pro.readImportedCharts();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.tChartsReading(n))));
+    } on ApiException catch (e) {
+      if (mounted) setState(() { _msg = e.message; _busy = false; });
+    } catch (_) {
+      if (mounted) setState(() { _msg = s.tRetry; _busy = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final pro = context.watch<ProState>();
+    return ProCard(
+      title: s.tChartsWaiting(pro.unreadCharts, pro.unreadChartPeople),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(s.tChartsWaitingSub,
+            style: TextStyle(fontSize: 13.5, height: 1.45, color: BtwColors.inkSoft)),
+        const SizedBox(height: 6),
+        CheckboxListTile(
+          value: _ok,
+          onChanged: _busy ? null : (v) => setState(() => _ok = v ?? false),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          dense: true,
+          title: Text(s.tChartsConfirm, style: const TextStyle(fontSize: 13.5, height: 1.4)),
+        ),
+        FilledButton(
+          onPressed: _ok && !_busy ? _read : null,
+          child: Text(s.tChartsRead),
+        ),
+        if (_msg != null) ...[
+          const SizedBox(height: 6),
+          Text(_msg!, style: TextStyle(color: BtwColors.clay, fontSize: 13)),
+        ],
+      ]),
+    );
   }
 }

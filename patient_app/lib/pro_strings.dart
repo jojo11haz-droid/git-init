@@ -317,6 +317,20 @@ extension ProStrings on S {
   String get tImportChartsWebSub => _t('On the website: import every chart at once, with each main concern filled in.',
       'Sur le site : importez tous les dossiers d’un coup, avec le motif principal de chacun rempli.');
   String get proBringIn => _t('Bring your clients in', 'Ajoutez vos clients');
+  // Charts a clinic setup brought in, waiting until the professional confirms.
+  String tChartsWaiting(int charts, int people) => isFr
+      ? '$charts ${fieldWord(charts == 1 ? 'dossier importé attend' : 'dossiers importés attendent')} d’être lus (${tPeopleCount(people)})'
+      : '$charts imported chart${charts == 1 ? ' is' : 's are'} waiting to be read (${tPeopleCount(people)})';
+  String get tChartsWaitingSub => _t(
+      'Once you confirm, Between reads each chart and writes the main concern and key facts in your private note for that patient. Nothing is sent to your patients.',
+      'Dès que vous confirmez, Between lit chaque dossier et inscrit le motif principal et les faits importants dans votre note privée pour ce patient. Rien n’est envoyé à vos patients.');
+  String get tChartsConfirm => _t(
+      'I confirm these patients agreed that their file can be read by Between’s AI to prepare my notes.',
+      'Je confirme que ces patients ont accepté que leur dossier soit lu par l’IA de Between pour préparer mes notes.');
+  String get tChartsRead => _t('Read the charts', 'Lire les dossiers');
+  String tChartsReading(int n) => isFr
+      ? '$n dossiers en cours de lecture. Les notes apparaîtront dans les prochaines minutes.'
+      : '$n charts are being read. Notes appear over the next few minutes.';
   String get tListHint => _t('One name per line', 'Un nom par ligne');
   String get tTakePhoto => _t('Take a photo', 'Prendre une photo');
   String get tChoosePhoto => _t('Choose a photo', 'Choisir une photo');

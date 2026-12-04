@@ -13,6 +13,8 @@ import { sanitizeStat, cleanSource } from '../sitestats.js';
 import { encryptLink, decryptLink, normaliseLink, checkLink, readEvents, matchEvents } from '../calfeed.js';
 import { detectBookingInHtml, detectBookingSoftware } from '../site-reader.js';
 import http from 'http';
+import zlib from 'zlib';
+import { unzipEntries, exportEntries, xlsxRows, csvRows, planImport, displayNames, guessPerson } from '../clinic-import.js';
 
 let failures = 0;
 function eq(actual, expected, msg) {
@@ -333,6 +335,68 @@ console.log('site-reader — booking software from a clinic website');
   try { await detectBookingSoftware('file:///etc/passwd'); } catch (e) { badScheme = e.message; }
   eq(badScheme, 'bad_url', 'only http(s) addresses');
   srv.close();
+}
+
+// A tiny zip writer for the tests (CRC left at 0: the reader doesn't check it).
+function makeZip(files, { deflate = true } = {}) {
+  const locals = [], centrals = []; let off = 0;
+  for (const [name, content] of Object.entries(files)) {
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(content);
+    const comp = deflate ? zlib.deflateRawSync(data) : data;
+    const n = Buffer.from(name);
+    const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x800, 6); lh.writeUInt16LE(deflate ? 8 : 0, 8);
+    lh.writeUInt32LE(comp.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(n.length, 26);
+    const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x800, 8); ch.writeUInt16LE(deflate ? 8 : 0, 10);
+    ch.writeUInt32LE(comp.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(n.length, 28); ch.writeUInt32LE(off, 42);
+    locals.push(lh, n, comp); centrals.push(ch, n); off += 30 + n.length + comp.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(centrals.length / 2, 8); end.writeUInt16LE(centrals.length / 2, 10);
+  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...locals, cd, end]);
+}
+function makeXlsx(rows) {
+  const strings = []; const idx = v => { let i = strings.indexOf(v); if (i < 0) { strings.push(v); i = strings.length - 1; } return i; };
+  const col = i => String.fromCharCode(65 + i);
+  const sheet = '<worksheet><sheetData>' + rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => v === '' ? '' : '<c r="' + col(ci) + (ri + 1) + '" t="s"><v>' + idx(v) + '</v></c>').join('') + '</row>').join('') + '</sheetData></worksheet>';
+  return makeZip({
+    'xl/workbook.xml': '<workbook xmlns:r="x"><sheets><sheet name="Charts" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Type="x" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/sharedStrings.xml': '<sst>' + strings.map(v => '<si><t>' + v.replace(/&/g, '&amp;') + '</t></si>').join('') + '</sst>',
+    'xl/worksheets/sheet1.xml': sheet
+  });
+}
+
+console.log('clinic-import — opening a clinic export');
+{
+  const pdf = Buffer.from('%PDF-1.4 chart');
+  const zip = makeZip({ 'export/a1.pdf': pdf, 'export/b2.pdf': pdf, '__MACOSX/._a1.pdf': 'x', 'export/readme.txt': 'hi' });
+  const es = unzipEntries(zip);
+  eq(es.map(e => e.path), ['export/a1.pdf', 'export/b2.pdf'], 'lists charts, skips Mac metadata and other files');
+  eq(es[0].read().toString(), '%PDF-1.4 chart', 'inflates a deflated entry');
+  eq(unzipEntries(makeZip({ 'x.pdf': pdf }, { deflate: false }))[0].read().toString(), '%PDF-1.4 chart', 'reads a stored entry');
+  let bad = ''; try { unzipEntries(Buffer.from('not a zip at all, sorry about that')); } catch (e) { bad = e.message; }
+  eq(bad, 'not a zip', 'refuses a file that is not a zip');
+
+  // Jane-style: an Excel list naming each chart's file and patient.
+  const xlsx = makeXlsx([['Patient First Name', 'Patient Last Name', 'Practitioner', 'File'], ['Maya', 'Rivera', 'Dr Smith', 'a1.pdf'], ['Maya', 'Côté', 'Dr Smith', 'b2.pdf'], ['Léo', 'Martin', 'Dr Smith', 'c3.pdf']]);
+  eq(xlsxRows(xlsx)[1], ['Maya', 'Rivera', 'Dr Smith', 'a1.pdf'], 'reads an Excel sheet');
+  const jane = makeZip({ 'charts/a1.pdf': pdf, 'charts/b2.pdf': pdf, 'charts/c3.pdf': pdf, 'charts/a1-2.pdf': pdf, 'index.xlsx': xlsx });
+  const { plan, fromSheet } = planImport(exportEntries(jane));
+  eq(fromSheet, 3, 'three charts matched from the spreadsheet');
+  eq(plan.find(p => p.entry.name === 'a1.pdf').key, 'maya rivera', 'chart a1 → Maya Rivera');
+  const names = displayNames(plan);
+  eq([names['maya rivera'], names['maya côté'], names['léo martin']], ['Maya R.', 'Maya C.', 'Léo'], 'two Mayas get a last initial; first names otherwise');
+
+  // No spreadsheet: one folder per patient, else the file name.
+  const folders = planImport(exportEntries(makeZip({ 'Rivera, Maya/visit1.pdf': pdf, 'Rivera, Maya/visit2.pdf': pdf, 'Léo Martin/intake.pdf': pdf }))).plan;
+  eq(folders.map(p => p.key), ['maya rivera', 'maya rivera', 'léo martin'], 'one folder per patient');
+  eq(guessPerson('Maya_Rivera_notes_2026-11-02.pdf'), { first: 'Maya', last: 'Rivera' }, 'a name from a file name');
+
+  // A zip inside the zip (an export split into parts, zipped together).
+  const nested = makeZip({ 'part1.zip': makeZip({ 'Ana Roy.pdf': pdf }), 'part2.zip': makeZip({ 'Sam Lee.pdf': pdf }) });
+  eq(planImport(exportEntries(nested)).plan.map(p => p.key), ['ana roy', 'sam lee'], 'opens zips inside the zip');
+  eq(csvRows('Prénom;Nom\nAna;Roy\n'), [['Prénom', 'Nom'], ['Ana', 'Roy']], 'reads a semicolon CSV');
 }
 
 if (failures) { console.error(`\nUnit tests: ${failures} failing.`); process.exit(1); }

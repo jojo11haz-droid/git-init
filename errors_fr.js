@@ -341,10 +341,22 @@ const FR = {
   "Too many recordings at once. Wait a minute and try again.": "Trop d'enregistrements à la fois. Attendez une minute et réessayez.",
   "Too many messages: please wait a little while and try again.": "Trop de messages. Veuillez patienter un petit moment et réessayer.",
   "Too many requests: please wait a little while, or email owner@betweenpsych.com.": "Trop de demandes. Veuillez patienter un petit moment ou écrire à owner@betweenpsych.com.",
+  "Could not load clinic setups.": "Impossible de charger les cliniques préparées.",
+  "Could not set up this clinic.": "Impossible de préparer cette clinique.",
+  "Clinic setup not found.": "Clinique introuvable.",
+  "Could not send the email.": "Impossible d'envoyer le courriel.",
+  "This link has expired or is not valid. Ask Between for a new one.": "Ce lien a expiré ou n'est pas valide. Demandez-en un nouveau à Between.",
+  "Could not load this page.": "Impossible de charger cette page.",
+  "Please send the zip file your software gave you.": "Veuillez envoyer le fichier zip que votre logiciel vous a remis.",
+  "A file is already being opened. Wait a minute and try again.": "Un fichier est déjà en cours d'ouverture. Attendez une minute et réessayez.",
+  "Could not receive this file.": "Impossible de recevoir ce fichier.",
+  "Please confirm that your patients agreed.": "Veuillez confirmer que vos patient·es ont donné leur accord.",
+  "Too many attempts. Wait 15 minutes and try again.": "Trop de tentatives. Attendez 15 minutes et réessayez.",
 };
 
 // Messages that carry a number or a name: matched by shape.
 const PATTERNS = [
+  [/^This file is too big to send in one go \(over (\d+) MB\)\. Send it in a few smaller zips\.$/, (m) => `Ce fichier est trop lourd pour être envoyé d'un coup (plus de ${m[1]} Mo). Envoyez-le en quelques zips plus petits.`],
   [/^You've reached the (\d+)-patient limit on your plan\. Upgrade to Premium to add more\.$/, (m) => `Vous avez atteint la limite de ${m[1]} patients de votre forfait. Passez à Premium pour en ajouter d'autres.`],
   [/^You've reached the (\d+)-patient limit on your plan\.$/, (m) => `Vous avez atteint la limite de ${m[1]} patients de votre forfait.`],
   [/^You have used all (\d+) of your check-ins this week\. Upgrade to Premium for unlimited check-ins, or your next one opens up in a few days\.$/, (m) => `Vous avez utilisé vos ${m[1]} suivis de la semaine. Passez à Premium pour des suivis illimités, ou le prochain s'ouvrira dans quelques jours.`],

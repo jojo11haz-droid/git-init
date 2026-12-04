@@ -3558,6 +3558,24 @@
   .btw-or-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;}
   @media (max-width:560px){ .btw-or-grid{grid-template-columns:1fr;} }
   .btw-or-sheet .btw-form-field textarea{min-height:70px;}
+  .btw-charts-banner{background:var(--moss-light);border-radius:14px;padding:14px 16px;margin:0 0 14px;font-size:14px;color:var(--ink);}
+  .btw-charts-banner[hidden]{display:none;}
+  .btw-charts-banner b{font-size:15px;}
+  .btw-charts-banner p{margin:4px 0 8px;color:var(--ink-soft);}
+  .btw-charts-banner label{display:flex;gap:8px;align-items:flex-start;line-height:1.45;}
+  .btw-charts-banner label input{margin-top:3px;}
+  .btw-charts-banner-acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;}
+  .btw-charts-banner-acts .btw-send{width:auto;padding:9px 16px;}
+  .btw-su-result{margin-top:14px;padding:12px;border-radius:12px;background:var(--moss-light);}
+  .btw-su-result input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;background:var(--panel);color:var(--ink);font-family:var(--font-mono, monospace);}
+  .btw-su-list{display:flex;flex-direction:column;gap:8px;margin-top:6px;}
+  .btw-su-row{border:1px solid var(--line);border-radius:12px;padding:10px 12px;}
+  .btw-su-row b{font-size:14px;color:var(--ink);}
+  .btw-su-row .st{font-size:12.5px;color:var(--ink-soft);margin:2px 0 6px;}
+  .btw-su-row .st.ok{color:var(--moss);}
+  .btw-su-row .st.err{color:var(--clay);}
+  .btw-su-row .btw-or-sheet-acts{margin-top:4px;}
+  .btw-su-row .btw-or-b{font-size:12.5px;padding:5px 9px;}
   @media (max-width:640px){
     .btw-or-lead{flex-direction:column;gap:8px;}
     .btw-or-side{flex:none;width:100%;align-items:flex-start;text-align:left;}
@@ -5117,6 +5135,12 @@
       </div>
 
 
+      <div class="btw-charts-banner" id="btwChartsBanner" hidden>
+        <b id="btwChartsBannerH"></b>
+        <p id="btwChartsBannerP"></p>
+        <label><input type="checkbox" id="btwChartsBannerOk"> <span id="btwChartsBannerLbl"></span></label>
+        <div class="btw-charts-banner-acts"><button type="button" class="btw-send" id="btwChartsBannerGo" disabled></button><span id="btwChartsBannerMsg" role="status" aria-live="polite"></span></div>
+      </div>
       <div class="btw-caseload-controls" id="btwCaseloadControls" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;">
         <div class="btw-patient-search">
           <svg class="btw-patient-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -6088,6 +6112,7 @@
             <input type="search" id="btwOrSearch" placeholder="Search…" aria-label="Search clinics">
             <span class="btw-or-filters" id="btwOrFilters"></span>
             <button type="button" class="btw-or-b" id="btwOrAdd">+ Add clinic</button>
+            <button type="button" class="btw-or-b" id="btwOrSetupBtn" title="Make a clinic’s account and a private link for their software’s export">🏥 Set up a clinic</button>
           </div>
         </div>
         <div class="btw-or-lifilter" id="btwOrLiF" aria-live="polite"></div>
@@ -6187,6 +6212,34 @@
             <button type="button" class="btw-or-b ghost" data-orclose>Cancel</button>
             <button type="button" class="btw-or-b ghost" id="btwOrDelete" style="margin-left:auto;color:var(--clay);">Delete clinic</button>
           </div>
+        </div>
+      </div>
+      <div class="btw-or-sheet" id="btwOrSetup" hidden>
+        <button type="button" class="btw-or-back" data-orclose>← Back to the list</button>
+        <div class="btw-or-sheet-body">
+          <h3>Set up a clinic</h3>
+          <div class="who">Make their account and get a private link. They send their software’s export through it (one zip: every chart plus the patient list), and Between files each chart on its patient. You only see the counts. Their licence still goes through the usual review.</div>
+          <div class="btw-or-grid">
+            <div class="btw-form-field"><label for="btwSuName">Their name</label><input type="text" id="btwSuName" maxlength="120" placeholder="e.g. Marie Roy"></div>
+            <div class="btw-form-field"><label for="btwSuEmail">Their email</label><input type="email" id="btwSuEmail" maxlength="200"></div>
+            <div class="btw-form-field"><label for="btwSuPractice">Clinic name</label><input type="text" id="btwSuPractice" maxlength="160"></div>
+            <div class="btw-form-field"><label for="btwSuKind">Profession</label><select id="btwSuKind"><option value="therapist">Psychotherapy / psychology</option><option value="physio">Physiotherapy</option><option value="kinesiology">Kinesiology</option><option value="osteo">Osteopathy</option><option value="occupational">Occupational therapy</option><option value="speech">Speech therapy</option><option value="nutrition">Nutrition</option><option value="neuropsych">Neuropsychology</option></select></div>
+            <div class="btw-form-field"><label for="btwSuLicence">Licence number</label><input type="text" id="btwSuLicence" maxlength="60"></div>
+            <div class="btw-form-field"><label for="btwSuOrder">Order <span style="font-weight:400;">(optional)</span></label><input type="text" id="btwSuOrder" maxlength="60" placeholder="e.g. OPQ, OPPQ"></div>
+            <div class="btw-form-field"><label for="btwSuLang">Their language</label><select id="btwSuLang"><option value="fr">French</option><option value="en">English</option></select></div>
+          </div>
+          <div class="btw-form-error" id="btwSuError"></div>
+          <div class="btw-or-sheet-acts"><button type="button" class="btw-or-b pri" id="btwSuCreate">Create account and link</button></div>
+          <div class="btw-su-result" id="btwSuResult" hidden>
+            <div class="btw-or-lbl">Their private link <small>(works for 30 days; shown only now, copy it)</small></div>
+            <input type="text" id="btwSuLink" readonly>
+            <div class="btw-or-sheet-acts">
+              <button type="button" class="btw-or-b pri" id="btwSuCopyMsg">Copy a message with the link</button>
+              <button type="button" class="btw-or-b" id="btwSuCopyLink">Copy link</button>
+            </div>
+          </div>
+          <div class="btw-or-lbl" style="margin-top:18px;">Clinics you set up</div>
+          <div id="btwSuList" class="btw-su-list"></div>
         </div>
       </div>
     </div>
@@ -7253,6 +7306,11 @@
     "Bring people in":"Importer des personnes",
     "Add patients from a list":"Ajouter des patients depuis une liste",
     "Import patient charts":"Importer les dossiers des patients",
+    "imported charts are waiting to be read":"dossiers importés attendent d’être lus",
+    "Once you confirm, Between reads each chart and writes the main concern and key facts in your private note for that patient. Nothing is sent to your patients.":"Dès que vous confirmez, Between lit chaque dossier et inscrit le motif principal et les faits importants dans votre note privée pour ce patient. Rien n’est envoyé à vos patients.",
+    "I confirm these patients agreed that their file can be read by Between’s AI to prepare my notes.":"Je confirme que ces patients ont accepté que leur dossier soit lu par l’IA de Between pour préparer mes notes.",
+    "Read the charts":"Lire les dossiers",
+    "charts are being read. Notes appear on each patient over the next few minutes.":"dossiers en cours de lecture. Les notes apparaîtront pour chaque patient dans les prochaines minutes.",
     "Welcome to Between":"Bienvenue dans Between",
     "Bring your patients in":"Ajoutez vos patients",
     "Import a patient list":"Importer une liste de patients",
@@ -14522,6 +14580,36 @@
   });
   futureOverlay.addEventListener('click', (e)=>{ if(e.target === futureOverlay) futureOverlay.style.display = 'none'; });
 
+  // Charts that came in through a clinic setup (the owner's private link) wait
+  // unread until the professional confirms their patients agreed to AI review.
+  async function loadUnreadCharts(){
+    const box = document.getElementById('btwChartsBanner'); if(!box) return;
+    if(!isTherapist() || !state.me || (state.me.licence_verified === false)){ box.hidden = true; return; }
+    const r = await api('GET', '/api/clinic-setup/unread');
+    if(!r || !r.charts){ box.hidden = true; return; }
+    document.getElementById('btwChartsBannerH').textContent = r.charts + ' ' + t('imported charts are waiting to be read') + ' (' + r.patients + ' ' + t(r.patients === 1 ? 'patient' : 'patients') + ')';
+    document.getElementById('btwChartsBannerP').textContent = t('Once you confirm, Between reads each chart and writes the main concern and key facts in your private note for that patient. Nothing is sent to your patients.');
+    document.getElementById('btwChartsBannerLbl').textContent = t('I confirm these patients agreed that their file can be read by Between’s AI to prepare my notes.');
+    const go = document.getElementById('btwChartsBannerGo'), ok = document.getElementById('btwChartsBannerOk');
+    go.textContent = t('Read the charts'); go.disabled = !ok.checked;
+    document.getElementById('btwChartsBannerMsg').textContent = '';
+    box.hidden = false;
+    if(!box.dataset.wired){
+      box.dataset.wired = '1';
+      ok.addEventListener('change', function(){ go.disabled = !ok.checked; });
+      go.addEventListener('click', async function(){
+        go.disabled = true;
+        const msg = document.getElementById('btwChartsBannerMsg');
+        try {
+          const res = await api('POST', '/api/clinic-setup/read-charts', { confirm: true });
+          msg.textContent = res.charts + ' ' + t('charts are being read. Notes appear on each patient over the next few minutes.');
+          ok.checked = false; ok.disabled = true;
+          setTimeout(function(){ box.hidden = true; ok.disabled = false; }, 8000);
+        } catch(e){ msg.textContent = e.message; go.disabled = false; }
+      });
+    }
+  }
+
   async function loadPatients(){
     state.patients = await api('GET', '/api/patients');
     // First time on an empty caseload (known only now the list has loaded):
@@ -14533,6 +14621,7 @@
     loadAlerts().catch(()=>{}); // best-effort, in parallel
     loadNeeds().catch(()=>{});  // hands-off "needs you today" list
     loadTimeSaved().catch(()=>{}); // "Between saved you ~X this month"
+    loadUnreadCharts().catch(()=>{}); // charts a clinic setup brought in, waiting to be read
     await loadCheckIns();
   }
 
@@ -15624,7 +15713,25 @@
     'A new customer! 🎉':'Une nouvelle cliente ! 🎉', 'Marked as not interested.':'Marquée comme pas intéressée.', 'Moved back to not contacted.':'Remise à « pas contactée ».',
     'Saved.':'Enregistré.', 'Undone.':'Annulé.', 'Restored.':'Restaurée.', 'That doesn’t look like an email address.':'Ça ne ressemble pas à une adresse courriel.',
     'Send it without a personal first line? Emails with one get more replies.':'Envoyer sans phrase personnelle ? Les courriels qui en ont une obtiennent plus de réponses.',
-    'Nothing to do today. Add clinics or find more email addresses.':"Rien à faire aujourd'hui. Ajoutez des cliniques ou trouvez d'autres adresses courriel."
+    'Nothing to do today. Add clinics or find more email addresses.':"Rien à faire aujourd'hui. Ajoutez des cliniques ou trouvez d'autres adresses courriel.",
+    '🏥 Set up a clinic':'🏥 Préparer une clinique', 'Set up a clinic':'Préparer une clinique', '🏥 Set up their account':'🏥 Préparer leur compte',
+    'Make their account and get a private link. They send their software’s export through it (one zip: every chart plus the patient list), and Between files each chart on its patient. You only see the counts. Their licence still goes through the usual review.':"Créez leur compte et obtenez un lien privé. La clinique y envoie l'exportation de son logiciel (un zip : tous les dossiers et la liste des patients), et Between range chaque dossier avec son patient. Vous ne voyez que les nombres. Leur permis passe quand même par la vérification habituelle.",
+    'Their name':'Leur nom', 'Their email':'Leur courriel', 'Licence number':'Numéro de permis', 'Order':'Ordre', 'Their language':'Leur langue',
+    'Create account and link':'Créer le compte et le lien', 'Their private link':'Leur lien privé', '(works for 30 days; shown only now, copy it)':'(valide 30 jours; affiché seulement maintenant, copiez-le)',
+    'Copy a message with the link':'Copier un message avec le lien', 'Copy link':'Copier le lien', 'Clinics you set up':'Cliniques que vous avez préparées',
+    'Opening their file…':'Ouverture de leur fichier…', 'Their file couldn’t be opened. Ask them to send the zip as it came.':"Leur fichier n'a pas pu être ouvert. Demandez-leur d'envoyer le zip tel quel.",
+    'charts':'dossiers', 'patients':'patients', 'skipped':'ignorés', 'Waiting for their file':'En attente de leur fichier',
+    'Licence approved':'Permis approuvé', 'Licence not approved yet':'Permis pas encore approuvé', 'They signed in':'Connexion faite',
+    'Account email sent':'Courriel de compte envoyé le', 'Account email not sent':'Courriel de compte pas envoyé',
+    'Send the account email':'Envoyer le courriel de compte', 'Send the account email again':'Renvoyer le courriel de compte', 'Copy the account email':'Copier le courriel de compte',
+    'New upload link':"Nouveau lien d'envoi", 'Remove':'Retirer', 'None yet.':"Aucune pour l'instant.", 'Add their name.':'Ajoutez leur nom.',
+    'Account made. Copy the link and send it to them.':'Compte créé. Copiez le lien et envoyez-le-leur.', 'Link copied.':'Lien copié.',
+    'Message copied. Paste it in your email or LinkedIn chat.':'Message copié. Collez-le dans votre courriel ou votre conversation LinkedIn.',
+    'Remove this setup? The upload link stops working. Their account and anything already sent stay.':"Retirer cette préparation ? Le lien d'envoi cessera de fonctionner. Leur compte et ce qui a déjà été envoyé restent.",
+    'New link made. The old one no longer works.':"Nouveau lien créé. L'ancien ne fonctionne plus.",
+    'Send them the “Your account is ready” email now?':'Leur envoyer maintenant le courriel « Votre compte est prêt » ?',
+    'Sent. The link to choose a password works for 7 days.':'Envoyé. Le lien pour choisir un mot de passe est valide 7 jours.',
+    'Copied. Send it from your own email.':'Copié. Envoyez-le de votre propre courriel.'
   };
   function _ownerAgo(s){ const m = /^(\d+)(m|h|d) ago$/.exec(s); return m ? 'il y a ' + m[1] + ' ' + ({ m:'min', h:'h', d:'j' })[m[2]] : s; }
   const OWNER_FR_RX = [
@@ -16561,6 +16668,7 @@
       if(l.phone && l.status !== 'customer') menu.push(['call', '📞 Call script']);
       if(l.linkedin) menu.push(l.li_at || l.li_ok ? ['linoconn', 'Reset LinkedIn (not invited yet)'] : ['liconn', 'LinkedIn invitation sent']);
       menu.push(l.integ ? ['nointeg', 'Remove “asked about integration”'] : ['integ', '🔌 Asked about integration']);
+      if(l.status === 'replied' || l.status === 'trial' || l.status === 'customer') menu.push(['setup', '🏥 Set up their account']);
       menu.push(['edit', 'Edit details']);
       if(l.status !== 'to_contact') menu.push(['set:to_contact', 'Start over (not contacted)']);
       return '<div class="btw-or-lead ' + cls + '" data-id="' + esc(l.id) + '">' +
@@ -16691,6 +16799,7 @@
         try { await patch(l.id, { li_none: act === 'linone' ? t : '' }); toast(act === 'linone' ? 'Marked not on LinkedIn: ' + l.name + '.' : 'LinkedIn search back on for ' + l.name + '.'); } catch(err){ toast(err.message); }
       }
       else if(act === 'edit') openForm(l);
+      else if(act === 'setup') openSetup(l);
       else if(act.indexOf('set:') === 0 || act === 'set'){
         const to = act === 'set' ? b.dataset.to : act.slice(4);
         await setStatus(l, { status: to, last: to === 'to_contact' ? '' : t, next: '' }, SET_MSG[to] || 'Saved.');
@@ -16849,7 +16958,7 @@
       } catch(e){ note.textContent = e.message; }
       finally { btn.disabled = false; btn.textContent = orig; }
     });
-    function closeSheets(){ $o('btwOrCompose').hidden = true; $o('btwOrForm').hidden = true; $o('btwOrCall').hidden = true; composing = null; editing = null; calling = null; }
+    function closeSheets(){ $o('btwOrCompose').hidden = true; $o('btwOrForm').hidden = true; $o('btwOrCall').hidden = true; $o('btwOrSetup').hidden = true; composing = null; editing = null; calling = null; }
     ov.querySelectorAll('[data-orclose]').forEach(b => b.addEventListener('click', closeSheets));
     $o('btwOrCOpener').addEventListener('input', rebuild);
     $o('btwOrCReplies').addEventListener('click', function(e){
@@ -16892,6 +17001,100 @@
       $o('btwOrForm').hidden = false; setTimeout(() => $o('btwOrName').focus(), 30);
     }
     $o('btwOrAdd').addEventListener('click', () => openForm(null));
+
+    /* ---- set up a clinic for them ---- */
+    // Their account plus a private link for their software's export. The owner
+    // sees counts only. The account email (choose a password) is sent once the
+    // file is in, or anytime.
+    const SU_KIND = { psycho:'therapist', physio:'physio', kinesio:'kinesiology', osteo:'osteo', occupational:'occupational', speech:'speech', nutrition:'nutrition', neuropsych:'neuropsych' };
+    let suSetups = [], suEmailOn = false, suLastLink = '', suLastLang = 'fr', suLastName = '';
+    function suStatus(s){
+      if(s.status === 'processing') return ['', ownerT('Opening their file…')];
+      if(s.status === 'error') return ['err', ownerT('Their file couldn’t be opened. Ask them to send the zip as it came.')];
+      if(s.charts) return ['ok', s.charts + ' ' + ownerT('charts') + ' · ' + s.patients + ' ' + ownerT('patients') + (s.skipped ? ' · ' + s.skipped + ' ' + ownerT('skipped') : '')];
+      return ['', ownerT('Waiting for their file')];
+    }
+    function suRender(){
+      $o('btwSuList').innerHTML = suSetups.length ? suSetups.map(function(s){
+        const st = suStatus(s);
+        const bits = [s.approved ? ownerT('Licence approved') : ownerT('Licence not approved yet'), s.signedIn ? ownerT('They signed in') : (s.claimSentAt ? ownerT('Account email sent') + ' ' + fmt(String(s.claimSentAt).slice(0, 10)) : ownerT('Account email not sent'))];
+        return '<div class="btw-su-row" data-su="' + esc(s.id) + '"><b>' + esc(s.practice || s.name) + '</b>' + (s.practice ? ' <span style="font-size:12.5px;color:var(--ink-soft);">· ' + esc(s.name) + '</span>' : '') +
+          '<div class="st ' + st[0] + '">' + esc(st[1]) + '</div><div class="st">' + esc(bits.join(' · ')) + '</div>' +
+          '<div class="btw-or-sheet-acts">' +
+            (suEmailOn ? '<button type="button" class="btw-or-b' + (s.charts && !s.claimSentAt ? ' pri' : '') + '" data-suact="send">✉️ ' + esc(ownerT(s.claimSentAt ? 'Send the account email again' : 'Send the account email')) + '</button>' : '') +
+            '<button type="button" class="btw-or-b" data-suact="claimcopy">' + esc(ownerT('Copy the account email')) + '</button>' +
+            '<button type="button" class="btw-or-b" data-suact="link">' + esc(ownerT('New upload link')) + '</button>' +
+            '<button type="button" class="btw-or-b ghost" data-suact="remove" style="color:var(--clay);">' + esc(ownerT('Remove')) + '</button>' +
+          '</div></div>';
+      }).join('') : '<div class="btw-or-hint">' + esc(ownerT('None yet.')) + '</div>';
+    }
+    async function suLoad(){
+      try { const r = await api('GET', '/api/admin/clinic-setups'); suSetups = r.setups || []; suEmailOn = !!r.emailConfigured; suRender(); }
+      catch(e){ $o('btwSuList').innerHTML = '<div class="btw-form-error">' + esc(e.message) + '</div>'; }
+    }
+    function suShowLink(link, lang, name){
+      suLastLink = link; suLastLang = lang; suLastName = name;
+      $o('btwSuLink').value = link; $o('btwSuResult').hidden = false;
+    }
+    function suMessage(){
+      const first = String(suLastName || '').trim().split(/\s+/)[0];
+      return suLastLang === 'en'
+        ? 'Hi ' + first + ',\n\nAs promised, here is the private link to bring your patients into Between. Ask your software for its export of all charts (with Jane, the page writes that email to Jane Support for you), then drop the zip file there, as it came:\n\n' + suLastLink + '\n\nNothing is read and no patient is contacted until you say so in your account. The link works for 30 days.\n\nThanks!'
+        : 'Bonjour ' + first + ',\n\nComme promis, voici le lien privé pour importer vos patient·es dans Between. Demandez à votre logiciel l’exportation de tous les dossiers (avec Jane, la page écrit ce courriel au soutien de Jane pour vous), puis déposez-y le fichier zip, tel quel :\n\n' + suLastLink + '\n\nRien n’est lu et aucun·e patient·e n’est contacté·e tant que vous ne le décidez pas dans votre compte. Le lien est valide 30 jours.\n\nMerci!';
+    }
+    function openSetup(l){
+      closeSheets();
+      $o('btwSuName').value = l ? (l.contact || '') : '';
+      $o('btwSuEmail').value = l ? (l.email || '') : '';
+      $o('btwSuPractice').value = l ? (l.name || '') : '';
+      $o('btwSuKind').value = (l && SU_KIND[l.profession]) || 'therapist';
+      $o('btwSuLang').value = l && l.lang === 'en' ? 'en' : 'fr';
+      $o('btwSuLicence').value = ''; $o('btwSuOrder').value = '';
+      $o('btwSuError').textContent = ''; $o('btwSuResult').hidden = true;
+      $o('btwOrSetup').hidden = false; suLoad();
+      setTimeout(() => $o(l && l.contact ? 'btwSuLicence' : 'btwSuName').focus(), 30);
+    }
+    $o('btwOrSetupBtn').addEventListener('click', () => openSetup(null));
+    $o('btwSuCreate').addEventListener('click', async function(){
+      const body = { name: $o('btwSuName').value, email: $o('btwSuEmail').value, practice: $o('btwSuPractice').value, kind: $o('btwSuKind').value, licenceNumber: $o('btwSuLicence').value, licenceOrder: $o('btwSuOrder').value, lang: $o('btwSuLang').value };
+      if(!body.name.trim()){ $o('btwSuError').textContent = ownerT('Add their name.'); return; }
+      this.disabled = true; $o('btwSuError').textContent = '';
+      try {
+        const r = await api('POST', '/api/admin/clinic-setups', body);
+        suShowLink(r.link, body.lang, body.name);
+        suSetups.unshift(r.setup); suRender();
+        toast(ownerT('Account made. Copy the link and send it to them.'));
+      } catch(e){ $o('btwSuError').textContent = e.message; }
+      finally { this.disabled = false; }
+    });
+    $o('btwSuCopyLink').addEventListener('click', async () => toast(ownerT(await copyText(suLastLink) ? 'Link copied.' : 'Copy didn’t work here: select the text and copy it.')));
+    $o('btwSuCopyMsg').addEventListener('click', async () => toast(ownerT(await copyText(suMessage()) ? 'Message copied. Paste it in your email or LinkedIn chat.' : 'Copy didn’t work here: select the text and copy it.')));
+    $o('btwSuList').addEventListener('click', async function(e){
+      const b = e.target.closest('[data-suact]'); if(!b) return;
+      const row = b.closest('[data-su]'), s = suSetups.find(x => x.id === row.dataset.su); if(!s) return;
+      const act = b.dataset.suact;
+      try {
+        if(act === 'remove'){
+          if(!confirm(ownerT('Remove this setup? The upload link stops working. Their account and anything already sent stay.'))) return;
+          await api('DELETE', '/api/admin/clinic-setups/' + encodeURIComponent(s.id));
+          suSetups = suSetups.filter(x => x.id !== s.id); suRender(); return;
+        }
+        b.disabled = true;
+        if(act === 'link'){
+          const r = await api('POST', '/api/admin/clinic-setups/' + encodeURIComponent(s.id) + '/link', {});
+          suShowLink(r.link, s.lang, s.name); $o('btwOrSetup').querySelector('.btw-or-sheet-body').scrollTop = 0;
+          toast(ownerT('New link made. The old one no longer works.'));
+        } else {
+          const send = act === 'send';
+          if(send && !confirm(ownerT('Send them the “Your account is ready” email now?'))){ b.disabled = false; return; }
+          const r = await api('POST', '/api/admin/clinic-setups/' + encodeURIComponent(s.id) + '/claim', { send: send });
+          if(r.sent) toast(ownerT('Sent. The link to choose a password works for 7 days.'));
+          else toast(ownerT(await copyText('Subject: ' + r.email.subject + '\n\n' + r.email.text) ? 'Copied. Send it from your own email.' : 'Copy didn’t work here: select the text and copy it.'));
+          suSetups = suSetups.map(x => x.id === s.id ? r.setup : x);
+        }
+        suRender();
+      } catch(err){ toast(err.message); b.disabled = false; }
+    });
     $o('btwOrSave').addEventListener('click', async function(){
       const body = {}; Object.entries(F).forEach(([k, id]) => body[k] = $o(id).value);
       if(!body.name.trim()){ $o('btwOrFormError').textContent = 'Give the clinic a name.'; $o('btwOrName').focus(); return; }

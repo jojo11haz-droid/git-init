@@ -310,6 +310,32 @@ class ProState extends ChangeNotifier {
     }
     loadingClients = false;
     notifyListeners();
+    await _loadUnreadCharts();
+  }
+
+  /// Charts brought in by a clinic setup (Between's private link), still
+  /// waiting for the professional to confirm their patients agreed.
+  int unreadCharts = 0;
+  int unreadChartPeople = 0;
+
+  Future<void> _loadUnreadCharts() async {
+    if (me == null || me!['licence_verified'] != true) return;
+    try {
+      final r = (await _api.get('/api/clinic-setup/unread') as Map).cast<String, dynamic>();
+      unreadCharts = (r['charts'] as num?)?.toInt() ?? 0;
+      unreadChartPeople = (r['patients'] as num?)?.toInt() ?? 0;
+      notifyListeners();
+    } catch (_) {/* best effort */}
+  }
+
+  /// Confirm the patients agreed and have the charts read; returns how many.
+  Future<int> readImportedCharts() async {
+    final r = (await _api.post('/api/clinic-setup/read-charts', {'confirm': true}) as Map)
+        .cast<String, dynamic>();
+    unreadCharts = 0;
+    unreadChartPeople = 0;
+    notifyListeners();
+    return (r['charts'] as num?)?.toInt() ?? 0;
   }
 
   /// Opening someone marks their check-ins read on the server, as on the site.

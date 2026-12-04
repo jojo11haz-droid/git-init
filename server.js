@@ -39,7 +39,9 @@ import {
   storeContactMessage, listContactMessages,
   bumpSiteStat, siteStatsSummary, storeDemoRequest, listDemoRequests,
   listOutreachLeads, createOutreachLead, updateOutreachLead, deleteOutreachLead,
-  storageStats, purgeOldMedia
+  storageStats, purgeOldMedia,
+  createClinicSetup, listClinicSetups, getClinicSetup, getClinicSetupByToken, replaceClinicSetupToken,
+  startClinicSetupUpload, finishClinicSetupUpload, markClinicSetupClaimSent, deleteClinicSetup, listPatientsWithUnreadCharts
 , addClinicianMessage, listClinicianMessages, markClinicianMessagesRead, addClientReply, markClientRepliesRead, countUnreadReplies, setPatientLang, setClinicianLang, getEngagementByClinician , setPatientBodySex, setClinicianBrand, setClinicianBrandLogo, getClinicianBrandLogo, setPatientPrefs, setPatientExerciseSource } from './db.js';
 import { sanitizeBrand, effectiveBrand, sanitizePrefs, sniffImage, LOGO_MAX_BYTES } from './brand.js';
 import { encryptLink, decryptLink, checkLink, fetchCalendar, readEvents, matchEvents } from './calfeed.js';
@@ -65,6 +67,7 @@ import {
 import { rateLimit } from './rate-limit.js';
 import { fieldKey, fieldCopyHtml, fieldFaqJsonLd } from './field-copy.js';
 import { readSite, detectBookingSoftware } from './site-reader.js';
+import { exportEntries, planImport, displayNames, chartMime } from './clinic-import.js';
 import { localizeErrors } from './errors_fr.js';
 import { signatureLens, SIGNATURE_LENS, sanitizeGoals, clampPoints, canonicalTags, tagField, needsAttention, PAIN_DISCIPLINES, sanitizeExercisesDone, sanitizeExercise, programKind, noteFormat, timeSavedSummary, programContext, sanitizeSuggestion , sanitizeExerciseStatus, sanitizeAppName, aiCheckInsFor, sanitizePlanQuestions, sanitizePlanAnswers, visitStats } from './clinical.js';
 import {
@@ -5400,6 +5403,229 @@ app.post('/api/patients/import-chart',
       res.status(500).json({ error: 'Could not import this chart.' });
     }
   });
+
+// --- Set up a clinic for them (owner) ---
+// The owner makes the clinic's account and gets a private link. The clinic sends
+// its booking software's export through it: one zip (Jane's batch chart export,
+// Cliniko's, or a folder they zipped) with the charts and the spreadsheet of whose
+// chart is whose. The server opens it, makes the patients (first names) and keeps
+// each chart on its patient, unread. The owner sees counts only, never a name or
+// a chart. The clinic then gets an email to set its password, and once its
+// licence is approved it confirms that its patients agreed before anything is
+// read. Patients aren't contacted until the clinic invites them.
+const SETUP_TTL_DAYS = 30;
+const CLAIM_TTL_MINUTES = 7 * 24 * 60;
+const SETUP_UPLOAD_MAX = Number(process.env.SETUP_UPLOAD_MAX_MB || 150) * 1024 * 1024;
+const SETUP_MAX_CHARTS = 3000;
+const SETUP_KINDS = ['therapist', 'physio', 'kinesiology', 'osteo', 'occupational', 'speech', 'nutrition', 'neuropsych'];
+
+function setupJson(s) {
+  return {
+    id: s.id, name: s.name, email: s.email, practice: s.practice_name || '', lang: s.lang,
+    status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads,
+    error: s.last_error || '', lastUploadAt: s.last_upload_at, claimSentAt: s.claim_sent_at,
+    signedIn: !!s.signed_in_at, approved: !!s.licence_verified, expiresAt: s.expires_at, createdAt: s.created_at
+  };
+}
+
+function claimEmail(lang, { name, practice, link, patients }) {
+  const who = practice || name;
+  return lang === 'en'
+    ? { subject: 'Your Between account is ready',
+        text: `Hello ${name},\n\nYour Between account${practice ? ' for ' + practice : ''} is set up` +
+          (patients ? `, with ${patients} patients already brought in from your booking software` : '') + `.\n\n` +
+          `Choose your password here (the link works for 7 days):\n${link}\n\n` +
+          `Nothing has been sent to your patients: they hear from Between only when you invite them. ` +
+          `Imported charts stay unread until you confirm, in your account, that your patients agreed.\n\n` +
+          `Between` }
+    : { subject: 'Votre compte Between est prêt',
+        text: `Bonjour ${name},\n\nVotre compte Between${practice ? ' pour ' + practice : ''} est prêt` +
+          (patients ? `, avec ${patients} patient·es déjà importé·es de votre logiciel de rendez-vous` : '') + `.\n\n` +
+          `Choisissez votre mot de passe ici (le lien est valide 7 jours) :\n${link}\n\n` +
+          `Rien n'a été envoyé à vos patient·es : Between ne les contacte que lorsque vous les invitez. ` +
+          `Les dossiers importés restent non lus tant que vous n'avez pas confirmé, dans votre compte, que vos patient·es ont donné leur accord.\n\n` +
+          `Between` };
+}
+
+app.get('/api/admin/clinic-setups', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
+  try { res.json({ setups: (await listClinicSetups()).map(setupJson), emailConfigured: emailConfigured() }); }
+  catch (err) { console.error('Error listing clinic setups:', err); res.status(500).json({ error: 'Could not load clinic setups.' }); }
+});
+
+// Make the account (normal licence review still applies: it's never approved
+// here) and the private link. The link is shown once, in this response.
+app.post('/api/admin/clinic-setups', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const name = String(b.name || '').trim().slice(0, 120);
+    const email = String(b.email || '').trim().slice(0, 200);
+    const practice = String(b.practice || '').trim().slice(0, 160);
+    const licence = String(b.licenceNumber || '').trim().slice(0, 60);
+    const kind = SETUP_KINDS.includes(b.kind) ? b.kind : 'therapist';
+    const lang = b.lang === 'en' ? 'en' : 'fr';
+    if (!name) return res.status(400).json({ error: 'Name is required.' });
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'A valid email is required.' });
+    const regulated = kind === 'therapist' || ['physio', 'nutrition', 'neuropsych', 'speech', 'occupational'].includes(kind);
+    if (regulated && !licence) return res.status(400).json({ error: 'A professional licence/order number is required.' });
+    if (await getClinicianByEmail(email)) return res.status(409).json({ error: 'An account with this email already exists.' });
+    // A random password nobody knows: the clinic chooses its own from the email.
+    const passwordHash = await hashPassword(generateSessionToken());
+    const clinician = kind === 'therapist'
+      ? await createClinician({ name, email, passwordHash, licenceNumber: licence, licenceOrder: String(b.licenceOrder || '').trim().slice(0, 60) || null, province: 'QC', practiceName: practice || null, plan: 'solo_premium' })
+      : await createCoach({ name, email, passwordHash, teamName: practice || null, plan: 'team_monthly', discipline: kind, licenceVerified: !regulated, licenceNumber: regulated ? licence : null, licenceOrder: regulated ? (String(b.licenceOrder || '').trim().slice(0, 60) || null) : null, province: regulated ? 'QC' : null });
+    if (lang) await setClinicianLang(clinician.id, lang).catch(() => {});
+    const token = generateSessionToken();
+    const id = await createClinicSetup(hashSessionToken(token), clinician.id, lang, SETUP_TTL_DAYS);
+    res.status(201).json({ setup: setupJson(await getClinicSetup(id)), link: `${siteOrigin(req)}/setup/${token}` });
+  } catch (err) {
+    if (err && err.code === '23505') return res.status(409).json({ error: 'An account with this email already exists.' });
+    console.error('Error creating clinic setup:', err);
+    res.status(500).json({ error: 'Could not set up this clinic.' });
+  }
+});
+
+// A fresh link (the old one stops working), e.g. when the first one was lost.
+app.post('/api/admin/clinic-setups/:id/link', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
+  try {
+    const s = await getClinicSetup(req.params.id);
+    if (!s) return res.status(404).json({ error: 'Clinic setup not found.' });
+    const token = generateSessionToken();
+    await replaceClinicSetupToken(s.id, hashSessionToken(token), SETUP_TTL_DAYS);
+    res.json({ setup: setupJson(await getClinicSetup(s.id)), link: `${siteOrigin(req)}/setup/${token}` });
+  } catch (err) { console.error('Error renewing setup link:', err); res.status(500).json({ error: 'Could not set up this clinic.' }); }
+});
+
+// "Your account is ready": a link to choose a password (7 days). Sent from
+// Between's email when it's set up; the link is returned too, to send by hand.
+app.post('/api/admin/clinic-setups/:id/claim', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
+  try {
+    const s = await getClinicSetup(req.params.id);
+    if (!s) return res.status(404).json({ error: 'Clinic setup not found.' });
+    const token = generateSessionToken();
+    await createPasswordReset(hashSessionToken(token), s.clinician_id, CLAIM_TTL_MINUTES);
+    const link = `${emailLinkOrigin(req)}/?reset=${token}`;
+    let sent = false;
+    if (req.body && req.body.send && emailConfigured()) {
+      await sendEmail({ to: s.email, ...claimEmail(s.lang, { name: s.name, practice: s.practice_name, link, patients: s.patients }) });
+      sent = true;
+    }
+    await markClinicSetupClaimSent(s.id);
+    res.json({ setup: setupJson(await getClinicSetup(s.id)), link, sent, email: claimEmail(s.lang, { name: s.name, practice: s.practice_name, link, patients: s.patients }) });
+  } catch (err) { console.error('Error sending claim email:', err); res.status(500).json({ error: 'Could not send the email.' }); }
+});
+
+// Remove the setup (the link stops working). The account itself stays.
+app.delete('/api/admin/clinic-setups/:id', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
+  try { await deleteClinicSetup(req.params.id); res.json({ ok: true }); }
+  catch (err) { console.error('Error deleting clinic setup:', err); res.status(500).json({ error: 'Could not set up this clinic.' }); }
+});
+
+// The clinic's private page, and what it reads.
+app.get('/setup/:token', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Robots-Tag', 'noindex');
+  res.sendFile(path.join(__dirname, 'public', 'setup.html'));
+});
+
+const setupLookupLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, message: 'Too many attempts. Wait 15 minutes and try again.' });
+
+app.get('/api/setup/:token', requireDb, setupLookupLimiter, async (req, res) => {
+  try {
+    const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));
+    if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
+    res.json({ name: s.name, practice: s.practice_name || '', lang: s.lang, status: s.status, charts: s.charts, patients: s.patients, skipped: s.skipped, uploads: s.uploads, error: s.last_error || '', maxMb: Math.round(SETUP_UPLOAD_MAX / 1048576) });
+  } catch (err) { console.error('Error reading setup link:', err); res.status(500).json({ error: 'Could not load this page.' }); }
+});
+
+// Open the export and file each chart. Runs after the upload is answered.
+async function processClinicExport(setup, buf) {
+  let charts = 0, skipped = 0;
+  const made = new Map();
+  try {
+    let entries;
+    try { entries = exportEntries(buf); }
+    catch (e) { return await finishClinicSetupUpload(setup.id, { fail: e && e.message === 'encrypted' ? 'password' : 'zip' }); }
+    const { plan } = planImport(entries);
+    if (!plan.length) return await finishClinicSetupUpload(setup.id, { fail: 'nocharts' });
+    const names = displayNames(plan);
+    const clinician = await getClinicianById(setup.clinician_id);
+    const noun = clinicianPatientNoun(clinician);
+    for (const p of plan.slice(0, SETUP_MAX_CHARTS)) {
+      const data = p.entry.read();
+      const mime = chartMime(p.entry.name);
+      if (!data || !data.length || !mime) { skipped++; continue; }
+      const key = p.key || 'unknown';
+      let pid = made.get(key);
+      if (!pid) {
+        const label = names[p.key] || (setup.lang === 'en' ? 'Unnamed' : 'Sans nom');
+        pid = (await createPatient(setup.clinician_id, label, generateInviteCode(), noun)).id;
+        made.set(key, pid);
+      }
+      const docId = await storePatientDocument(pid, { uploadedBy: 'clinician', filename: safeDocFilename(p.entry.name), mime, data });
+      await setDocumentInterpretation(docId, { summary: null, fields: null, status: 'skipped', modelVersion: null });
+      charts++;
+    }
+    skipped += Math.max(0, plan.length - SETUP_MAX_CHARTS);
+    await finishClinicSetupUpload(setup.id, { charts, patients: made.size, skipped });
+    notifyOwner({ subject: 'Between: a clinic sent its export', lines: [setup.practice_name || setup.name, `${charts} charts, ${made.size} patients` + (skipped ? `, ${skipped} skipped` : '')] });
+  } catch (err) {
+    console.error('Clinic export import failed:', err && err.message);
+    await finishClinicSetupUpload(setup.id, { charts, patients: made.size, skipped, fail: 'failed' }).catch(() => {});
+  }
+}
+
+app.post('/api/setup/:token/upload', requireDb, setupLookupLimiter,
+  (req, res, next) => express.raw({ type: () => true, limit: SETUP_UPLOAD_MAX })(req, res, err => err
+    ? res.status(413).json({ error: `This file is too big to send in one go (over ${Math.round(SETUP_UPLOAD_MAX / 1048576)} MB). Send it in a few smaller zips.` })
+    : next()),
+  async (req, res) => {
+    try {
+      const s = await getClinicSetupByToken(hashSessionToken(String(req.params.token)));
+      if (!s) return res.status(404).json({ error: 'This link has expired or is not valid. Ask Between for a new one.' });
+      if (!req.body || !req.body.length) return res.status(400).json({ error: 'No file received.' });
+      if (req.body.readUInt32LE(0) !== 0x04034b50) return res.status(415).json({ error: 'Please send the zip file your software gave you.' });
+      if (!(await startClinicSetupUpload(s.id))) return res.status(409).json({ error: 'A file is already being opened. Wait a minute and try again.' });
+      const buf = req.body;
+      setImmediate(() => { processClinicExport(s, buf); });
+      res.status(202).json({ ok: true });
+    } catch (err) {
+      console.error('Error receiving clinic export:', err);
+      res.status(500).json({ error: 'Could not receive this file.' });
+    }
+  });
+
+// The clinic, once signed in: imported charts still waiting to be read.
+app.get('/api/clinic-setup/unread', requireDb, requireAuth, requireVerifiedClinician, async (req, res) => {
+  try {
+    const rows = await listPatientsWithUnreadCharts(req.clinician.id);
+    res.json({ patients: rows.length, charts: rows.reduce((n, r) => n + r.charts, 0) });
+  } catch (err) { console.error('Error counting unread charts:', err); res.status(500).json({ error: 'Could not load this page.' }); }
+});
+
+// The clinic confirms its patients agreed to AI review: record it (never over a
+// patient's own decision) and read the charts, in the background.
+app.post('/api/clinic-setup/read-charts', requireDb, requireAuth, requireVerifiedClinician, requireClinicianSubscription, async (req, res) => {
+  try {
+    if (!(req.body && req.body.confirm === true)) return res.status(400).json({ error: 'Please confirm that your patients agreed.' });
+    const rows = await listPatientsWithUnreadCharts(req.clinician.id);
+    for (const r of rows) await setPatientConsent(req.clinician.id, r.id, true, 'v1-clinician-recorded-import');
+    // One chart at a time across every patient, so a big clinic doesn't send
+    // hundreds of reads at once.
+    const clinicianId = req.clinician.id;
+    (async () => {
+      for (const r of rows) {
+        try {
+          for (const id of await listSkippedDocumentIds(r.id)) {
+            const doc = await runDocInterpretation(id);
+            if (doc && doc.uploaded_by === 'clinician') await noteFromChart(clinicianId, r.id, doc);
+          }
+        } catch (e) { console.error('Reading imported charts failed:', e && e.message); }
+      }
+    })();
+    res.json({ patients: rows.length, charts: rows.reduce((n, r) => n + r.charts, 0) });
+  } catch (err) { console.error('Error reading imported charts:', err); res.status(500).json({ error: 'Could not import this chart.' }); }
+});
 
 // Stream the original file back (patient to themselves; clinician for their patient).
 app.get('/api/patient/documents/:docId/file', requireDb, requirePatientAuth, async (req, res) => {
