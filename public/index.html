@@ -16478,11 +16478,13 @@
       const opt = (v, lab, cur) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(lab) + '</option>';
       let fHtml = '<select data-f="prof" aria-label="' + esc(ownerT('Filter by profession')) + '" class="' + (prof !== 'all' ? 'on' : '') + '">' + opt('all', ownerT('All professions'), prof) +
         present.map(k => opt(k, ownerT(PROF[k]) + ' (' + leads.filter(l => (l.profession || 'other') === k).length + ')', prof)).join('') + '</select>';
-      if(swNames.length || swCount.none) fHtml += '<select data-f="sw" aria-label="' + esc(ownerT('Filter by booking software')) + '" class="' + (sw !== 'all' ? 'on' : '') + '">' + opt('all', ownerT('Any software'), sw) +
-        swNames.map(k => opt(k, k + ' (' + swCount[k] + ')', sw)).join('') + (swCount.none ? opt('none', ownerT('None found') + ' (' + swCount.none + ')', sw) : '') +
-        (swCount.unchecked ? opt('unchecked', ownerT('Not checked') + ' (' + swCount.unchecked + ')', sw) : '') + '</select>';
-      if($o('btwOrFilters').dataset.html !== fHtml){ $o('btwOrFilters').innerHTML = fHtml; $o('btwOrFilters').dataset.html = fHtml; }
+      // Always shown: before the first check it holds just the check itself.
       const withSite = leads.filter(l => (l.website || '').trim()).length, unchecked = leads.filter(l => (l.website || '').trim() && !l.sched_at).length;
+      fHtml += '<select data-f="sw" aria-label="' + esc(ownerT('Filter by booking software')) + '" class="' + (sw !== 'all' ? 'on' : '') + '">' + opt('all', schedRunning || ownerT('Any software'), sw) +
+        swNames.map(k => opt(k, k + ' (' + swCount[k] + ')', sw)).join('') + (swCount.none ? opt('none', ownerT('None found') + ' (' + swCount.none + ')', sw) : '') +
+        (swCount.unchecked ? opt('unchecked', ownerT('Not checked') + ' (' + swCount.unchecked + ')', sw) : '') +
+        (schedRunning ? '' : '<option value="_detect">🔍 ' + esc(unchecked ? ownerT('Detect booking software') + ' (' + unchecked + ')' : ownerT('Check all again') + ' (' + withSite + ')') + '</option>') + '</select>';
+      if($o('btwOrFilters').dataset.html !== fHtml){ $o('btwOrFilters').innerHTML = fHtml; $o('btwOrFilters').dataset.html = fHtml; }
       $o('btwOrDetectWrap').innerHTML = '<button type="button" id="btwOrDetect"' + (schedRunning ? ' disabled' : '') + '>' + esc(schedRunning ? schedRunning : (unchecked ? '🔍 ' + ownerT('Detect booking software') + ' (' + unchecked + ')' : '🔍 ' + ownerT('Check all again') + ' (' + withSite + ')')) + '</button>';
       // A LinkedIn step picked at the top shows here as a pill you can remove.
       const LIF_LABEL = { haslink:'On LinkedIn', invited:'Invitations sent', toinvite:'To invite', sent:'Invitation sent', connected:'Connected' };
@@ -16718,7 +16720,10 @@
     $o('btwOrFilters').addEventListener('change', function(e){
       const f = e.target.dataset.f; if(!f) return;
       if(f === 'prof'){ prof = e.target.value; try { localStorage.setItem('btw_or_prof', prof); } catch(_){} }
-      else if(f === 'sw') sw = e.target.value;
+      else if(f === 'sw'){
+        if(e.target.value === '_detect'){ e.target.value = sw; const d = document.getElementById('btwOrDetect'); if(d) d.click(); return; }
+        sw = e.target.value;
+      }
       render();
     });
     $o('btwOrSub').addEventListener('click', function(e){ if(!e.target.closest('[data-orgo]')) return; tab = 'today'; $o('btwOrSearch').value = ''; render(); $o('btwOrList').scrollTop = 0; });
