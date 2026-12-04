@@ -6226,7 +6226,7 @@
             <div class="btw-form-field"><label for="btwSuKind">Profession</label><select id="btwSuKind"><option value="therapist">Psychotherapy / psychology</option><option value="physio">Physiotherapy</option><option value="kinesiology">Kinesiology</option><option value="osteo">Osteopathy</option><option value="occupational">Occupational therapy</option><option value="speech">Speech therapy</option><option value="nutrition">Nutrition</option><option value="neuropsych">Neuropsychology</option></select></div>
             <div class="btw-form-field"><label for="btwSuLicence">Licence number</label><input type="text" id="btwSuLicence" maxlength="60"></div>
             <div class="btw-form-field"><label for="btwSuOrder">Order <span style="font-weight:400;">(optional)</span></label><input type="text" id="btwSuOrder" maxlength="60" placeholder="e.g. OPQ, OPPQ"></div>
-            <div class="btw-form-field"><label for="btwSuSw">Their booking software</label><select id="btwSuSw"><option value="">They’ll choose</option><option value="jane">Jane</option><option value="cliniko">Cliniko</option><option value="gorendezvous">GOrendezvous</option><option value="owl">Owl Practice</option><option value="simplepractice">SimplePractice</option><option value="juvonno">Juvonno</option><option value="clinicsense">ClinicSense</option><option value="noterro">Noterro</option><option value="practicebetter">Practice Better</option><option value="zanda">Zanda</option><option value="other">Other</option></select></div>
+            <div class="btw-form-field"><label for="btwSuSw">Their booking software</label><select id="btwSuSw"><option value="">They’ll choose</option><option value="jane">Jane</option><option value="cliniko">Cliniko</option><option value="gorendezvous">GOrendezvous</option><option value="owl">Owl Practice</option><option value="simplepractice">SimplePractice</option><option value="juvonno">Juvonno</option><option value="clinicmaster">ClinicMaster</option><option value="clinicsense">ClinicSense</option><option value="noterro">Noterro</option><option value="practicebetter">Practice Better</option><option value="zanda">Zanda</option><option value="other">Other</option></select></div>
             <div class="btw-form-field"><label for="btwSuLang">Their language</label><select id="btwSuLang"><option value="fr">French</option><option value="en">English</option></select></div>
           </div>
           <div class="btw-form-error" id="btwSuError"></div>
@@ -17050,7 +17050,7 @@
       $o('btwSuPractice').value = l ? (l.name || '') : '';
       $o('btwSuKind').value = (l && SU_KIND[l.profession]) || 'therapist';
       $o('btwSuLang').value = l && l.lang === 'en' ? 'en' : 'fr';
-      const swMap = { 'Jane':'jane', 'Cliniko':'cliniko', 'GOrendezvous':'gorendezvous', 'Owl Practice':'owl', 'SimplePractice':'simplepractice', 'Juvonno':'juvonno', 'ClinicSense':'clinicsense', 'Noterro':'noterro', 'Practice Better':'practicebetter', 'Zanda':'zanda' };
+      const swMap = { 'Jane':'jane', 'Cliniko':'cliniko', 'GOrendezvous':'gorendezvous', 'Owl Practice':'owl', 'SimplePractice':'simplepractice', 'Juvonno':'juvonno', 'ClinicMaster':'clinicmaster', 'ClinicSense':'clinicsense', 'Noterro':'noterro', 'Practice Better':'practicebetter', 'Zanda':'zanda' };
       const found = l ? swOf(l) : '';
       $o('btwSuSw').value = swMap[found] || (found && found !== 'unchecked' && found !== 'none' ? 'other' : '');
       $o('btwSuLicence').value = ''; $o('btwSuOrder').value = '';

@@ -5418,7 +5418,7 @@ const CLAIM_TTL_MINUTES = 7 * 24 * 60;
 const SETUP_UPLOAD_MAX = Number(process.env.SETUP_UPLOAD_MAX_MB || 150) * 1024 * 1024;
 const SETUP_MAX_CHARTS = 3000;
 // The clinic page has steps for each of these (its key); '' = the clinic picks.
-const SETUP_SOFTWARE = ['jane', 'cliniko', 'gorendezvous', 'owl', 'simplepractice', 'juvonno', 'clinicsense', 'noterro', 'practicebetter', 'zanda', 'other'];
+const SETUP_SOFTWARE = ['jane', 'cliniko', 'gorendezvous', 'owl', 'simplepractice', 'juvonno', 'clinicmaster', 'clinicsense', 'noterro', 'practicebetter', 'zanda', 'other'];
 const SETUP_KINDS = ['therapist', 'physio', 'kinesiology', 'osteo', 'occupational', 'speech', 'nutrition', 'neuropsych'];
 
 function setupJson(s) {
