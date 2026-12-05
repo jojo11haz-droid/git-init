@@ -790,6 +790,25 @@
   .btw-onboard-btn{background:var(--moss);color:#fff;border:none;border-radius:100px;padding:11px 20px;font-family:var(--font-body);font-weight:600;font-size:13.5px;cursor:pointer;}
   .btw-data-sec{margin-top:16px;}
   .btw-data-h{font-family:var(--font-mono,monospace);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px;}
+  .btw-cal-help{margin-top:10px;}
+  .btw-cal-swlbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:4px;}
+  .btw-cal-help select{width:100%;font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);}
+  .btw-cal-steps{margin:10px 0 6px;padding-left:20px;font-size:13px;line-height:1.5;color:var(--ink);}
+  .btw-cal-steps li{margin:4px 0;}
+  #btwCalDemo{margin-top:10px;}
+  .btw-cal-demo[hidden],.btw-cal-steps[hidden]{display:none;}
+  .btw-cal-demo{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);font-size:13px;}
+  .btw-cal-demo h4{margin:0 0 6px;font-size:13px;color:var(--ink-soft);font-weight:600;}
+  .btw-cal-demo .row{display:grid;grid-template-columns:minmax(0,1.1fr) 18px minmax(0,1fr);gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);}
+  .btw-cal-demo .row:first-of-type{border-top:0;}
+  .btw-cal-demo .ev{color:var(--ink);}
+  .btw-cal-demo .ev small{display:block;color:var(--ink-soft);font-size:11.5px;}
+  .btw-cal-demo .arrow{color:var(--ink-soft);text-align:center;}
+  .btw-cal-demo .res{font-weight:600;}
+  .btw-cal-demo .res.ok{color:var(--moss);}
+  .btw-cal-demo .res.skip{color:var(--ink-soft);font-weight:400;}
+  .btw-cal-demo .sum{margin-top:10px;padding:10px;border-radius:10px;background:var(--moss-light);color:var(--ink);}
+  .btw-cal-demo .note{margin-top:8px;color:var(--ink-soft);font-size:12px;}
   .btw-data-act{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-family:var(--font-body);color:var(--ink);}
   .btw-data-act:hover{border-color:var(--moss);}
   .btw-data-act:disabled{opacity:.55;cursor:default;}
@@ -3889,13 +3908,14 @@
         <div class="btw-cal-status" id="btwCalStatus">Paste the private calendar link from your booking software once. Between then sets each client’s next session by itself, so “In clinic today” fills every morning.</div>
         <form class="btw-cal-form" id="btwCalForm"><input id="btwCalUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… or webcal://…" aria-label="Calendar link"><button type="submit" class="btw-send" id="btwCalConnect">Connect calendar</button></form>
         <div class="btw-cal-acts" id="btwCalActs" hidden><button type="button" class="btw-docs-btn" id="btwCalRefresh">Refresh now</button><button type="button" class="btw-docs-btn" id="btwCalDisconnect">Disconnect</button></div>
-        <details class="btw-data-how"><summary>Where do I find my calendar link?</summary>
-          <ul class="btw-data-sw">
-            <li><b>Jane</b><span>Your staff profile, calendar subscription link. Under Privacy &amp; Sharing, let it show patient names, or Between can’t tell who each visit is for.</span></li>
-            <li><b>Cliniko</b><span>Connect Cliniko to an external calendar, then copy the calendar link it gives you.</span></li>
-            <li><b>Owl Practice</b><span>Calendar, Sync, Sync Other Calendar, copy the link. Owl hides client names in it, so Between can’t match people from Owl’s link: use a Session Export file instead.</span></li>
-            <li><b>Google Calendar, or GOrendezvous through Google</b><span>Calendar settings, your calendar, “Secret address in iCal format”.</span></li>
-          </ul>
+        <div class="btw-cal-help">
+          <label class="btw-cal-swlbl" for="btwCalSw" id="btwCalSwLbl">Where’s my calendar link? Pick your software:</label>
+          <select id="btwCalSw"></select>
+          <ol class="btw-cal-steps" id="btwCalSteps" hidden></ol>
+          <button type="button" class="btw-docs-btn" id="btwCalDemo">▶ See how it works with a sample calendar</button>
+          <div class="btw-cal-demo" id="btwCalDemoBox" hidden></div>
+        </div>
+        <details class="btw-data-how"><summary id="btwCalPrivH">What Between reads, and privacy</summary>
           <p>Between reads the next 14 days, matches each visit’s title to your clients’ first names, and sets their next session. Cancelled visits are skipped and nothing else from your calendar is kept. The link is stored encrypted and refreshed every few hours; you can disconnect it anytime.</p></details>
       </div>
       <div class="btw-data-sec">
@@ -19083,6 +19103,7 @@
       if(rec) rec.disabled = !p;
       if(sub) sub.textContent = p ? t('Check-ins, summaries and messages for {name}, as a spreadsheet.').replace('{name}', p.display_name) : t('Check-ins, summaries and messages, as a spreadsheet. Select someone first.');
       ov.style.display = 'flex';
+      paintCalHelp();
       loadCal();
     });
     // ---- Calendar link (automatic next sessions) ----
@@ -19102,6 +19123,66 @@
       if(v.matched === 0 && v.events) line += '. ' + t('No visit titles matched your clients’ first names: check that your calendar shows names.');
       calStatus.textContent = err ? line + '. ' + err : line;
     }
+
+    // Where each booking software keeps its calendar link (from each one's own
+    // help pages). The link has to show the client's first name: that's how
+    // Between knows who each visit is for.
+    const GSECRET = { en: 'In Google Calendar on a computer: Settings, your calendar, then “Secret address in iCal format”. Copy it.', fr: 'Dans Google Agenda sur un ordinateur : Paramètres, votre agenda, puis « Adresse secrète au format iCal ». Copiez-la.' };
+    const PASTE = { en: 'Paste it in the box above and tap Connect calendar.', fr: 'Collez-le dans la case ci-dessus et touchez Connecter le calendrier.' };
+    const CAL_SW = [
+      ['jane', 'Jane', { en: ['In Jane, open your staff profile and find the calendar subscription link (iCal).', 'Under Privacy & Sharing, let the link show patient names: Between matches each visit by first name.', 'Copy the link.'], fr: ['Dans Jane, ouvrez votre profil d’employé et trouvez le lien d’abonnement au calendrier (iCal).', 'Sous Confidentialité et partage, permettez que le lien affiche le nom des patients : Between associe chaque visite par prénom.', 'Copiez le lien.'] }],
+      ['cliniko', 'Cliniko', { en: ['In Cliniko, go to Settings and connect Cliniko to an external calendar. Cliniko gives you a calendar link.', 'In Settings, Patient privacy, choose to show the first name in the external calendar.', 'Copy the link.'], fr: ['Dans Cliniko, allez dans Settings et connectez Cliniko à un calendrier externe. Cliniko vous donne un lien de calendrier.', 'Dans Settings, Patient privacy, choisissez d’afficher le prénom dans le calendrier externe.', 'Copiez le lien.'] }],
+      ['gorendezvous', 'GOrendezvous', { en: ['In GOrendezvous, connect your Google account so your appointments sync to Google Calendar.', 'GSECRET'], fr: ['Dans GOrendezvous, connectez votre compte Google pour que vos rendez-vous se synchronisent avec Google Agenda.', 'GSECRET'] }],
+      ['simplepractice', 'SimplePractice', { en: ['In SimplePractice, go to Settings, Scheduling and inquiries, Calendar, and turn on calendar sync.', 'For Name display format, pick one that includes the client’s first name.', 'Copy the Calendar URL.'], fr: ['Dans SimplePractice, allez dans Settings, Scheduling and inquiries, Calendar, et activez la synchronisation du calendrier.', 'Pour Name display format, choisissez un format qui inclut le prénom.', 'Copiez le Calendar URL.'] }],
+      ['practicebetter', 'Practice Better', { en: ['In Practice Better, go to Settings, 3rd Party Integrations, and link Google Calendar.', 'GSECRET'], fr: ['Dans Practice Better, allez dans Settings, 3rd Party Integrations, et liez Google Agenda.', 'GSECRET'] }],
+      ['zanda', 'Zanda (Power Diary)', { en: ['In Zanda, open your practitioner profile, Calendar Sync, and connect Google Calendar. Leave client names on (don’t de-identify).', 'GSECRET'], fr: ['Dans Zanda, ouvrez votre profil de praticien, Calendar Sync, et connectez Google Agenda. Laissez les noms des clients (ne pas dépersonnaliser).', 'GSECRET'] }],
+      ['owl', 'Owl Practice', { en: ['Owl Practice’s calendar link hides client names, so Between can’t tell who each visit is for.', 'Use Import a schedule in this window instead, with a Session Export file from Owl.'], fr: ['Le lien de calendrier d’Owl Practice cache le nom des clients : Between ne peut donc pas savoir à qui est chaque visite.', 'Utilisez plutôt Importer un horaire dans cette fenêtre, avec un fichier Session Export d’Owl.'] }],
+      ['google', 'Google Calendar', { en: ['GSECRET'], fr: ['GSECRET'] }],
+      ['outlook', 'Outlook', { en: ['In Outlook on the web: Settings, Calendar, Shared calendars, Publish a calendar, with “Can view all details”.', 'Copy the ICS link.'], fr: ['Dans Outlook sur le Web : Paramètres, Calendrier, Calendriers partagés, Publier un calendrier, avec « Peut afficher tous les détails ».', 'Copiez le lien ICS.'] }],
+      ['other', '', { en: ['In your software’s settings, look for “calendar sync”, “iCal”, “subscribe” or “external calendar”, and copy that link (it starts with https:// or webcal://).', 'If it can only sync to Google Calendar, connect it there first. ' + GSECRET.en, 'Make sure the visits show the client’s first name.'], fr: ['Dans les paramètres de votre logiciel, cherchez « synchronisation du calendrier », « iCal », « s’abonner » ou « calendrier externe », et copiez ce lien (il commence par https:// ou webcal://).', 'S’il ne se synchronise qu’avec Google Agenda, connectez-le d’abord. ' + GSECRET.fr, 'Assurez-vous que les visites affichent le prénom du client.'] }]
+    ];
+    const calSw = document.getElementById('btwCalSw'), calSteps = document.getElementById('btwCalSteps');
+    function paintCalHelp(){
+      if(!calSw) return;
+      const fr = curLang === 'fr', L = fr ? 'fr' : 'en', cur = calSw.value;
+      document.getElementById('btwCalSwLbl').textContent = fr ? 'Où est mon lien de calendrier ? Choisissez votre logiciel :' : 'Where’s my calendar link? Pick your software:';
+      document.getElementById('btwCalDemo').textContent = fr ? '▶ Voir comment ça marche avec un calendrier d’exemple' : '▶ See how it works with a sample calendar';
+      const ph = document.getElementById('btwCalPrivH'); if(ph) ph.textContent = fr ? 'Ce que Between lit, et confidentialité' : 'What Between reads, and privacy';
+      calSw.innerHTML = '<option value="">' + (fr ? 'Choisir…' : 'Choose…') + '</option>' + CAL_SW.map(x => '<option value="' + x[0] + '"' + (x[0] === cur ? ' selected' : '') + '>' + esc(x[1] || (fr ? 'Autre logiciel' : 'Other software')) + '</option>').join('');
+      const sw = CAL_SW.find(x => x[0] === cur);
+      calSteps.hidden = !sw;
+      if(sw){
+        const steps = sw[2][L].map(x => x === 'GSECRET' ? GSECRET[L] : x);
+        if(sw[0] !== 'owl') steps.push(PASTE[L]);
+        calSteps.innerHTML = steps.map(x => '<li>' + esc(x) + '</li>').join('');
+      }
+      try { if(cur) localStorage.setItem('btw_cal_sw', cur); } catch(e){}
+    }
+    if(calSw){
+      try { calSw.value = localStorage.getItem('btw_cal_sw') || ''; } catch(e){}
+      calSw.addEventListener('change', paintCalHelp);
+    }
+    // The demonstration: a sample week from "your clinic software", with your
+    // own clients' first names, read the same way as a real link. Nothing saved.
+    const calDemo = document.getElementById('btwCalDemo'), calDemoBox = document.getElementById('btwCalDemoBox');
+    if(calDemo) calDemo.addEventListener('click', async function(){
+      const fr = curLang === 'fr';
+      if(!calDemoBox.hidden){ calDemoBox.hidden = true; return; }
+      calDemo.disabled = true; calDemoBox.hidden = false; calDemoBox.textContent = fr ? 'Chargement…' : 'Loading…';
+      try {
+        const d = await api('POST', '/api/clinician/calendar-feed/demo', {});
+        const loc = fr ? 'fr-CA' : 'en-CA';
+        const dayLbl = iso => iso === d.today ? (fr ? 'Aujourd’hui' : 'Today') : new Date(iso + 'T12:00:00').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' });
+        const res = l => l.result === 'cancelled' ? '<span class="res skip">' + esc(fr ? 'Annulé : ignoré' : 'Cancelled: skipped') + '</span>'
+          : l.result === 'other' ? '<span class="res skip">' + esc(fr ? 'Pas un client : ignoré' : 'Not a client: skipped') + '</span>'
+          : '<span class="res ok">' + esc(l.who) + ' · ' + esc(l.day === d.today ? (fr ? 'En clinique aujourd’hui' : 'In clinic today') : (fr ? 'prochaine séance ' : 'next session ') + dayLbl(l.day)) + '</span>';
+        calDemoBox.innerHTML = '<h4>' + esc(fr ? 'Votre calendrier de clinique' : 'Your clinic calendar') + ' → Between</h4>' +
+          d.lines.map(l => '<div class="row"><div class="ev">' + esc(l.title) + '<small>' + esc(dayLbl(l.day) + ' · ' + l.time) + '</small></div><div class="arrow">→</div>' + res(l) + '</div>').join('') +
+          '<div class="sum"><b>' + esc(fr ? 'En clinique aujourd’hui : ' : 'In clinic today: ') + '</b>' + esc(d.todayNames.join(', ') || '—') + '<br>' + esc(fr ? 'Chaque client a sa prochaine séance réglée automatiquement, et tout se met à jour toutes les quelques heures.' : 'Each client’s next session is set for you, and it all refreshes every few hours.') + '</div>' +
+          '<div class="note">' + esc((d.sample ? (fr ? 'Noms d’exemple : ajoutez vos clients pour le voir avec votre propre liste. ' : 'Sample names: add your clients to see it with your own list. ') : '') + (fr ? 'Ceci n’est qu’un aperçu : rien n’a été modifié.' : 'This is only a preview: nothing was changed.')) + '</div>';
+      } catch(e){ calDemoBox.textContent = e.message; }
+      finally { calDemo.disabled = false; }
+    });
     async function loadCal(){ try { const v = await api('GET', '/api/clinician/calendar-feed'); paintCal(v, v.error); } catch(e){ /* panel still works without it */ } }
     async function afterSync(v){
       paintCal(v, v.error);

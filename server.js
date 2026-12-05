@@ -5241,6 +5241,55 @@ app.post('/api/clinician/calendar-feed/sync', requireDb, requireAuth, requireVer
     res.status(500).json({ error: 'Your calendar could not be reached just now. Between will try again later.' });
   }
 });
+// A demonstration of the calendar link, with nothing connected and nothing
+// saved: a sample week from "their clinic software" (visits named with their
+// own clients' first names, a lunch block, a cancelled visit) goes through the
+// same reading and matching as a real link, and the page shows what Between
+// would do with each line. With no clients yet, sample names stand in.
+app.post('/api/clinician/calendar-feed/demo', requireDb, requireAuth, requireVerifiedClinician, async (req, res) => {
+  try {
+    const fr = reqLang(req) === 'fr';
+    let patients = (await listPatients(req.clinician.id)).filter(p => !p.left_at && String(p.display_name || '').trim().length > 1).slice(0, 5);
+    const sample = patients.length < 2;
+    if (sample) patients = ['Maya', 'Léo', 'Sofia', 'Karim', 'Julie'].map((n, i) => ({ id: 'sample-' + i, display_name: n }));
+    const first = p => String(p.display_name).trim().split(/\s+/)[0];
+    const { from } = calendarDayRange();
+    const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    const P = i => patients[i % patients.length];
+    const visit = fr ? 'Physio' : 'Physio';
+    const plan = [
+      { day: 0, time: '09:00', title: `${visit} - ${first(P(0))}` },
+      { day: 0, time: '10:30', title: `${first(P(1))} (${fr ? 'suivi' : 'follow-up'})` },
+      { day: 0, time: '12:00', title: fr ? 'Dîner' : 'Lunch' },
+      { day: 0, time: '15:00', title: `${first(P(2))} - ${fr ? 'évaluation' : 'assessment'}`, cancelled: true },
+      { day: 1, time: '11:00', title: `${visit} - ${first(P(2))}` },
+      { day: 2, time: '14:00', title: `${first(P(3))} ${fr ? 'traitement' : 'treatment'}` },
+      { day: 4, time: '16:30', title: `${visit} - ${first(P(4))}` }
+    ];
+    // The same kind of feed clinic software publishes: local times with a TZID.
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    let ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Between//Demo//EN\r\n';
+    plan.forEach((e, i) => {
+      const day = addDays(from, e.day);
+      ics += `BEGIN:VEVENT\r\nUID:demo-${i}@between\r\nDTSTAMP:${stamp}\r\nDTSTART;TZID=America/Toronto:${day.replace(/-/g, '')}T${e.time.replace(':', '')}00\r\nSUMMARY:${e.title}\r\n${e.cancelled ? 'STATUS:CANCELLED\r\n' : ''}END:VEVENT\r\n`;
+      e.date = day;
+    });
+    ics += 'END:VCALENDAR\r\n';
+    const events = readEvents(ics, { fromDay: from, toDay: addDays(from, 13) });
+    const { matches } = matchEvents(events, patients);
+    const lines = plan.map(e => {
+      if (e.cancelled) return { day: e.date, time: e.time, title: e.title, result: 'cancelled' };
+      const one = matchEvents([{ day: e.date, summary: e.title }], patients).matches[0];
+      return { day: e.date, time: e.time, title: e.title, result: one ? 'matched' : 'other', who: one ? one.patient.display_name : null };
+    });
+    res.json({
+      sample, today: from, lines,
+      next: matches.map(m => ({ who: m.patient.display_name, day: m.day })).sort((a, b) => a.day.localeCompare(b.day)),
+      todayNames: matches.filter(m => m.day === from).map(m => m.patient.display_name)
+    });
+  } catch (err) { console.error('Calendar demo error:', err.message); res.status(500).json({ error: 'Could not load your calendar link.' }); }
+});
+
 // Every hour, refresh the calendars not read in the last 4 hours (one at a time).
 async function runCalendarSweep() {
   try {
