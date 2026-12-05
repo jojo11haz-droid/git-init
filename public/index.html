@@ -796,7 +796,15 @@
   .btw-cal-steps{margin:10px 0 6px;padding-left:20px;font-size:13px;line-height:1.5;color:var(--ink);}
   .btw-cal-steps li{margin:4px 0;}
   #btwCalDemo{margin-top:10px;}
-  .btw-cal-demo[hidden],.btw-cal-steps[hidden]{display:none;}
+  .btw-cal-demo[hidden],.btw-cal-steps[hidden],#btwIntFiles[hidden],#btwIntCal[hidden]{display:none;}
+  .btw-int-lbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin:4px 0 6px;}
+  .btw-int-sel{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;margin-bottom:8px;}
+  .btw-int-pat{padding:8px 0;border-top:1px solid var(--line);}
+  .btw-int-pat:first-of-type{border-top:0;}
+  .btw-int-pat b{color:var(--moss);}
+  .btw-int-pat.un b{color:var(--ink-soft);}
+  .btw-int-pat small{display:block;color:var(--ink-soft);font-size:11.5px;word-break:break-all;}
+  .btw-int-files{font-size:11.5px;color:var(--ink-soft);word-break:break-all;margin:0 0 8px;padding-left:16px;}
   .btw-cal-demo{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);font-size:13px;}
   .btw-cal-demo h4{margin:0 0 6px;font-size:13px;color:var(--ink-soft);font-weight:600;}
   .btw-cal-demo .row{display:grid;grid-template-columns:minmax(0,1.1fr) 18px minmax(0,1fr);gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line);}
@@ -4234,6 +4242,7 @@
           <button class="btw-nav-btn" id="btwBillCheckBtn" style="display:none;">Check billing setup</button>
           <button class="btw-nav-btn" id="btwOutreachBtn" style="display:none;">Outreach</button>
           <button class="btw-nav-btn" id="btwEngagementBtn" style="display:none;">Engagement</button>
+          <button class="btw-nav-btn" id="btwIntegBtn" style="display:none;">Integrations demo</button>
           <button class="btw-nav-btn" id="btwBillingBtn" style="display:none;">Billing &amp; subscription</button>
           <button class="btw-nav-btn" id="btwPracticeBtn" style="display:none;">My clinic</button>
           <button class="btw-nav-btn" id="btwBrandBtn" style="display:none;">Personalize</button>
@@ -6021,6 +6030,40 @@
     </div>
   </div>
 
+  <div class="btw-modal-overlay" id="btwIntegOverlay" style="display:none;">
+    <div class="btw-modal" style="max-width:640px;">
+      <button class="btw-modal-close" data-close="btwIntegOverlay" type="button" aria-label="Close">✕</button>
+      <div class="btw-modal-eyebrow">Owner · Integrations</div>
+      <h2 id="btwIntH">How clinics connect to Between</h2>
+      <div id="btwIntLead" style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin-bottom:12px;">See exactly what a clinic sees, with sample data. Nothing here is saved, so it’s safe to show in a meeting.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+        <button type="button" class="btw-aud-btn active" data-inttab="cal" id="btwIntTabCal">📅 Calendar</button>
+        <button type="button" class="btw-aud-btn" data-inttab="files" id="btwIntTabFiles">📁 Patient files</button>
+      </div>
+      <div style="max-height:62vh;overflow-y:auto;">
+        <div id="btwIntCal">
+          <label class="btw-int-lbl" id="btwIntCalLbl" for="btwIntCalSw">Their booking software:</label>
+          <select id="btwIntCalSw" class="btw-int-sel"></select>
+          <ol id="btwIntCalSteps" class="btw-cal-steps" hidden></ol>
+          <button type="button" class="btw-or-b" id="btwIntCalRun">▶ Run the sample calendar</button>
+          <div id="btwIntCalBox" class="btw-cal-demo" hidden></div>
+        </div>
+        <div id="btwIntFiles" hidden>
+          <ol class="btw-cal-steps" id="btwIntFilesHow"></ol>
+          <div class="btw-int-lbl" id="btwIntFilesLbl">Run a sample export:</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btw-or-b" data-intkind="jane">Jane</button>
+            <button type="button" class="btw-or-b" data-intkind="cliniko">Cliniko</button>
+            <button type="button" class="btw-or-b" data-intkind="folders" id="btwIntKFolders">A folder per patient</button>
+            <button type="button" class="btw-or-b" data-intkind="xml">XML</button>
+          </div>
+          <div id="btwIntFilesBox" class="btw-cal-demo" hidden></div>
+          <div style="margin-top:12px;"><button type="button" class="btw-or-b" id="btwIntFilesTest">🧪 Open the clinic’s page (test clinic)</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="btw-modal-overlay" id="btwNotifOverlay" style="display:none;">
     <div class="btw-modal" style="max-width:560px;">
       <button class="btw-modal-close" data-close="btwNotifOverlay" type="button" aria-label="Close">✕</button>
@@ -6804,7 +6847,7 @@
     "Students between check-ins":"Les élèves entre les rencontres",
     "Log in":"Connexion","Sign up":"S'inscrire","Security":"Sécurité","Log out":"Déconnexion","My data & settings":"Mes données et paramètres",
     "Settings":"Paramètres","Billing & subscription":"Facturation et abonnement","Account, data & billing":"Compte, données et facturation",
-    "Engagement":"Participation","Notifications":"Notifications","Owner":"Propriétaire",
+    "Engagement":"Participation","Integrations demo":"Démo des intégrations","Owner · Integrations":"Propriétaire · Intégrations","Notifications":"Notifications","Owner":"Propriétaire",
     "New professional":"Nouveau compte professionnel","New patient":"Nouveau patient","needs review":"à vérifier","invited":"invitation envoyée","active":"actif","Message":"Message","Nothing yet.":"Rien pour l'instant.",
     "Clinician":"Clinicien","Individual":"Particulier","Preview the patient side of the product.":"Aperçu du côté patient du produit.","Previewing the patient view. Nothing here is saved or sent.":"Aperçu de la vue patient. Rien ici n'est enregistré ni envoyé.","Previewing the individual view. Nothing here is saved or sent.":"Aperçu de la vue individuelle. Rien ici n'est enregistré ni envoyé.","This is a preview. Your check-in was not sent.":"Ceci est un aperçu. Votre suivi n'a pas été envoyé.",
     "Download my data":"Télécharger mes données","Preparing…":"Préparation…","Could not prepare your data. Please try again.":"Impossible de préparer vos données. Veuillez réessayer.",
@@ -14243,6 +14286,8 @@
     if(asTherapist && siteOwner && window.btwOrRestore) window.btwOrRestore();
     const engBtn = document.getElementById('btwEngagementBtn');
     if(engBtn) engBtn.style.display = (asTherapist && siteOwner) ? '' : 'none';
+    const integBtn = document.getElementById('btwIntegBtn');
+    if(integBtn) integBtn.style.display = (asTherapist && siteOwner) ? '' : 'none';
     const notifBtn = document.getElementById('btwNotifBtn');
     const isOwnerHere = asTherapist && siteOwner;
     if(notifBtn) notifBtn.style.display = isOwnerHere ? '' : 'none';
@@ -19142,20 +19187,23 @@
       ['other', '', { en: ['In your software’s settings, look for “calendar sync”, “iCal”, “subscribe” or “external calendar”, and copy that link (it starts with https:// or webcal://).', 'If it can only sync to Google Calendar, connect it there first. ' + GSECRET.en, 'Make sure the visits show the client’s first name.'], fr: ['Dans les paramètres de votre logiciel, cherchez « synchronisation du calendrier », « iCal », « s’abonner » ou « calendrier externe », et copiez ce lien (il commence par https:// ou webcal://).', 'S’il ne se synchronise qu’avec Google Agenda, connectez-le d’abord. ' + GSECRET.fr, 'Assurez-vous que les visites affichent le prénom du client.'] }]
     ];
     const calSw = document.getElementById('btwCalSw'), calSteps = document.getElementById('btwCalSteps');
+    function calOptions(cur, fr){ return '<option value="">' + (fr ? 'Choisir…' : 'Choose…') + '</option>' + CAL_SW.map(x => '<option value="' + x[0] + '"' + (x[0] === cur ? ' selected' : '') + '>' + esc(x[1] || (fr ? 'Autre logiciel' : 'Other software')) + '</option>').join(''); }
+    function calStepsHtml(cur, L){
+      const sw = CAL_SW.find(x => x[0] === cur); if(!sw) return '';
+      const steps = sw[2][L].map(x => x === 'GSECRET' ? GSECRET[L] : x);
+      if(sw[0] !== 'owl') steps.push(PASTE[L]);
+      return steps.map(x => '<li>' + esc(x) + '</li>').join('');
+    }
     function paintCalHelp(){
       if(!calSw) return;
       const fr = curLang === 'fr', L = fr ? 'fr' : 'en', cur = calSw.value;
       document.getElementById('btwCalSwLbl').textContent = fr ? 'Où est mon lien de calendrier ? Choisissez votre logiciel :' : 'Where’s my calendar link? Pick your software:';
       document.getElementById('btwCalDemo').textContent = fr ? '▶ Voir comment ça marche avec un calendrier d’exemple' : '▶ See how it works with a sample calendar';
       const ph = document.getElementById('btwCalPrivH'); if(ph) ph.textContent = fr ? 'Ce que Between lit, et confidentialité' : 'What Between reads, and privacy';
-      calSw.innerHTML = '<option value="">' + (fr ? 'Choisir…' : 'Choose…') + '</option>' + CAL_SW.map(x => '<option value="' + x[0] + '"' + (x[0] === cur ? ' selected' : '') + '>' + esc(x[1] || (fr ? 'Autre logiciel' : 'Other software')) + '</option>').join('');
+      calSw.innerHTML = calOptions(cur, fr);
       const sw = CAL_SW.find(x => x[0] === cur);
       calSteps.hidden = !sw;
-      if(sw){
-        const steps = sw[2][L].map(x => x === 'GSECRET' ? GSECRET[L] : x);
-        if(sw[0] !== 'owl') steps.push(PASTE[L]);
-        calSteps.innerHTML = steps.map(x => '<li>' + esc(x) + '</li>').join('');
-      }
+      if(sw) calSteps.innerHTML = calStepsHtml(cur, L);
       try { if(cur) localStorage.setItem('btw_cal_sw', cur); } catch(e){}
     }
     if(calSw){
@@ -19164,6 +19212,17 @@
     }
     // The demonstration: a sample week from "your clinic software", with your
     // own clients' first names, read the same way as a real link. Nothing saved.
+    function calDemoHtml(d, fr){
+      const loc = fr ? 'fr-CA' : 'en-CA';
+      const dayLbl = iso => iso === d.today ? (fr ? 'Aujourd’hui' : 'Today') : new Date(iso + 'T12:00:00').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' });
+      const res = l => l.result === 'cancelled' ? '<span class="res skip">' + esc(fr ? 'Annulé : ignoré' : 'Cancelled: skipped') + '</span>'
+        : l.result === 'other' ? '<span class="res skip">' + esc(fr ? 'Pas un client : ignoré' : 'Not a client: skipped') + '</span>'
+        : '<span class="res ok">' + esc(l.who) + ' · ' + esc(l.day === d.today ? (fr ? 'En clinique aujourd’hui' : 'In clinic today') : (fr ? 'prochaine séance ' : 'next session ') + dayLbl(l.day)) + '</span>';
+      return '<h4>' + esc(fr ? 'Votre calendrier de clinique' : 'Your clinic calendar') + ' → Between</h4>' +
+        d.lines.map(l => '<div class="row"><div class="ev">' + esc(l.title) + '<small>' + esc(dayLbl(l.day) + ' · ' + l.time) + '</small></div><div class="arrow">→</div>' + res(l) + '</div>').join('') +
+        '<div class="sum"><b>' + esc(fr ? 'En clinique aujourd’hui : ' : 'In clinic today: ') + '</b>' + esc(d.todayNames.join(', ') || '—') + '<br>' + esc(fr ? 'Chaque client a sa prochaine séance réglée automatiquement, et tout se met à jour toutes les quelques heures.' : 'Each client’s next session is set for you, and it all refreshes every few hours.') + '</div>' +
+        '<div class="note">' + esc((d.sample ? (fr ? 'Noms d’exemple : ajoutez vos clients pour le voir avec votre propre liste. ' : 'Sample names: add your clients to see it with your own list. ') : '') + (fr ? 'Ceci n’est qu’un aperçu : rien n’a été modifié.' : 'This is only a preview: nothing was changed.')) + '</div>';
+    }
     const calDemo = document.getElementById('btwCalDemo'), calDemoBox = document.getElementById('btwCalDemoBox');
     if(calDemo) calDemo.addEventListener('click', async function(){
       const fr = curLang === 'fr';
@@ -19171,18 +19230,91 @@
       calDemo.disabled = true; calDemoBox.hidden = false; calDemoBox.textContent = fr ? 'Chargement…' : 'Loading…';
       try {
         const d = await api('POST', '/api/clinician/calendar-feed/demo', {});
-        const loc = fr ? 'fr-CA' : 'en-CA';
-        const dayLbl = iso => iso === d.today ? (fr ? 'Aujourd’hui' : 'Today') : new Date(iso + 'T12:00:00').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' });
-        const res = l => l.result === 'cancelled' ? '<span class="res skip">' + esc(fr ? 'Annulé : ignoré' : 'Cancelled: skipped') + '</span>'
-          : l.result === 'other' ? '<span class="res skip">' + esc(fr ? 'Pas un client : ignoré' : 'Not a client: skipped') + '</span>'
-          : '<span class="res ok">' + esc(l.who) + ' · ' + esc(l.day === d.today ? (fr ? 'En clinique aujourd’hui' : 'In clinic today') : (fr ? 'prochaine séance ' : 'next session ') + dayLbl(l.day)) + '</span>';
-        calDemoBox.innerHTML = '<h4>' + esc(fr ? 'Votre calendrier de clinique' : 'Your clinic calendar') + ' → Between</h4>' +
-          d.lines.map(l => '<div class="row"><div class="ev">' + esc(l.title) + '<small>' + esc(dayLbl(l.day) + ' · ' + l.time) + '</small></div><div class="arrow">→</div>' + res(l) + '</div>').join('') +
-          '<div class="sum"><b>' + esc(fr ? 'En clinique aujourd’hui : ' : 'In clinic today: ') + '</b>' + esc(d.todayNames.join(', ') || '—') + '<br>' + esc(fr ? 'Chaque client a sa prochaine séance réglée automatiquement, et tout se met à jour toutes les quelques heures.' : 'Each client’s next session is set for you, and it all refreshes every few hours.') + '</div>' +
-          '<div class="note">' + esc((d.sample ? (fr ? 'Noms d’exemple : ajoutez vos clients pour le voir avec votre propre liste. ' : 'Sample names: add your clients to see it with your own list. ') : '') + (fr ? 'Ceci n’est qu’un aperçu : rien n’a été modifié.' : 'This is only a preview: nothing was changed.')) + '</div>';
+        calDemoBox.innerHTML = calDemoHtml(d, fr);
       } catch(e){ calDemoBox.textContent = e.message; }
       finally { calDemo.disabled = false; }
     });
+    // --- Owner: Integrations demo. What a clinic sees when it links its
+    // calendar or sends its patient files, run on sample data (nothing saved).
+    const intOv = document.getElementById('btwIntegOverlay');
+    let intTab = 'cal';
+    function paintInteg(){
+      const fr = curLang === 'fr', L = fr ? 'fr' : 'en', $i = id => document.getElementById(id);
+      $i('btwIntH').textContent = fr ? 'Comment les cliniques se connectent à Between' : 'How clinics connect to Between';
+      $i('btwIntLead').textContent = fr ? 'Voyez exactement ce que voit une clinique, avec des données d’exemple. Rien n’est enregistré : vous pouvez le montrer en rencontre.' : 'See exactly what a clinic sees, with sample data. Nothing here is saved, so it’s safe to show in a meeting.';
+      $i('btwIntTabCal').textContent = fr ? '📅 Calendrier' : '📅 Calendar';
+      $i('btwIntTabFiles').textContent = fr ? '📁 Dossiers des patients' : '📁 Patient files';
+      $i('btwIntCalLbl').textContent = fr ? 'Leur logiciel de rendez-vous :' : 'Their booking software:';
+      $i('btwIntCalRun').textContent = fr ? '▶ Lancer le calendrier d’exemple' : '▶ Run the sample calendar';
+      $i('btwIntFilesLbl').textContent = fr ? 'Lancer une exportation d’exemple :' : 'Run a sample export:';
+      $i('btwIntKFolders').textContent = fr ? 'Un dossier par patient' : 'A folder per patient';
+      $i('btwIntFilesTest').textContent = fr ? '🧪 Ouvrir la page de la clinique (clinique test)' : '🧪 Open the clinic’s page (test clinic)';
+      const sel = $i('btwIntCalSw'), cur = sel.value;
+      sel.innerHTML = calOptions(cur, fr);
+      const st = $i('btwIntCalSteps'); st.innerHTML = calStepsHtml(sel.value, L); st.hidden = !sel.value;
+      $i('btwIntFilesHow').innerHTML = (fr ? [
+        'Vous créez un lien privé : Prospection → 🏥 Préparer une clinique.',
+        'La clinique crée son compte sur cette page.',
+        'Elle choisit son logiciel : Between lui dit où est le bouton d’exportation, ou écrit pour elle la demande à envoyer au soutien du logiciel.',
+        'Elle dépose l’exportation (un zip, des fichiers ou un dossier). Between classe chaque dossier sous le bon patient. Vous ne voyez que les totaux.'
+      ] : [
+        'You make a private link: Outreach → 🏥 Set up a clinic.',
+        'The clinic makes its account on that page.',
+        'They pick their software: Between shows where its export button is, or writes the request to send to the software’s support.',
+        'They drop the export (one zip, files or a folder). Between files each chart under the right patient. You only see the counts.'
+      ]).map(x => '<li>' + esc(x) + '</li>').join('');
+      $i('btwIntCal').hidden = intTab !== 'cal'; $i('btwIntFiles').hidden = intTab !== 'files';
+      document.querySelectorAll('[data-inttab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-inttab') === intTab));
+    }
+    const intBtn = document.getElementById('btwIntegBtn');
+    if(intBtn && intOv){
+      intBtn.addEventListener('click', function(){
+        const m = document.getElementById('btwNavMenu'); if(m) m.style.display = 'none';
+        try { document.getElementById('btwIntCalSw').value = localStorage.getItem('btw_cal_sw') || ''; } catch(e){}
+        paintInteg(); intOv.style.display = 'flex';
+      });
+      document.querySelectorAll('[data-inttab]').forEach(b => b.addEventListener('click', function(){ intTab = b.getAttribute('data-inttab'); paintInteg(); }));
+      document.getElementById('btwIntCalSw').addEventListener('change', paintInteg);
+      document.getElementById('btwIntCalRun').addEventListener('click', async function(){
+        const fr = curLang === 'fr', box = document.getElementById('btwIntCalBox');
+        this.disabled = true; box.hidden = false; box.textContent = fr ? 'Chargement…' : 'Loading…';
+        try { box.innerHTML = calDemoHtml(await api('POST', '/api/clinician/calendar-feed/demo', {}), fr); }
+        catch(e){ box.textContent = e.message; }
+        finally { this.disabled = false; }
+      });
+      document.querySelectorAll('[data-intkind]').forEach(b => b.addEventListener('click', async function(){
+        const fr = curLang === 'fr', box = document.getElementById('btwIntFilesBox');
+        document.querySelectorAll('[data-intkind]').forEach(x => x.classList.toggle('pri', x === b));
+        box.hidden = false; box.textContent = fr ? 'Chargement…' : 'Loading…';
+        try {
+          const d = await api('POST', '/api/admin/integrations/import-demo', { kind: b.getAttribute('data-intkind') });
+          let h = '<h4>' + esc(fr ? 'L’exportation de la clinique (' + d.files.length + ' fichiers)' : 'The clinic’s export (' + d.files.length + ' files)') + '</h4>' +
+            '<ul class="btw-int-files">' + d.files.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
+            '<h4>→ Between</h4>';
+          if(!d.patients.length){
+            h += '<div class="sum">' + esc(d.xml
+              ? (fr ? 'Des fichiers XML seulement : Between ne les lit pas encore. La clinique voit un message lui demandant ses dossiers en PDF.' : 'XML files only: Between can’t read these yet. The clinic sees a message asking for its charts as PDFs.')
+              : (fr ? 'Aucun dossier trouvé.' : 'No charts found.')) + '</div>';
+          } else {
+            h += d.patients.map(p => '<div class="btw-int-pat' + (p.unnamed ? ' un' : '') + '"><b>' + esc(p.name) + '</b>' +
+              p.files.map(f => '<small>' + esc(f.notes ? (fr ? f.notes + ' notes du tableur → 1 PDF (' + f.file + ')' : f.notes + ' notes from the spreadsheet → 1 PDF (' + f.file + ')') : f.file) + '</small>').join('') + '</div>').join('') +
+              '<div class="sum">' + esc(fr
+                ? d.patients.length + ' patients, ' + d.charts + ' dossiers. ' + (d.fromSheet ? 'Les noms viennent de la liste dans l’exportation. ' : '') + 'Un fichier sans nom devient son propre patient « Sans nom » que la clinique peut renommer.'
+                : d.patients.length + ' patients, ' + d.charts + ' charts. ' + (d.fromSheet ? 'Names come from the list inside the export. ' : '') + 'A file with no name becomes its own “Unnamed” patient the clinic can rename.') + '</div>';
+          }
+          box.innerHTML = h + '<div class="note">' + esc(fr ? 'Ceci n’est qu’un aperçu : rien n’a été enregistré.' : 'This is only a preview: nothing was saved.') + '</div>';
+        } catch(e){ box.textContent = e.message; }
+      }));
+      document.getElementById('btwIntFilesTest').addEventListener('click', async function(){
+        const w = window.open('about:blank', '_blank');
+        this.disabled = true;
+        try {
+          const r = await api('POST', '/api/admin/clinic-setups', { test: true, practice: curLang === 'fr' ? 'Clinique démo' : 'Demo clinic', lang: curLang === 'fr' ? 'fr' : 'en' });
+          if(w) w.location = r.link; else location.href = r.link;
+        } catch(e){ if(w) w.close(); alert(e.message); }
+        finally { this.disabled = false; }
+      });
+    }
     async function loadCal(){ try { const v = await api('GET', '/api/clinician/calendar-feed'); paintCal(v, v.error); } catch(e){ /* panel still works without it */ } }
     async function afterSync(v){
       paintCal(v, v.error);
