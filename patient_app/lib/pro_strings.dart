@@ -569,6 +569,7 @@ extension ProStrings on S {
     ];
   }
 
+  String get tIntegrations => _t('Integrations demo', 'Démo des intégrations');
   String get tTeam => _t('Team', 'Équipe');
   String get tTeamMember => _t('You are part of a practice.', 'Vous faites partie d’une pratique.');
   String get tTeamInvite => _t('Invite a colleague', 'Inviter un·e collègue');

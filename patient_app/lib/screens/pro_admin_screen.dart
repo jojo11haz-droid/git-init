@@ -7,6 +7,7 @@ import '../pro_state.dart';
 import '../pro_strings.dart';
 import '../strings.dart';
 import '../theme.dart';
+import 'pro_settings_screen.dart' show ProCalendarHelp;
 import 'pro_widgets.dart';
 
 /// Opens a LinkedIn profile in the LinkedIn app when it's installed, and in the
@@ -89,6 +90,7 @@ class ProAdminScreen extends StatelessWidget {
           go(Icons.dashboard_outlined, s.tOverview, () => const _OverviewScreen()),
           go(Icons.badge_outlined, s.tLicence, () => const _LicenceScreen()),
           go(Icons.campaign_outlined, s.tOutreach, () => const ProOutreachScreen()),
+          go(Icons.hub_outlined, s.tIntegrations, () => const _IntegrationsScreen()),
         ]),
       ),
       ProCard(
@@ -1065,5 +1067,191 @@ class _LeadScreenState extends State<_LeadScreen> {
         ],
       ),
     );
+  }
+}
+
+/// The website's "Integrations demo": what a clinic sees when it links its
+/// calendar or sends its patient files, run on sample data. Nothing is saved.
+class _IntegrationsScreen extends StatefulWidget {
+  const _IntegrationsScreen();
+
+  @override
+  State<_IntegrationsScreen> createState() => _IntegrationsScreenState();
+}
+
+class _IntegrationsScreenState extends State<_IntegrationsScreen> {
+  bool _files = false;
+  String? _kind;
+  Map<String, dynamic>? _d;
+  bool _busy = false;
+
+  Future<void> _run(String kind) async {
+    setState(() {
+      _kind = kind;
+      _busy = true;
+    });
+    final d = await proRun(context, () => proApi(context).post('/api/admin/integrations/import-demo', {'kind': kind}));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _d = d is Map ? d.cast<String, dynamic>() : null;
+    });
+  }
+
+  Future<void> _openTest(bool fr) async {
+    final d = await proRun(context, () => proApi(context).post('/api/admin/clinic-setups', {
+          'test': true,
+          'practice': fr ? 'Clinique démo' : 'Demo clinic',
+          'lang': fr ? 'fr' : 'en',
+        }));
+    final link = d is Map ? '${d['link'] ?? ''}' : '';
+    if (link.isNotEmpty) await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final fr = s.isFr;
+    final soft = TextStyle(color: BtwColors.inkSoft, height: 1.4);
+    final how = fr
+        ? [
+            'Vous créez un lien privé : Prospection → Préparer une clinique.',
+            'La clinique crée son compte sur cette page.',
+            'Elle choisit son logiciel : Between lui dit où est le bouton d’exportation, ou écrit pour elle la demande à envoyer au soutien du logiciel.',
+            'Elle dépose l’exportation (un zip, des fichiers ou un dossier). Between classe chaque dossier sous le bon patient. Vous ne voyez que les totaux.',
+          ]
+        : [
+            'You make a private link: Outreach → Set up a clinic.',
+            'The clinic makes its account on that page.',
+            'They pick their software: Between shows where its export button is, or writes the request to send to the software’s support.',
+            'They drop the export (one zip, files or a folder). Between files each chart under the right patient. You only see the counts.',
+          ];
+    const kinds = ['jane', 'cliniko', 'folders', 'xml'];
+    String kindLabel(String k) => switch (k) {
+          'jane' => 'Jane',
+          'cliniko' => 'Cliniko',
+          'folders' => fr ? 'Un dossier par patient' : 'A folder per patient',
+          _ => 'XML',
+        };
+    return ProPage(title: s.tIntegrations, children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(
+            fr
+                ? 'Voyez exactement ce que voit une clinique, avec des données d’exemple. Rien n’est enregistré : vous pouvez le montrer en rencontre.'
+                : 'See exactly what a clinic sees, with sample data. Nothing here is saved, so it’s safe to show in a meeting.',
+            style: soft),
+      ),
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(value: false, icon: const Icon(Icons.calendar_month_outlined), label: Text(fr ? 'Calendrier' : 'Calendar')),
+          ButtonSegment(value: true, icon: const Icon(Icons.folder_outlined), label: Text(fr ? 'Dossiers' : 'Patient files')),
+        ],
+        selected: {_files},
+        onSelectionChanged: (v) => setState(() => _files = v.first),
+      ),
+      const SizedBox(height: 12),
+      if (!_files) const ProCalendarHelp(),
+      if (_files) ...[
+        ProCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (var i = 0; i < how.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 22, child: Text('${i + 1}.', style: const TextStyle(fontWeight: FontWeight.w600))),
+                  Expanded(child: Text(how[i], style: const TextStyle(height: 1.4))),
+                ]),
+              ),
+            const SizedBox(height: 6),
+            Text(fr ? 'Lancer une exportation d’exemple :' : 'Run a sample export:',
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final k in kinds)
+                ChoiceChip(
+                  label: Text(kindLabel(k)),
+                  selected: _kind == k,
+                  onSelected: _busy ? null : (_) => _run(k),
+                ),
+            ]),
+            if (_d != null) ..._result(_d!, fr, soft),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => _openTest(fr),
+              icon: const Icon(Icons.science_outlined),
+              label: Text(fr ? 'Ouvrir la page de la clinique (test)' : 'Open the clinic’s page (test clinic)'),
+            ),
+          ]),
+        ),
+      ],
+    ]);
+  }
+
+  List<Widget> _result(Map<String, dynamic> d, bool fr, TextStyle soft) {
+    final files = (d['files'] as List? ?? const []).map((e) => '$e').toList();
+    final patients = (d['patients'] as List? ?? const []).whereType<Map>().toList();
+    final small = soft.copyWith(fontSize: 12);
+    return [
+      const SizedBox(height: 12),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(color: BtwColors.line),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(fr ? 'L’exportation de la clinique (${files.length} fichiers)' : 'The clinic’s export (${files.length} files)',
+              style: TextStyle(color: BtwColors.inkSoft, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          for (final f in files) Text('• $f', style: small),
+          const SizedBox(height: 10),
+          Text('→ Between', style: TextStyle(color: BtwColors.inkSoft, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          if (patients.isEmpty)
+            Text(
+                d['xml'] == true
+                    ? (fr
+                        ? 'Des fichiers XML seulement : Between ne les lit pas encore. La clinique voit un message lui demandant ses dossiers en PDF.'
+                        : 'XML files only: Between can’t read these yet. The clinic sees a message asking for its charts as PDFs.')
+                    : (fr ? 'Aucun dossier trouvé.' : 'No charts found.'),
+                style: const TextStyle(height: 1.4)),
+          for (final p in patients)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${p['name']}',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600, color: p['unnamed'] == true ? BtwColors.inkSoft : BtwColors.moss)),
+                for (final f in (p['files'] as List? ?? const []).whereType<Map>())
+                  Text(
+                      (f['notes'] as num? ?? 0) > 0
+                          ? (fr
+                              ? '${f['notes']} notes du tableur → 1 PDF (${f['file']})'
+                              : '${f['notes']} notes from the spreadsheet → 1 PDF (${f['file']})')
+                          : '${f['file']}',
+                      style: small),
+              ]),
+            ),
+          if (patients.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: BtwColors.mossLight, borderRadius: BorderRadius.circular(10)),
+              child: Text(
+                fr
+                    ? '${patients.length} patients, ${d['charts']} dossiers. ${(d['fromSheet'] as num? ?? 0) > 0 ? 'Les noms viennent de la liste dans l’exportation. ' : ''}Un fichier sans nom devient son propre patient « Sans nom » que la clinique peut renommer.'
+                    : '${patients.length} patients, ${d['charts']} charts. ${(d['fromSheet'] as num? ?? 0) > 0 ? 'Names come from the list inside the export. ' : ''}A file with no name becomes its own “Unnamed” patient the clinic can rename.',
+                style: const TextStyle(height: 1.4),
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(fr ? 'Ceci n’est qu’un aperçu : rien n’a été enregistré.' : 'This is only a preview: nothing was saved.', style: small),
+        ]),
+      ),
+    ];
   }
 }

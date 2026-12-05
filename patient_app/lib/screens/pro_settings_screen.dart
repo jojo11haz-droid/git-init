@@ -379,21 +379,21 @@ class _ProCalendarScreenState extends State<ProCalendarScreen> {
         },
       ),
       const SizedBox(height: 14),
-      const _CalendarHelp(),
+      const ProCalendarHelp(),
     ]);
   }
 }
 
 /// Where each booking software keeps its calendar link, matching the website's
 /// steps, and a demonstration with a sample calendar (nothing is saved).
-class _CalendarHelp extends StatefulWidget {
-  const _CalendarHelp();
+class ProCalendarHelp extends StatefulWidget {
+  const ProCalendarHelp({super.key});
 
   @override
-  State<_CalendarHelp> createState() => _CalendarHelpState();
+  State<ProCalendarHelp> createState() => _ProCalendarHelpState();
 }
 
-class _CalendarHelpState extends State<_CalendarHelp> {
+class _ProCalendarHelpState extends State<ProCalendarHelp> {
   static String? _remembered; // kept while the app is open
   String? _sw = _remembered;
   bool _loading = false;
