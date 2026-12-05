@@ -49,6 +49,8 @@
   .mailbox textarea{resize:vertical;line-height:1.45;}
   .hint-link{display:inline-block;font-size:13.5px;color:var(--moss);margin-top:4px;}
   .hint{font-size:13px;color:var(--ink-soft);margin:8px 0 0;}
+  .ainames{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:14px;line-height:1.45;color:var(--ink);cursor:pointer;}
+  .ainames input{margin-top:3px;flex:0 0 auto;width:17px;height:17px;}
   .hint a{color:var(--moss);}
   .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:6px;}
   @media (max-width:560px){ .grid2{grid-template-columns:minmax(0,1fr);} }
@@ -151,6 +153,7 @@
       <input type="file" id="file" multiple hidden>
       <input type="file" id="folder" webkitdirectory multiple hidden>
       <p class="hint"><a href="#" id="pickFolder" data-t="folderLink"></a></p>
+      <label class="ainames"><input type="checkbox" id="aiNames"> <span data-t="aiNames"></span></label>
       <div class="samples" id="samples" hidden>
         <b data-t="sampleH"></b>
         <div class="acts">
@@ -257,6 +260,7 @@
       s2p: 'Un zip, des PDF, un tableur de notes : tel quel, sans rien ouvrir. Plusieurs fichiers à la fois, c’est parfait.',
       dropB: 'Choisir les fichiers',
       folderLink: 'ou choisir un dossier entier',
+      aiNames: 'Nos patients ont accepté que l’IA de Between lise leurs fichiers. Between lit alors le nom du patient sur les dossiers dont le nom de fichier ne le dit pas (numérisations, photos), au lieu de les classer « Sans nom ».',
       dropS: function(mb){ return 'ou glissez-les ici · jusqu’à ' + mb + ' Mo par envoi'; },
       sending: function(p){ return 'Envoi… ' + p + ' %'; },
       packing: 'Préparation des fichiers…',
@@ -319,6 +323,7 @@
       s2p: 'A zip, PDFs, a spreadsheet of notes: as they came, without opening anything. Several files at once is fine.',
       dropB: 'Choose the files',
       folderLink: 'or choose a whole folder',
+      aiNames: 'Our patients agreed that Between’s AI can read their files. Between then reads the patient’s name on charts whose file name doesn’t say it (scans, photos), instead of filing them as “Unnamed”.',
       dropS: function(mb){ return 'or drag them here · up to ' + mb + ' MB per send'; },
       sending: function(p){ return 'Sending… ' + p + '%'; },
       packing: 'Getting the files ready…',
@@ -545,7 +550,7 @@
     $('done').hidden = true; $('drop').hidden = true; $('bar').hidden = false; $('barFill').style.width = '0';
     lastUploads = info ? info.uploads : 0;
     var x = new XMLHttpRequest();
-    x.open('POST', api + '/upload');
+    x.open('POST', api + '/upload' + ($('aiNames') && $('aiNames').checked ? '?ai=1' : ''));
     x.setRequestHeader('Content-Type', 'application/zip');
     x.setRequestHeader('X-Btw-Lang', lang);
     x.upload.onprogress = function(e){ if(e.lengthComputable){ var p = Math.round(e.loaded / e.total * 100); $('barFill').style.width = p + '%'; status(tr('sending')(p)); } };
