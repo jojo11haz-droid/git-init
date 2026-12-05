@@ -1745,6 +1745,9 @@
   .btw-saved-big{font-size:14px;color:var(--ink);line-height:1.35;}
   .btw-saved-big strong{color:var(--moss);}
   .btw-saved-break{font-size:11.5px;color:var(--ink-soft);margin-top:2px;line-height:1.4;}
+  .btw-needs.calm{border-color:var(--line);background:var(--panel);padding-top:10px;padding-bottom:10px;}
+  .btw-needs.calm .btw-today-head{margin-bottom:0;}
+  .btw-needs.calm .btw-needs-mail{margin-top:8px;}
   .btw-needs-empty{font-size:12.5px;color:var(--ink-soft);padding:2px 2px 4px;}
   .btw-needs-mail{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:12px;color:var(--ink-soft);cursor:pointer;line-height:1.4;}
   .btw-needs-mail input{margin-top:2px;accent-color:var(--moss);}
@@ -2868,9 +2871,9 @@
     font-size:10.5px;
     color:var(--ink-soft);
   }
-  /* The app note rides on the small print line instead of being its own pill. */
-  .btw-appsoon{color:var(--moss);font-weight:600;white-space:nowrap;}
-  .btw-appsoon::before{content:"·";margin-right:6px;color:var(--ink-soft);font-weight:400;}
+  /* The app note is a small tag under the small print: inline, it wrapped onto
+     its own line starting with a stray dot. */
+  .btw-appsoon{display:inline-block;color:var(--moss);font-weight:600;white-space:nowrap;background:var(--moss-light);border-radius:999px;padding:1px 9px;margin-top:4px;}
   /* A quiet text link, not a second pill under the buttons. */
   .btw-hero-solo-link{
     display:inline-flex;align-items:center;gap:6px;
@@ -14411,6 +14414,9 @@
     set('btwCaseloadDesc', patient
       ? t('Your own history and trends, updating each time you check in.')
       : t('Auto-updating as check-ins come in. Select a patient to see their timeline and trends.'));
+    // The explanation is for a first look: once a professional has clients, it goes.
+    const cdesc = document.getElementById('btwCaseloadDesc');
+    if(cdesc) cdesc.style.display = (!patient && (state.patients || []).length) ? 'none' : '';
     set('btwOpenData', patient ? t('View my data & AI settings') : t('View patient data & AI settings'));
     // Document upload is clinician-only: hide the Documents entry for patients.
     const docsBtn0 = document.getElementById('btwOpenDocs'); if(docsBtn0) docsBtn0.style.display = patient ? 'none' : 'inline-flex';
@@ -20414,6 +20420,8 @@
     const controls = document.getElementById('btwCaseloadControls');
     const el = document.getElementById('btwCaseloadSummary');
     if(!controls || !el) return;
+    const cdesc = document.getElementById('btwCaseloadDesc');
+    if(cdesc && !isPatient()) cdesc.style.display = state.patients.length ? 'none' : '';
     if(!state.patients.length){ controls.style.display = 'none'; return; }
     controls.style.display = 'flex';
     // Search shows as soon as there is more than one person to pick between.
@@ -20429,9 +20437,8 @@
     if(totalNew>0){
       bits.push('<strong>'+totalNew+'</strong> '+esc(t('new')+' '+(totalNew===1?t('check-in'):t('check-ins'))
         +' ('+t('across')+' '+active.length+' '+(active.length===1?t('patient'):t('patients'))+')'));
-    } else if(flagged===0){
-      bits.push(esc(t('All caught up, nothing new.')));
     }
+    // "Nothing new" is already said in the greeting above, so it isn't repeated here.
     const cap = caseloadCap();
     if(cap != null){
       const used = state.patients.filter(p=>!p.left_at).length;
@@ -21190,13 +21197,11 @@
     var fr = curLang === 'fr';
     var items = d.items || [];
     var title = document.getElementById('btwNeedsTitle'); if(title) title.textContent = t('Needs you today');
-    var cnt = document.getElementById('btwNeedsCount'); if(cnt) cnt.textContent = items.length ? (items.length + ' ' + (items.length === 1 ? t('person') : t('people'))) : '';
+    var cnt = document.getElementById('btwNeedsCount'); if(cnt) cnt.textContent = items.length ? (items.length + ' ' + (items.length === 1 ? t('person') : t('people'))) : (fr ? 'personne pour l’instant' : 'nobody right now');
     var list = document.getElementById('btwNeedsList'); list.innerHTML = '';
-    if(!items.length){
-      var e = document.createElement('div'); e.className = 'btw-needs-empty';
-      e.textContent = t("Nobody needs you right now. Everyone's checking in fine.");
-      list.appendChild(e);
-    }
+    // Nobody to see: one calm line instead of a red card saying so.
+    card.classList.toggle('calm', !items.length);
+    list.style.display = items.length ? '' : 'none';
     items.forEach(function(it){
       var p = (state.patients||[]).find(function(x){ return x.id === it.id; });
       var row = document.createElement('button'); row.type = 'button'; row.className = 'btw-today-row';
