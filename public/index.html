@@ -796,6 +796,10 @@
   .btw-cal-steps{margin:10px 0 6px;padding-left:20px;font-size:13px;line-height:1.5;color:var(--ink);}
   .btw-cal-steps li{margin:4px 0;}
   #btwCalDemo{margin-top:10px;}
+  .btw-mfa-qr{background:#fff;border-radius:12px;padding:10px;width:212px;max-width:100%;margin:0 auto 10px;border:1px solid var(--line);}
+  .btw-mfa-qr svg{display:block;width:100%;height:auto;}
+  .btw-mfa-qr[hidden],.btw-mfa-open[hidden]{display:none;}
+  .btw-mfa-open{display:block;text-align:center;text-decoration:none;margin-bottom:6px;}
   .btw-cal-demo[hidden],.btw-cal-steps[hidden],#btwIntFiles[hidden],#btwIntCal[hidden]{display:none;}
   .btw-int-lbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin:4px 0 6px;}
   .btw-int-sel{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:14px;margin-bottom:8px;}
@@ -4059,7 +4063,10 @@
         <button class="btw-modal-continue" id="btwMfaEnrollBtn">Set up two-factor</button>
       </div>
       <div id="btwMfaEnrollStep" style="display:none;">
-        <div style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin-bottom:10px;">In your authenticator app, choose <strong>"Enter a setup key"</strong> and paste this secret (account name: your Between email):</div>
+        <div id="btwMfaScanTxt" style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin-bottom:10px;"></div>
+        <div id="btwMfaQr" class="btw-mfa-qr" hidden></div>
+        <a id="btwMfaOpen" class="btw-modal-continue secondary btw-mfa-open" href="#" hidden></a>
+        <div id="btwMfaKeyTxt" style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin:10px 0;"></div>
         <div id="btwMfaSecret" style="font-family:var(--font-mono);font-size:15px;letter-spacing:.06em;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:12px;word-break:break-all;color:var(--moss);"></div>
         <div class="btw-form-field">
           <label>Enter the 6-digit code the app shows</label>
@@ -16153,6 +16160,26 @@
     try{
       const data = await api('POST', '/api/auth/mfa/enroll');
       document.getElementById('btwMfaSecret').textContent = data.secret;
+      // A QR code to scan, a one-tap link on a phone, and the key to type in.
+      const fr = curLang === 'fr', qrBox = document.getElementById('btwMfaQr'), open = document.getElementById('btwMfaOpen');
+      const touch = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+      const rows = Array.isArray(data.qr) ? data.qr : null;
+      if(rows && rows.length){
+        const n = rows.length; let d = '';
+        rows.forEach((r, y) => { for(let x = 0; x < n; x++) if(r[x] === '1') d += 'M' + x + ' ' + y + 'h1v1h-1z'; });
+        qrBox.innerHTML = '<svg viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges" role="img" aria-label="' + (fr ? 'Code QR de configuration' : 'Setup QR code') + '"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path fill="#000" d="' + d + '"/></svg>';
+      }
+      qrBox.hidden = !rows;
+      open.hidden = !(touch && data.otpauthUrl);
+      if(data.otpauthUrl) open.href = data.otpauthUrl;
+      open.textContent = fr ? 'Ouvrir dans mon application d’authentification' : 'Open in my authenticator app';
+      document.getElementById('btwMfaScanTxt').textContent = rows
+        ? (fr ? 'Avec votre application d’authentification (Google Authenticator, Microsoft Authenticator, 1Password…), touchez + et balayez ce code QR.' : 'In your authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…), tap + and scan this QR code.')
+          + (touch ? (fr ? ' Sur ce téléphone? Touchez plutôt le bouton ci-dessous.' : ' On this phone? Tap the button below instead.') : '')
+        : (fr ? 'Dans votre application d’authentification (Google Authenticator, 1Password…) :' : 'In your authenticator app (Google Authenticator, 1Password…):');
+      document.getElementById('btwMfaKeyTxt').textContent = fr
+        ? (rows ? 'Ou choisissez « Entrer une clé de configuration » et collez cette clé (nom du compte : votre courriel Between). Gardez-la en lieu sûr : elle permet d’ajouter votre compte sur un nouveau téléphone.' : 'Choisissez « Entrer une clé de configuration » et collez cette clé (nom du compte : votre courriel Between). Gardez-la en lieu sûr.')
+        : (rows ? 'Or choose “Enter a setup key” and paste this key (account name: your Between email). Keep it somewhere safe: it lets you add your account to a new phone.' : 'Choose “Enter a setup key” and paste this key (account name: your Between email). Keep it somewhere safe.');
       document.getElementById('btwMfaStatusOff').style.display = 'none';
       document.getElementById('btwMfaEnrollStep').style.display = '';
     }catch(err){ alert(err.message); }
