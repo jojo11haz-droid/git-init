@@ -5955,9 +5955,13 @@ app.post('/api/setup/:token/account', requireDb, signupLimiter, async (req, res)
 });
 
 // Open the export and file each chart. Runs after the upload is answered.
-async function processClinicExport(setup, buf) {
-  let charts = 0, skipped = 0, dupes = 0, newPeople = 0;
-  let state = { people: {}, firsts: {}, info: {}, seen: [] };
+// readNames: the clinic ticked that its patients agreed to Between's AI reading
+// their files, so a chart with no name in its file name (a scan, a photo) gets
+// the patient's name read from the chart itself (extractChartPatientName).
+const SETUP_AI_NAME_MAX = 300; // AI reads per upload, at most
+async function processClinicExport(setup, buf, { readNames = false } = {}) {
+  let charts = 0, skipped = 0, dupes = 0, newPeople = 0, aiReads = 0;
+  let state = { people: {}, firsts: {}, info: {}, seen: [], ai: {} };
   try {
     let entries;
     try { entries = exportEntries(buf); }
@@ -5972,7 +5976,7 @@ async function processClinicExport(setup, buf) {
     // What earlier parts made: the same person reuses their patient (unless the
     // clinic removed them since), and a chart already received is skipped.
     const saved = await getClinicSetupImportState(setup.id);
-    state = { people: saved.people || {}, firsts: saved.firsts || {}, info: saved.info || {}, seen: saved.seen || [] };
+    state = { people: saved.people || {}, firsts: saved.firsts || {}, info: saved.info || {}, seen: saved.seen || [], ai: saved.ai || {} };
     const alive = await activePatientIds(setup.clinician_id, Object.values(state.people));
     for (const [k, id] of Object.entries(state.people)) if (!alive.has(id)) delete state.people[k];
     const seen = new Set(state.seen);
@@ -5986,6 +5990,30 @@ async function processClinicExport(setup, buf) {
       const mime = chartMime(p.entry.name);
       if (!data || !data.length || !mime) { skipped++; continue; }
       const hash = crypto.createHash('sha256').update(data).digest('hex').slice(0, 24);
+      // No name in the file name: read it on the chart (once per file, kept in
+      // the import state so a part sent again isn't read twice). A name that
+      // fits one person already in this import joins them; otherwise it's a
+      // new person under that first name.
+      if (!p.key && readNames) {
+        let r = state.ai[hash];
+        if (r === undefined && aiReads < SETUP_AI_NAME_MAX) {
+          aiReads++;
+          // A failed read isn't remembered, so sending the file again retries it.
+          try { r = await extractChartPatientName(data, mime); state.ai[hash] = r && r.first ? r : 0; } catch (_) { r = null; }
+        }
+        if (r && r.first) {
+          const f = r.first.toLowerCase(), li = String(r.lastInitial || '').toLowerCase();
+          const known = [...new Set([...plan.map(q => q.key), ...Object.keys(state.info), ...Object.keys(state.people)])]
+            .filter(k => k && !k.startsWith('#') && k.split(' ')[0] === f && (!li || (k.split(' ')[1] || '').charAt(0) === li));
+          if (known.length === 1) {
+            const k = known[0], q = plan.find(x => x.key === k), inf = state.info[k];
+            p.key = k; p.first = (q && q.first) || (inf && inf.first) || r.first; p.last = (q && q.last) || (inf && inf.last) || r.lastInitial || '';
+          } else {
+            p.key = (f + ' ' + li).trim(); p.first = r.first; p.last = r.lastInitial || '';
+          }
+          if (!names[p.key]) names[p.key] = p.first;
+        }
+      }
       // The same file for the same person twice (a part sent again) is kept
       // once. Identical files for different people (a blank consent form in
       // every folder) are each kept.
@@ -6042,7 +6070,8 @@ app.post('/api/setup/:token/upload', requireDb, setupLookupLimiter,
       if (!s.clinician_id) return res.status(409).json({ error: 'Make your account first, just above.' });
       if (!(await startClinicSetupUpload(s.id))) return res.status(409).json({ error: 'A file is already being opened. Wait a minute and try again.' });
       const buf = req.body;
-      setImmediate(() => { processClinicExport(s, buf); });
+      const readNames = req.query.ai === '1';
+      setImmediate(() => { processClinicExport(s, buf, { readNames }); });
       res.status(202).json({ ok: true });
     } catch (err) {
       console.error('Error receiving clinic export:', err);

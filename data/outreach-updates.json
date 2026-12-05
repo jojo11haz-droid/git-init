@@ -11346,5 +11346,8 @@
 {"id": "psycho-mariam-cervantes-beyra", "add": true, "name": "Mariam Cervantes Beyra", "contact": "Mariam Cervantes Beyra (Clinical psychologist, autism and child mental health)", "profession": "psycho", "city": "Montreal, QC", "lang": "en", "note": "LinkedIn: connected Dec 4. No email on file, so LinkedIn is the way to reach her."},
 {"id": "psycho-mariam-cervantes-beyra", "li_ok": "2026-12-04"},
 {"id": "psy-beaches-therapy-group", "li_ok": "2026-12-04", "note": "LinkedIn: Laura connected Dec 4. Also in the Apollo sequence (EN): keep the LinkedIn message light."},
-{"id": "psy-centre-therapeutique-boreal", "li_ok": "2026-12-04", "note": "LinkedIn: Audrey-Ann connected Dec 4. Apollo sends her email follow-ups."}
+{"id": "psy-centre-therapeutique-boreal", "li_ok": "2026-12-04", "note": "LinkedIn: Audrey-Ann connected Dec 4. Apollo sends her email follow-ups."},
+{"id": "psycho-services-consultoption", "status": "not_interested", "note": "Replied « non merci » Dec 2 to the second email. Apollo stopped the sequence. Don't contact again."},
+{"id": "physio-orthaction", "status": "replied", "note": "Dec 3: \"Not for now\": hasn't talked to his business partner yet, maybe early 2027. Check back in mid-January, no follow-up before then."},
+{"id": "team-club-de-soccer-le-boreal-d-alma-chartier", "note": "Email bounced Dec 4: direction@socceralma.com doesn't accept mail (server refused it). Reach by phone (418-668-2111) or find another address."}
 ]
