@@ -5628,6 +5628,34 @@ app.get('/api/admin/clinic-setups/sample/:kind', requireDb, requireAuth, require
   res.send(sampleExport(kind));
 });
 
+// The owner's "Integrations demo": a sample clinic export read the same way
+// as a real one, showing which patient each file would go to. Nothing saved.
+app.post('/api/admin/integrations/import-demo', requireDb, requireAuth, requireSiteOwner, (req, res) => {
+  try {
+    const kind = ['jane', 'cliniko', 'folders', 'xml'].includes(req.body && req.body.kind) ? req.body.kind : 'jane';
+    const buf = sampleExport(kind);
+    const all = unzipEntries(buf, { all: true });
+    const { plan, fromSheet } = planImport(exportEntries(buf));
+    const names = displayNames(plan);
+    const fr = req.get('X-Btw-Lang') === 'fr';
+    const groups = new Map();
+    let unnamed = 0;
+    for (const p of plan) {
+      const key = p.key || ('#u' + (++unnamed));
+      if (!groups.has(key)) groups.set(key, { name: p.key ? names[p.key] : (fr ? 'Sans nom ' : 'Unnamed ') + unnamed, unnamed: !p.key, files: [] });
+      groups.get(key).files.push({ file: p.entry.path || p.entry.name, notes: p.notes || 0 });
+    }
+    res.json({
+      kind,
+      files: all.map(e => e.path || e.name).filter(n => n && !n.endsWith('/')),
+      patients: [...groups.values()],
+      charts: plan.length,
+      fromSheet,
+      xml: !plan.length && all.some(e => /\.xml$/i.test(e.name))
+    });
+  } catch (err) { console.error('Error running the import demo:', err); res.status(500).json({ error: 'Could not load this page.' }); }
+});
+
 app.get('/api/admin/clinic-setups/:id/results', requireDb, requireAuth, requireSiteOwner, async (req, res) => {
   try {
     const s = await getClinicSetup(req.params.id);
