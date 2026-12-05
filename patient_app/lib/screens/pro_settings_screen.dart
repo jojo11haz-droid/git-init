@@ -485,7 +485,7 @@ class _ProCalendarHelpState extends State<ProCalendarHelp> {
     String result(Map l) {
       final r = '${l['result']}';
       if (r == 'cancelled') return fr ? 'Annulé : ignoré' : 'Cancelled: skipped';
-      if (r == 'other') return fr ? 'Pas un client : ignoré' : 'Not a client: skipped';
+      if (r == 'other') return fr ? 'Pas dans votre liste : ignoré' : 'Not on your list: skipped';
       final day = '${l['day']}';
       if (day == today) return '${l['who']} · ${fr ? 'En clinique aujourd’hui' : 'In clinic today'}';
       return '${l['who']} · ${fr ? 'prochaine séance' : 'next session'} ${_day(day, today, fr)}';
@@ -532,13 +532,13 @@ class _ProCalendarHelpState extends State<ProCalendarHelp> {
             decoration: BoxDecoration(color: BtwColors.mossLight, borderRadius: BorderRadius.circular(10)),
             child: Text(
               '${fr ? 'En clinique aujourd’hui : ' : 'In clinic today: '}${names.isEmpty ? '—' : names.join(', ')}\n'
-              '${fr ? 'Chaque client a sa prochaine séance réglée automatiquement, et tout se met à jour toutes les quelques heures.' : 'Each client’s next session is set for you, and it all refreshes every few hours.'}',
+              '${fr ? 'Chaque personne a sa prochaine séance réglée automatiquement, et tout se met à jour toutes les quelques heures.' : 'Each person’s next session is set for you, and it all refreshes every few hours.'}',
               style: const TextStyle(height: 1.4),
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            '${d['sample'] == true ? (fr ? 'Noms d’exemple : ajoutez vos clients pour le voir avec votre propre liste. ' : 'Sample names: add your clients to see it with your own list. ') : ''}'
+            '${d['sample'] == true ? (fr ? 'Noms d’exemple : ajoutez des personnes à votre liste pour le voir avec vos propres noms. ' : 'Sample names: add people to your list to see it with your own names. ') : ''}'
             '${fr ? 'Ceci n’est qu’un aperçu : rien n’a été modifié.' : 'This is only a preview: nothing was changed.'}',
             style: soft.copyWith(fontSize: 12),
           ),

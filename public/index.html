@@ -800,6 +800,12 @@
   .btw-owner-mfa[hidden]{display:none;}
   .btw-link-btn{background:none;border:0;padding:0;color:var(--moss);text-decoration:underline;cursor:pointer;font:inherit;}
   .btw-link-btn[hidden]{display:none;}
+  .btw-cal-help[hidden]{display:none;}
+  .btw-cal-num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--moss);color:#fff;font-size:11.5px;font-weight:700;margin-right:8px;flex:0 0 auto;}
+  .btw-cal-swlbl{display:flex;align-items:center;}
+  .btw-cal-help .btw-cal-form{margin-bottom:10px;}
+  .btw-cal-help .btw-cal-swlbl{margin:14px 0 6px;}
+  .btw-cal-help .btw-cal-swlbl:first-child{margin-top:4px;}
   .btw-mfa-codes{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:var(--panel);}
   .btw-mfa-codes[hidden]{display:none;}
   .btw-mfa-codes p{font-size:12.5px;color:var(--ink-soft);line-height:1.55;margin:4px 0 8px;}
@@ -3930,12 +3936,13 @@
       <div class="btw-data-sec" id="btwCalSec">
         <div class="btw-data-h">Your calendar, automatically</div>
         <div class="btw-cal-status" id="btwCalStatus">Paste the private calendar link from your booking software once. Between then sets each client’s next session by itself, so “In clinic today” fills every morning.</div>
-        <form class="btw-cal-form" id="btwCalForm"><input id="btwCalUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… or webcal://…" aria-label="Calendar link"><button type="submit" class="btw-send" id="btwCalConnect">Connect calendar</button></form>
         <div class="btw-cal-acts" id="btwCalActs" hidden><button type="button" class="btw-docs-btn" id="btwCalRefresh">Refresh now</button><button type="button" class="btw-docs-btn" id="btwCalDisconnect">Disconnect</button></div>
-        <div class="btw-cal-help">
-          <label class="btw-cal-swlbl" for="btwCalSw" id="btwCalSwLbl">Where’s my calendar link? Pick your software:</label>
+        <div class="btw-cal-help" id="btwCalHelp">
+          <label class="btw-cal-swlbl" for="btwCalSw"><span class="btw-cal-num">1</span><span id="btwCalSwLbl">Pick your booking software</span></label>
           <select id="btwCalSw"></select>
           <ol class="btw-cal-steps" id="btwCalSteps" hidden></ol>
+          <label class="btw-cal-swlbl" for="btwCalUrl"><span class="btw-cal-num">2</span><span id="btwCalUrlLbl">Paste the calendar link here</span></label>
+          <form class="btw-cal-form" id="btwCalForm"><input id="btwCalUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… or webcal://…" aria-label="Calendar link"><button type="submit" class="btw-send" id="btwCalConnect">Connect calendar</button></form>
           <button type="button" class="btw-docs-btn" id="btwCalDemo">▶ See how it works with a sample calendar</button>
           <div class="btw-cal-demo" id="btwCalDemoBox" hidden></div>
         </div>
@@ -18684,13 +18691,15 @@
     };
     ov.addEventListener('click', function(e){
       const b = e.target.closest('[data-welcome]'); if(!b) return;
+      // They chose something to do: the tour waits for their next visit.
+      window._btwTourLater = true;
       ov.style.display = 'none';
       const click = function(id){ const x = document.getElementById(id); if(x) x.click(); };
       const w = b.getAttribute('data-welcome');
       if(w === 'list') click('btwImportFile');
       else if(w === 'charts'){ if(window.btwOpenCharts) window.btwOpenCharts(); }
       else if(w === 'add') click('btwAddPatient');
-      else if(w === 'cal'){ click('btwDataBtn'); setTimeout(function(){ const u = document.getElementById('btwCalUrl'); if(u) u.focus(); }, 150); }
+      else if(w === 'cal'){ if(window.btwOpenCalendar) window.btwOpenCalendar(); else click('btwDataBtn'); }
     });
   })();
 
@@ -19283,6 +19292,9 @@
       if(!calStatus) return;
       const on = !!(v && v.connected);
       calForm.hidden = on; calActs.hidden = !on;
+      // Connected: the two setup steps give way to the status and its buttons.
+      const help = document.getElementById('btwCalHelp'); if(help) help.hidden = on;
+      if(state.me && (v || !err)) state.me.cal_feed_host = on ? (v.host || 'calendar') : null;
       calStatus.classList.toggle('err', !!err);
       if(!on){ calStatus.textContent = err || t(calIntro); return; }
       const when = v.syncedAt ? new Date(v.syncedAt).toLocaleString(curLang === 'fr' ? 'fr-CA' : 'en-CA', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
@@ -19297,7 +19309,7 @@
     // help pages). The link has to show the client's first name: that's how
     // Between knows who each visit is for.
     const GSECRET = { en: 'In Google Calendar on a computer: Settings, your calendar, then “Secret address in iCal format”. Copy it.', fr: 'Dans Google Agenda sur un ordinateur : Paramètres, votre agenda, puis « Adresse secrète au format iCal ». Copiez-la.' };
-    const PASTE = { en: 'Paste it in the box above and tap Connect calendar.', fr: 'Collez-le dans la case ci-dessus et touchez Connecter le calendrier.' };
+    const PASTE = { en: 'Paste it in step 2 below and tap Connect calendar.', fr: 'Collez-le à l’étape 2 ci-dessous et touchez Connecter le calendrier.' };
     const CAL_SW = [
       ['jane', 'Jane', { en: ['In Jane, open your staff profile and find the calendar subscription link (iCal).', 'Under Privacy & Sharing, let the link show patient names: Between matches each visit by first name.', 'Copy the link.'], fr: ['Dans Jane, ouvrez votre profil d’employé et trouvez le lien d’abonnement au calendrier (iCal).', 'Sous Confidentialité et partage, permettez que le lien affiche le nom des patients : Between associe chaque visite par prénom.', 'Copiez le lien.'] }],
       ['cliniko', 'Cliniko', { en: ['In Cliniko, go to Settings and connect Cliniko to an external calendar. Cliniko gives you a calendar link.', 'In Settings, Patient privacy, choose to show the first name in the external calendar.', 'Copy the link.'], fr: ['Dans Cliniko, allez dans Settings et connectez Cliniko à un calendrier externe. Cliniko vous donne un lien de calendrier.', 'Dans Settings, Patient privacy, choisissez d’afficher le prénom dans le calendrier externe.', 'Copiez le lien.'] }],
@@ -19321,7 +19333,8 @@
     function paintCalHelp(){
       if(!calSw) return;
       const fr = curLang === 'fr', L = fr ? 'fr' : 'en', cur = calSw.value;
-      document.getElementById('btwCalSwLbl').textContent = fr ? 'Où est mon lien de calendrier ? Choisissez votre logiciel :' : 'Where’s my calendar link? Pick your software:';
+      document.getElementById('btwCalSwLbl').textContent = fr ? 'Choisissez votre logiciel de rendez-vous' : 'Pick your booking software';
+      const ul = document.getElementById('btwCalUrlLbl'); if(ul) ul.textContent = fr ? 'Collez le lien du calendrier ici' : 'Paste the calendar link here';
       document.getElementById('btwCalDemo').textContent = fr ? '▶ Voir comment ça marche avec un calendrier d’exemple' : '▶ See how it works with a sample calendar';
       const ph = document.getElementById('btwCalPrivH'); if(ph) ph.textContent = fr ? 'Ce que Between lit, et confidentialité' : 'What Between reads, and privacy';
       calSw.innerHTML = calOptions(cur, fr);
@@ -19330,6 +19343,16 @@
       if(sw) calSteps.innerHTML = calStepsHtml(cur, L);
       try { if(cur) localStorage.setItem('btw_cal_sw', cur); } catch(e){}
     }
+    // Opens Import & export at the calendar, ready for step 1. Used by the
+    // welcome window, the first-run card and an empty "In clinic today".
+    window.btwOpenCalendar = function(){
+      const d = document.getElementById('btwDataBtn'); if(d) d.click();
+      setTimeout(function(){
+        const sec = document.getElementById('btwCalSec'); if(sec) sec.scrollIntoView({ block:'start' });
+        const target = (calSw && !calSw.value) ? calSw : document.getElementById('btwCalUrl');
+        if(target) try { target.focus({ preventScroll:true }); } catch(e){}
+      }, 150);
+    };
     if(calSw){
       try { calSw.value = localStorage.getItem('btw_cal_sw') || ''; } catch(e){}
       calSw.addEventListener('change', paintCalHelp);
@@ -19340,12 +19363,12 @@
       const loc = fr ? 'fr-CA' : 'en-CA';
       const dayLbl = iso => iso === d.today ? (fr ? 'Aujourd’hui' : 'Today') : new Date(iso + 'T12:00:00').toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' });
       const res = l => l.result === 'cancelled' ? '<span class="res skip">' + esc(fr ? 'Annulé : ignoré' : 'Cancelled: skipped') + '</span>'
-        : l.result === 'other' ? '<span class="res skip">' + esc(fr ? 'Pas un client : ignoré' : 'Not a client: skipped') + '</span>'
+        : l.result === 'other' ? '<span class="res skip">' + esc(fr ? 'Pas dans votre liste : ignoré' : 'Not on your list: skipped') + '</span>'
         : '<span class="res ok">' + esc(l.who) + ' · ' + esc(l.day === d.today ? (fr ? 'En clinique aujourd’hui' : 'In clinic today') : (fr ? 'prochaine séance ' : 'next session ') + dayLbl(l.day)) + '</span>';
       return '<h4>' + esc(fr ? 'Votre calendrier de clinique' : 'Your clinic calendar') + ' → Between</h4>' +
         d.lines.map(l => '<div class="row"><div class="ev">' + esc(l.title) + '<small>' + esc(dayLbl(l.day) + ' · ' + l.time) + '</small></div><div class="arrow">→</div>' + res(l) + '</div>').join('') +
-        '<div class="sum"><b>' + esc(fr ? 'En clinique aujourd’hui : ' : 'In clinic today: ') + '</b>' + esc(d.todayNames.join(', ') || '—') + '<br>' + esc(fr ? 'Chaque client a sa prochaine séance réglée automatiquement, et tout se met à jour toutes les quelques heures.' : 'Each client’s next session is set for you, and it all refreshes every few hours.') + '</div>' +
-        '<div class="note">' + esc((d.sample ? (fr ? 'Noms d’exemple : ajoutez vos clients pour le voir avec votre propre liste. ' : 'Sample names: add your clients to see it with your own list. ') : '') + (fr ? 'Ceci n’est qu’un aperçu : rien n’a été modifié.' : 'This is only a preview: nothing was changed.')) + '</div>';
+        '<div class="sum"><b>' + esc(fr ? 'En clinique aujourd’hui : ' : 'In clinic today: ') + '</b>' + esc(d.todayNames.join(', ') || '—') + '<br>' + esc(fr ? 'Chaque personne a sa prochaine séance réglée automatiquement, et tout se met à jour toutes les quelques heures.' : 'Each person’s next session is set for you, and it all refreshes every few hours.') + '</div>' +
+        '<div class="note">' + esc((d.sample ? (fr ? 'Noms d’exemple : ajoutez des personnes à votre liste pour le voir avec vos propres noms. ' : 'Sample names: add people to your list to see it with your own names. ') : '') + (fr ? 'Ceci n’est qu’un aperçu : rien n’a été modifié.' : 'This is only a preview: nothing was changed.')) + '</div>';
     }
     const calDemo = document.getElementById('btwCalDemo'), calDemoBox = document.getElementById('btwCalDemoBox');
     if(calDemo) calDemo.addEventListener('click', async function(){
@@ -20462,8 +20485,15 @@
       var tt = document.getElementById('btwTodayTitle'); if(tt) tt.textContent = t('In clinic today');
       var cn = document.getElementById('btwTodayCount'); if(cn) cn.textContent = '';
       var ls = document.getElementById('btwTodayList');
-      ls.innerHTML = '<div class="btw-today-empty">' + esc(t('No one on today’s schedule yet. Fill it from your schedule, or set a next-session date on someone.')) + ' <button type="button" class="btw-today-fill">' + esc(t('Fill today from a schedule')) + '</button></div>';
-      var fb = ls.querySelector('.btw-today-fill'); if(fb) fb.addEventListener('click', function(){ var b = document.getElementById('btwScheduleBtn'); if(b) b.click(); });
+      var calOn = !!(state.me && state.me.cal_feed_host);
+      var fr0 = curLang === 'fr';
+      ls.innerHTML = '<div class="btw-today-empty">' + esc(calOn
+          ? (fr0 ? 'Personne à votre horaire aujourd’hui.' : 'No one on today’s schedule.')
+          : (fr0 ? 'Connectez le calendrier de votre logiciel de rendez-vous une fois, et cette liste se remplit seule chaque matin.' : 'Connect your booking software’s calendar once, and this list fills itself every morning.'))
+        + (calOn ? '' : ' <button type="button" class="btw-today-fill btw-today-cal">' + esc(fr0 ? 'Connecter mon calendrier' : 'Connect my calendar') + '</button>')
+        + ' <button type="button" class="btw-today-fill btw-today-file">' + esc(fr0 ? 'Ou utiliser un fichier d’horaire' : 'Or use a schedule file') + '</button></div>';
+      var cb = ls.querySelector('.btw-today-cal'); if(cb) cb.addEventListener('click', function(){ if(window.btwOpenCalendar) window.btwOpenCalendar(); });
+      var fb = ls.querySelector('.btw-today-file'); if(fb) fb.addEventListener('click', function(){ var b = document.getElementById('btwScheduleBtn'); if(b) b.click(); });
       return;
     }
     var rank = { high:0, mid:1, good:2, none:3 };
@@ -22675,6 +22705,7 @@
       + '<div class="btw-onboard-bring-btns">'
       + '<button type="button" class="btw-onboard-btn" id="btwOnboardImport">' + esc(t('Import from a list or schedule')) + '</button>'
       + '<button type="button" class="btw-onboard-btn" id="btwOnboardCharts">' + esc(t('Import patient charts')) + '</button>'
+      + '<button type="button" class="btw-onboard-btn" id="btwOnboardCal">' + esc(curLang === 'fr' ? 'Connecter mon calendrier' : 'Connect my calendar') + '</button>'
       + '</div>'
       + '<div class="btw-onboard-foot" style="margin-top:8px;">' + esc(t('Use the export from your booking software (CSV, Excel or calendar file), a PDF or a photo. Only first names and dates are kept.')) + ' '
       + esc(t('Taking data out is just as easy: "Export patient list" downloads everything as a spreadsheet, anytime.')) + '</div>'
@@ -22732,6 +22763,7 @@
       const ob = document.getElementById('btwOnboardAdd');
       if(ob) ob.addEventListener('click', function(){ const b = document.getElementById('btwAddPatient'); if(b) b.click(); });
       const oc = document.getElementById('btwOnboardCharts'); if(oc) oc.addEventListener('click', function(){ if(window.btwOpenCharts) window.btwOpenCharts(); });
+      const ocal = document.getElementById('btwOnboardCal'); if(ocal) ocal.addEventListener('click', function(){ if(window.btwOpenCalendar) window.btwOpenCalendar(); });
       [['btwOnboardImport', 'btwImportFile']].forEach(function(pr){
         const x = document.getElementById(pr[0]); if(x) x.addEventListener('click', function(){ const f = document.getElementById(pr[1]); if(f) f.click(); });
       });
@@ -24013,6 +24045,24 @@
       if(returningAccount()){ try{ localStorage.setItem('btw_tour_v2','done'); localStorage.setItem('btw_whatsnew_2611','done'); }catch(e){} rememberTourSeen(); return; }
       if(state.me && typeof needsVerification === 'function' && needsVerification()) return;
       if(!viewProduct || !viewProduct.classList.contains('active')) return;
+      // The welcome window comes first: never open the tour on top of it.
+      // Once it closes, start only if nothing else opened (they picked
+      // "Import a list", say); otherwise it waits for their next visit.
+      const wel = document.getElementById('btwProWelcome');
+      if(wel && wel.style.display === 'flex'){
+        if(!wel._tourWait){
+          wel._tourWait = new MutationObserver(function(){
+            if(wel.style.display === 'flex') return;
+            wel._tourWait.disconnect(); wel._tourWait = null;
+            setTimeout(function(){
+              const busy = [...document.querySelectorAll('.btw-modal-overlay')].some(function(o){ return getComputedStyle(o).display !== 'none'; });
+              if(!busy && !window._btwTourLater) window.btwMaybeStartTour();
+            }, 500);
+          });
+          wel._tourWait.observe(wel, { attributes:true, attributeFilter:['style'] });
+        }
+        return;
+      }
       let done = false, seenNew = false;
       try{ done = localStorage.getItem('btw_tour_v2') === 'done'; seenNew = localStorage.getItem('btw_whatsnew_2611') === 'done'; }catch(e){}
       if(!done){ start(); return; }
