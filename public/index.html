@@ -3239,6 +3239,9 @@
   .btw-chart-row .fn{font-size:12.5px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .btw-chart-row input[type=text],.btw-chart-row select{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;background:var(--panel,#fff);color:var(--ink);}
   .btw-chart-row .st{grid-column:1 / -1;font-size:12px;}
+  .btw-chart-row .ai{grid-column:1 / -1;font-size:12px;color:var(--moss);}
+  .btw-chart-row .ai.miss{color:var(--ink-soft);}
+  .btw-chart-row .ai-btn{grid-column:1 / -1;justify-self:start;background:none;border:0;padding:0;color:var(--moss);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;}
   .btw-chart-row .st.ok{color:var(--moss);} .btw-chart-row .st.err{color:var(--clay);}
   .btw-chart-step{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
   .btw-chart-step b{display:block;font-size:14px;margin-bottom:4px;color:var(--ink);}
@@ -18739,9 +18742,14 @@
       return v.length >= 2 ? v.charAt(0).toUpperCase() + v.slice(1) : '';
     }
     function active(){ return (state.patients || []).filter(function(p){ return !p.left_at; }); }
-    function matchFor(name){
+    function matchFor(name, lastInitial){
       const k = String(name || '').trim().toLowerCase(); if(!k) return '';
-      const hits = active().filter(function(p){ return String(p.display_name || '').trim().split(/\s+/)[0].toLowerCase() === k; });
+      let hits = active().filter(function(p){ return String(p.display_name || '').trim().split(/\s+/)[0].toLowerCase() === k; });
+      // Two people with this first name ("Maya R." and "Maya C."): the initial decides.
+      if(hits.length > 1 && lastInitial){
+        const li = String(lastInitial).charAt(0).toLowerCase();
+        hits = hits.filter(function(p){ const w = String(p.display_name || '').trim().split(/\s+/)[1] || ''; return w.charAt(0).toLowerCase() === li; });
+      }
       return hits.length === 1 ? hits[0].id : '';
     }
     function options(sel){
@@ -18759,7 +18767,7 @@
         return '<div class="btw-chart-row" data-i="' + i + '"><span class="fn" title="' + esc(r.file.name) + '">' + esc(r.file.name) + '</span>' +
           '<input type="text" maxlength="40" value="' + esc(r.name) + '" aria-label="' + esc(t('First name')) + '" data-f="name"' + (r.done ? ' disabled' : '') + '>' +
           '<select aria-label="' + esc(t('Patient')) + '" data-f="pid"' + (r.done ? ' disabled' : '') + '>' + options(r.pid) + '</select>' +
-          (r.msg ? '<span class="st ' + (r.ok ? 'ok' : 'err') + '">' + esc(r.msg) + '</span>' : '') + '</div>';
+          (r.msg ? '<span class="st ' + (r.ok ? 'ok' : 'err') + '">' + esc(r.msg) + '</span>' : aiLine(r)) + '</div>';
       }).join('');
       const left = rows.filter(function(r){ return !r.done; }).length;
       go.disabled = !left;
@@ -18769,12 +18777,65 @@
     list.addEventListener('input', function(e){
       const row = e.target.closest('.btw-chart-row'); if(!row) return;
       const r = rows[+row.dataset.i]; if(!r) return;
-      if(e.target.dataset.f === 'name'){ r.name = e.target.value; const m = matchFor(r.name); if(m !== r.pid){ r.pid = m; const s = row.querySelector('select'); if(s) s.value = m; } }
+      if(e.target.dataset.f === 'name'){ r.name = e.target.value; r.typed = true; const m = matchFor(r.name); if(m !== r.pid){ r.pid = m; const s = row.querySelector('select'); if(s) s.value = m; } }
     });
     list.addEventListener('change', function(e){
       const row = e.target.closest('.btw-chart-row'); if(!row || e.target.dataset.f !== 'pid') return;
-      const r = rows[+row.dataset.i]; if(r) r.pid = e.target.value;
+      const r = rows[+row.dataset.i]; if(r){ r.pid = e.target.value; r.typed = true; }
     });
+    // ---- Charts the file name couldn't place (a scan named "scan_0001.pdf"):
+    // with the consent box ticked, Between's AI reads the patient's name on
+    // the chart and suggests the match; the clinician checks it before import.
+    // Three at a time; anything the clinician typed meanwhile is kept.
+    const AI_AT_ONCE = 3; let aiBusy = 0; const aiQueue = [];
+    function aiLine(r){
+      const fr = curLang === 'fr';
+      if(r.done) return '';
+      if(r.ai === 'queued' || r.ai === 'reading') return '<span class="ai">✨ ' + esc(fr ? 'Lecture du nom sur ce dossier…' : 'Reading the name on this chart…') + '</span>';
+      if(r.ai === 'found') return '<span class="ai">✨ ' + esc(fr ? 'Nom lu sur le dossier : vérifiez-le.' : 'Name read from the chart: check it.') + '</span>';
+      if(r.ai === 'none') return '<span class="ai miss">' + esc(fr ? 'Aucun nom trouvé sur ce dossier : écrivez-le ou choisissez la personne.' : 'No name found on this chart: type it or pick the person.') + '</span>';
+      if(r.ai === 'err') return '<span class="ai miss">' + esc(fr ? 'Lecture impossible : écrivez le nom ou choisissez la personne.' : 'Couldn’t read it: type the name or pick the person.') + '</span>';
+      if(!r.pid) return '<button type="button" class="ai-btn" data-ai="1">✨ ' + esc(fr ? 'Lire le nom avec l’IA' : 'Read the name with AI') + '</button>';
+      return '';
+    }
+    async function readName(r){
+      r.ai = 'reading'; render();
+      try{
+        const resp = await fetch('/api/patients/chart-name?consent=1', { method:'POST', headers:{ 'Content-Type': r.file.type || 'application/pdf', 'X-Btw-Lang': curLang === 'fr' ? 'fr' : 'en' }, body: await r.file.arrayBuffer() });
+        const d = await resp.json().catch(function(){ return {}; });
+        if(!resp.ok) throw new Error(d.error || '');
+        if(!d.first){ r.ai = 'none'; return; }
+        if(r.typed){ r.ai = ''; return; }
+        r.name = d.first; r.pid = matchFor(d.first, d.lastInitial); r.ai = 'found';
+      }catch(e){ r.ai = 'err'; }
+    }
+    function aiPump(){
+      while(aiBusy < AI_AT_ONCE && aiQueue.length){
+        const r = aiQueue.shift(); aiBusy++;
+        readName(r).finally(function(){ aiBusy--; render(); aiPump(); });
+      }
+    }
+    function aiQueueRow(r){ if(r.done || r.ai === 'queued' || r.ai === 'reading') return; r.ai = 'queued'; aiQueue.push(r); }
+    // Every chart with no usable name, once the consent box is ticked.
+    function aiReadUnnamed(){
+      if(!consent || !consent.checked) return;
+      rows.forEach(function(r){ if(!r.done && !r.ai && !r.typed && !String(r.name || '').trim()) aiQueueRow(r); });
+      aiPump(); render();
+    }
+    function unnamedHint(){
+      const n = rows.filter(function(r){ return !r.done && !String(r.name || '').trim(); }).length;
+      if(!n || (consent && consent.checked)) return '';
+      const fr = curLang === 'fr';
+      return fr ? n + (n === 1 ? ' dossier n’a' : ' dossiers n’ont') + ' pas de nom dans le fichier. Cochez la case ci-dessous et l’IA de Between lira le nom sur chacun.'
+                : n + (n === 1 ? ' chart has' : ' charts have') + ' no name in the file. Tick the box below and Between’s AI will read the name on each one.';
+    }
+    list.addEventListener('click', function(e){
+      const b = e.target.closest('[data-ai]'); if(!b) return;
+      const row = b.closest('.btw-chart-row'); const r = row && rows[+row.dataset.i]; if(!r) return;
+      if(!consent || !consent.checked){ setStatus(curLang === 'fr' ? 'Cochez d’abord la case ci-dessous : vos patients ont accepté que l’IA de Between lise leurs fichiers.' : 'Tick the box below first: your patients agreed to Between’s AI reading their files.', 'err'); return; }
+      r.typed = false; aiQueueRow(r); aiPump(); render();
+    });
+    if(consent) consent.addEventListener('change', function(){ if(consent.checked){ setStatus(''); aiReadUnnamed(); } else render(); });
 
     // ---- Opening a zip in the browser (no outside library): the files are read
     // from the zip's central directory and inflated with DecompressionStream.
@@ -18876,8 +18937,10 @@
       let msg = '';
       if(fromIndex) msg = fromIndex + ' ' + t('matched using the export’s spreadsheet.') + ' ';
       if(charts.length > room) msg += t('Up to 500 charts at a time. Import these, then add the rest.');
+      const hint = unnamedHint(); if(hint) msg += (msg ? ' ' : '') + hint;
       setStatus(msg.trim(), charts.length > room ? 'err' : 'ok');
       render();
+      aiReadUnnamed();
     }
     input.addEventListener('change', function(){
       const files = [].slice.call(input.files || []); input.value = '';
@@ -18898,9 +18961,10 @@
         : 'Hello Jane team,\n\nI’m the account owner for our clinic. Could you please prepare a batch export of all our patients’ charts: the chart notes as PDFs, with the spreadsheet that matches each chart to its patient?\n\nWe’re bringing our records into another tool our clinic uses.\n\nThank you,\n' + me;
       window.location.href = 'mailto:support@janeapp.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     });
-    ov.addEventListener('click', function(e){ if(e.target.closest('[data-close="btwChartOverlay"]')){ rows = []; list.innerHTML = ''; setStatus(''); mode(false); } });
+    ov.addEventListener('click', function(e){ if(e.target.closest('[data-close="btwChartOverlay"]')){ rows = []; aiQueue.length = 0; list.innerHTML = ''; setStatus(''); mode(false); } });
     go.addEventListener('click', async function(){
       const todo = rows.filter(function(r){ return !r.done; });
+      if(aiBusy || aiQueue.length){ setStatus(curLang === 'fr' ? 'Un instant : Between lit encore des noms.' : 'One moment: Between is still reading names.', 'ok'); return; }
       if(todo.some(function(r){ return !r.pid && !String(r.name || '').trim(); })){ setStatus(t('Add a first name for each new patient.'), 'err'); return; }
       go.disabled = true; if(more) more.disabled = true;
       let n = 0, made = 0, added = 0, reading = 0, failed = 0, capped = false;
