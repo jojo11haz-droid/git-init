@@ -579,11 +579,15 @@ extension ProStrings on S {
   String tTeamSeats(int used, int? cap) =>
       _t('$used${cap != null ? ' of $cap' : ''} seats used', '$used${cap != null ? ' sur $cap' : ''} places utilisées');
   String get tTwoStep => _t('Two-step sign-in', 'Connexion en deux étapes');
+  String get tTwoStepScan => _t('Setting up on another device, like a tablet? Scan this QR code with its authenticator app.',
+      'Vous configurez un autre appareil, comme une tablette? Balayez ce code QR avec son application d’authentification.');
+  String get tTwoStepKey => _t('Or type this setup key in the app. Keep it somewhere safe: it lets you add your account to a new phone.',
+      'Ou entrez cette clé de configuration dans l’application. Gardez-la en lieu sûr : elle permet d’ajouter votre compte sur un nouveau téléphone.');
   String get tTwoStepOn => _t('On', 'Activée');
   String get tTwoStepOff => _t('Off', 'Désactivée');
   String get tTwoStepSetup => _t(
-      'Add this key to your authenticator app (Google Authenticator, 1Password…), then enter the 6-digit code.',
-      'Ajoutez cette clé à votre application d’authentification (Google Authenticator, 1Password…), puis entrez le code à 6 chiffres.');
+      'Tap the button to add Between to your authenticator app (Google Authenticator, 1Password…), then enter the 6-digit code it shows.',
+      'Touchez le bouton pour ajouter Between à votre application d’authentification (Google Authenticator, 1Password…), puis entrez le code à 6 chiffres affiché.');
   String get tOpenAuthenticator => _t('Open in authenticator app', "Ouvrir dans l'application d'authentification");
   String get tCode => _t('6-digit code', 'Code à 6 chiffres');
   String get tTurnOn => _t('Turn on', 'Activer');

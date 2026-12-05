@@ -548,6 +548,32 @@ class _ProCalendarHelpState extends State<ProCalendarHelp> {
   }
 }
 
+/// Draws a QR code from the server's rows ('1' = dark), black on white.
+class _QrPainter extends CustomPainter {
+  _QrPainter(this.rows);
+  final List<String> rows;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = rows.length;
+    final cell = size.width / n;
+    final paint = Paint()
+      ..color = Colors.black
+      ..isAntiAlias = false;
+    for (var y = 0; y < n; y++) {
+      final r = rows[y];
+      for (var x = 0; x < r.length && x < n; x++) {
+        if (r.codeUnitAt(x) == 49) {
+          canvas.drawRect(Rect.fromLTWH(x * cell, y * cell, cell + 0.5, cell + 0.5), paint);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_QrPainter old) => old.rows != rows;
+}
+
 /// The practice: seats, pending invites, invite a colleague.
 class ProTeamScreen extends StatefulWidget {
   const ProTeamScreen({super.key});
@@ -673,6 +699,7 @@ class ProTwoStepScreen extends StatefulWidget {
 class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
   final _code = TextEditingController();
   String? _secret, _otpauth;
+  List<String>? _qr;
 
   @override
   void dispose() {
@@ -686,6 +713,8 @@ class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
       setState(() {
         _secret = '${d['secret'] ?? ''}';
         _otpauth = '${d['otpauthUrl'] ?? ''}';
+        final q = d['qr'];
+        _qr = q is List ? q.map((e) => '$e').toList() : null;
       });
     }
   }
@@ -704,6 +733,7 @@ class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
         setState(() {
           _secret = null;
           _otpauth = null;
+          _qr = null;
         });
       }
     }
@@ -737,7 +767,35 @@ class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
             FilledButton(onPressed: _enroll, child: Text(s.tTurnOn))
           else ...[
             Text(s.tTwoStepSetup, style: const TextStyle(height: 1.45)),
-            const SizedBox(height: 10),
+            if ((_otpauth ?? '').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: () => launchUrl(Uri.parse(_otpauth!), mode: LaunchMode.externalApplication),
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                label: Text(s.tOpenAuthenticator),
+              ),
+            ],
+            if (_qr != null && _qr!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(s.tTwoStepScan, style: TextStyle(color: BtwColors.inkSoft, height: 1.4)),
+              const SizedBox(height: 8),
+              Center(
+                child: Container(
+                  width: 200,
+                  height: 200,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: BtwColors.line),
+                  ),
+                  child: CustomPaint(painter: _QrPainter(_qr!)),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Text(s.tTwoStepKey, style: TextStyle(color: BtwColors.inkSoft, height: 1.4)),
+            const SizedBox(height: 6),
             Row(children: [
               Expanded(
                 child: SelectableText(_secret!,
@@ -745,12 +803,6 @@ class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
               ),
               ProCopyButton(_secret!),
             ]),
-            if ((_otpauth ?? '').isNotEmpty)
-              TextButton.icon(
-                onPressed: () => launchUrl(Uri.parse(_otpauth!), mode: LaunchMode.externalApplication),
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                label: Text(s.tOpenAuthenticator),
-              ),
             codeField,
             Align(
               alignment: Alignment.centerRight,

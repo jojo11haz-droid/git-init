@@ -67,6 +67,7 @@ import {
 import { rateLimit } from './rate-limit.js';
 import { fieldKey, fieldCopyHtml, fieldFaqJsonLd } from './field-copy.js';
 import { readSite, detectBookingSoftware } from './site-reader.js';
+import { qrRows } from './qr.js';
 import { exportEntries, unzipEntries, planImport, displayNames, chartMime, textPdf } from './clinic-import.js';
 import { localizeErrors } from './errors_fr.js';
 import { signatureLens, SIGNATURE_LENS, sanitizeGoals, clampPoints, canonicalTags, tagField, needsAttention, PAIN_DISCIPLINES, sanitizeExercisesDone, sanitizeExercise, programKind, noteFormat, timeSavedSummary, programContext, sanitizeSuggestion , sanitizeExerciseStatus, sanitizeAppName, aiCheckInsFor, sanitizePlanQuestions, sanitizePlanAnswers, visitStats } from './clinical.js';
@@ -1669,7 +1670,10 @@ app.post('/api/auth/mfa/enroll', requireDb, requireAuth, async (req, res) => {
     }
     const secret = generateTotpSecret();
     await setMfaSecret(req.clinician.id, secret);
-    res.json({ secret, otpauthUrl: otpauthUrl(secret, req.clinician.email) });
+    const url = otpauthUrl(secret, req.clinician.email);
+    let qr = null;
+    try { qr = qrRows(url); } catch (_) { /* the setup key still works */ }
+    res.json({ secret, otpauthUrl: url, qr });
   } catch (err) {
     console.error('Error in MFA enroll:', err);
     res.status(500).json({ error: 'Could not start two-factor setup.' });

@@ -14,6 +14,7 @@ import { encryptLink, decryptLink, normaliseLink, checkLink, readEvents, matchEv
 import { detectBookingInHtml, detectBookingSoftware } from '../site-reader.js';
 import http from 'http';
 import zlib from 'zlib';
+import { qrMatrix } from '../qr.js';
 import { unzipEntries, exportEntries, xlsxRows, csvRows, planImport, displayNames, guessPerson, textPdf } from '../clinic-import.js';
 
 let failures = 0;
@@ -414,6 +415,18 @@ console.log('clinic-import — opening a clinic export');
   // SimplePractice-style folders: the person's folder is above "Medical Records".
   const sp = planImport(exportEntries(makeZip({ 'Export/Ana Roy/Medical Records/note1.pdf': pdf, 'Export/Sam Lee/Medical Records/note2.pdf': pdf }))).plan;
   eq(sp.map(p => p.key), ['ana roy', 'sam lee'], 'skips generic folders to find the patient');
+}
+
+{
+  // QR codes for the two-step setup link (decoded by real QR readers when written).
+  const url = 'otpauth://totp/Between%3Aowner%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Between';
+  const m = qrMatrix(url), n = m.length;
+  eq([n, (n - 17) % 4], [41, 0], 'a setup link fits a version 6 QR code');
+  const finder = (x0, y0) => [0, 1, 2, 3, 4, 5, 6].every(i => m[y0][x0 + i] && m[y0 + 6][x0 + i] && m[y0 + i][x0] && m[y0 + i][x0 + 6]) && m[y0 + 3][x0 + 3];
+  eq([finder(0, 0), finder(n - 7, 0), finder(0, n - 7), m[n - 8][8]], [true, true, true, true], 'the three corner squares and the dark module are in place');
+  eq(qrMatrix('x'.repeat(210)).length, 57, 'long text grows to version 10');
+  let threw = false; try { qrMatrix('x'.repeat(300)); } catch (_) { threw = true; }
+  eq(threw, true, 'text too long for version 10 is refused');
 }
 
 if (failures) { console.error(`\nUnit tests: ${failures} failing.`); process.exit(1); }
