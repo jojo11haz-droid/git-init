@@ -11340,5 +11340,11 @@
 {"id": "psycho-mtl-center-anxiety-depression", "sched": "Jane", "last": "2026-12-04"},
 {"id": "physio-altermed-ndg", "sched": "Jane", "last": "2026-12-04"},
 {"id": "psy-inteleq", "sched": "Jane", "last": "2026-12-04"},
-{"id": "psy-jade-therapy-inc", "sched": "Jane", "last": "2026-12-04"}
+{"id": "psy-jade-therapy-inc", "sched": "Jane", "last": "2026-12-04"},
+{"id": "physio-acces-physio", "li_ok": "2026-12-03", "note": "LinkedIn: Laurianne Thibault-Poirier (physiotherapist at Accès Physio, Candiac) connected Dec 3. The LinkedIn link on file is Duy Le's."},
+{"id": "psy-clinique-kine-sante", "li_ok": "2026-12-04", "note": "LinkedIn: François connected Dec 4. He automates processes (n8n, AI agents) for the clinic: likely to care about integration."},
+{"id": "psycho-mariam-cervantes-beyra", "add": true, "name": "Mariam Cervantes Beyra", "contact": "Mariam Cervantes Beyra (Clinical psychologist, autism and child mental health)", "profession": "psycho", "city": "Montreal, QC", "lang": "en", "note": "LinkedIn: connected Dec 4. No email on file, so LinkedIn is the way to reach her."},
+{"id": "psycho-mariam-cervantes-beyra", "li_ok": "2026-12-04"},
+{"id": "psy-beaches-therapy-group", "li_ok": "2026-12-04", "note": "LinkedIn: Laura connected Dec 4. Also in the Apollo sequence (EN): keep the LinkedIn message light."},
+{"id": "psy-centre-therapeutique-boreal", "li_ok": "2026-12-04", "note": "LinkedIn: Audrey-Ann connected Dec 4. Apollo sends her email follow-ups."}
 ]
