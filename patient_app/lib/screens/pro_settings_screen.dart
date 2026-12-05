@@ -378,7 +378,173 @@ class _ProCalendarScreenState extends State<ProCalendarScreen> {
           );
         },
       ),
+      const SizedBox(height: 14),
+      const _CalendarHelp(),
     ]);
+  }
+}
+
+/// Where each booking software keeps its calendar link, matching the website's
+/// steps, and a demonstration with a sample calendar (nothing is saved).
+class _CalendarHelp extends StatefulWidget {
+  const _CalendarHelp();
+
+  @override
+  State<_CalendarHelp> createState() => _CalendarHelpState();
+}
+
+class _CalendarHelpState extends State<_CalendarHelp> {
+  static String? _remembered; // kept while the app is open
+  String? _sw = _remembered;
+  bool _loading = false;
+  Map<String, dynamic>? _demo;
+
+  Future<void> _runDemo() async {
+    if (_demo != null) {
+      setState(() => _demo = null);
+      return;
+    }
+    setState(() => _loading = true);
+    final d = await proRun(context, () => proApi(context).post('/api/clinician/calendar-feed/demo', <String, dynamic>{}));
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      if (d is Map) _demo = d.cast<String, dynamic>();
+    });
+  }
+
+  String _day(String iso, String today, bool fr) {
+    if (iso == today) return fr ? 'Aujourd’hui' : 'Today';
+    final d = DateTime.tryParse(iso);
+    if (d == null) return iso;
+    const wEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const wFr = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+    const mEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const mFr = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    return fr
+        ? '${wFr[d.weekday - 1]} ${d.day} ${mFr[d.month - 1]}'
+        : '${wEn[d.weekday - 1]}, ${mEn[d.month - 1]} ${d.day}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppState>().s;
+    final fr = s.isFr;
+    final soft = TextStyle(color: BtwColors.inkSoft, height: 1.4);
+    final steps = s.tCalSteps(_sw);
+    return ProCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(s.tCalWhere, style: const TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: _sw,
+          isExpanded: true,
+          hint: Text(s.tCalChoose),
+          items: [
+            for (final k in tCalSoftware.keys)
+              DropdownMenuItem(value: k, child: Text(tCalSoftware[k]!.isEmpty ? s.tCalOther : tCalSoftware[k]!)),
+          ],
+          onChanged: (v) => setState(() => _sw = _remembered = v),
+        ),
+        if (steps.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          for (var i = 0; i < steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 22, child: Text('${i + 1}.', style: const TextStyle(fontWeight: FontWeight.w600))),
+                Expanded(child: Text(steps[i], style: const TextStyle(height: 1.4))),
+              ]),
+            ),
+        ],
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _loading ? null : _runDemo,
+          icon: Icon(_demo == null ? Icons.play_arrow_rounded : Icons.expand_less),
+          label: Text(s.tCalDemo),
+        ),
+        if (_demo != null) ..._demoRows(_demo!, fr, soft),
+        const SizedBox(height: 6),
+        Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            title: Text(s.tCalPrivacyH, style: TextStyle(color: BtwColors.moss, fontWeight: FontWeight.w600)),
+            children: [Text(s.tCalPrivacy, style: soft)],
+          ),
+        ),
+      ]),
+    );
+  }
+
+  List<Widget> _demoRows(Map<String, dynamic> d, bool fr, TextStyle soft) {
+    final today = '${d['today'] ?? ''}';
+    final lines = (d['lines'] as List? ?? const []).whereType<Map>().toList();
+    final names = (d['todayNames'] as List? ?? const []).map((e) => '$e').toList();
+    String result(Map l) {
+      final r = '${l['result']}';
+      if (r == 'cancelled') return fr ? 'Annulé : ignoré' : 'Cancelled: skipped';
+      if (r == 'other') return fr ? 'Pas un client : ignoré' : 'Not a client: skipped';
+      final day = '${l['day']}';
+      if (day == today) return '${l['who']} · ${fr ? 'En clinique aujourd’hui' : 'In clinic today'}';
+      return '${l['who']} · ${fr ? 'prochaine séance' : 'next session'} ${_day(day, today, fr)}';
+    }
+
+    return [
+      const SizedBox(height: 10),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(color: BtwColors.line),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(fr ? 'Votre calendrier de clinique → Between' : 'Your clinic calendar → Between',
+              style: TextStyle(color: BtwColors.inkSoft, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          for (final l in lines)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${l['title']}'),
+                    Text('${_day('${l['day']}', today, fr)} · ${l['time']}', style: soft.copyWith(fontSize: 12)),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(Icons.arrow_forward, size: 16, color: BtwColors.inkSoft),
+                ),
+                Expanded(
+                  child: Text(result(l),
+                      style: l['result'] == 'matched'
+                          ? TextStyle(color: BtwColors.moss, fontWeight: FontWeight.w600)
+                          : soft),
+                ),
+              ]),
+            ),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: BtwColors.mossLight, borderRadius: BorderRadius.circular(10)),
+            child: Text(
+              '${fr ? 'En clinique aujourd’hui : ' : 'In clinic today: '}${names.isEmpty ? '—' : names.join(', ')}\n'
+              '${fr ? 'Chaque client a sa prochaine séance réglée automatiquement, et tout se met à jour toutes les quelques heures.' : 'Each client’s next session is set for you, and it all refreshes every few hours.'}',
+              style: const TextStyle(height: 1.4),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${d['sample'] == true ? (fr ? 'Noms d’exemple : ajoutez vos clients pour le voir avec votre propre liste. ' : 'Sample names: add your clients to see it with your own list. ') : ''}'
+            '${fr ? 'Ceci n’est qu’un aperçu : rien n’a été modifié.' : 'This is only a preview: nothing was changed.'}',
+            style: soft.copyWith(fontSize: 12),
+          ),
+        ]),
+      ),
+    ];
   }
 }
 

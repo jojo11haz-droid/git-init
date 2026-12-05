@@ -475,6 +475,100 @@ extension ProStrings on S {
   String tCalendarStatus(String host, int? matched, int? events) => _t(
       'Connected to $host${matched != null ? ' · $matched of ${events ?? 0} upcoming matched' : ''}',
       'Connecté à $host${matched != null ? ' · $matched sur ${events ?? 0} à venir associés' : ''}');
+  String get tCalWhere => _t('Where’s my calendar link? Pick your software:',
+      'Où est mon lien de calendrier ? Choisissez votre logiciel :');
+  String get tCalChoose => _t('Choose…', 'Choisir…');
+  String get tCalOther => _t('Other software', 'Autre logiciel');
+  String get tCalDemo => _t('See how it works with a sample calendar',
+      'Voir comment ça marche avec un calendrier d’exemple');
+  String get tCalPrivacyH => _t('What Between reads, and privacy', 'Ce que Between lit, et confidentialité');
+  String get tCalPrivacy => _t(
+      'Between reads the next 14 days, matches each visit’s title to your clients’ first names, and sets their next session. Cancelled visits are skipped and nothing else from your calendar is kept. The link is stored encrypted and refreshed every few hours; you can disconnect it anytime.',
+      'Between lit les 14 prochains jours, associe le titre de chaque rendez-vous au prénom de vos clients et fixe leur prochaine séance. Les rendez-vous annulés sont ignorés et rien d’autre de votre calendrier n’est conservé. Le lien est chiffré et actualisé toutes les quelques heures; vous pouvez le déconnecter en tout temps.');
+
+  /// The steps for one booking software (the same as the website's).
+  List<String> tCalSteps(String? sw) {
+    const gEn = 'In Google Calendar on a computer: Settings, your calendar, then “Secret address in iCal format”. Copy it.';
+    const gFr = 'Dans Google Agenda sur un ordinateur : Paramètres, votre agenda, puis « Adresse secrète au format iCal ». Copiez-la.';
+    final g = _t(gEn, gFr);
+    final copy = _t('Copy the link.', 'Copiez le lien.');
+    final List<String> steps;
+    switch (sw) {
+      case 'jane':
+        steps = [
+          _t('In Jane, open your staff profile and find the calendar subscription link (iCal).',
+              'Dans Jane, ouvrez votre profil d’employé et trouvez le lien d’abonnement au calendrier (iCal).'),
+          _t('Under Privacy & Sharing, let the link show patient names: Between matches each visit by first name.',
+              'Sous Confidentialité et partage, permettez que le lien affiche le nom des patients : Between associe chaque visite par prénom.'),
+          copy,
+        ];
+      case 'cliniko':
+        steps = [
+          _t('In Cliniko, go to Settings and connect Cliniko to an external calendar. Cliniko gives you a calendar link.',
+              'Dans Cliniko, allez dans Settings et connectez Cliniko à un calendrier externe. Cliniko vous donne un lien de calendrier.'),
+          _t('In Settings, Patient privacy, choose to show the first name in the external calendar.',
+              'Dans Settings, Patient privacy, choisissez d’afficher le prénom dans le calendrier externe.'),
+          copy,
+        ];
+      case 'gorendezvous':
+        steps = [
+          _t('In GOrendezvous, connect your Google account so your appointments sync to Google Calendar.',
+              'Dans GOrendezvous, connectez votre compte Google pour que vos rendez-vous se synchronisent avec Google Agenda.'),
+          g,
+        ];
+      case 'simplepractice':
+        steps = [
+          _t('In SimplePractice, go to Settings, Scheduling and inquiries, Calendar, and turn on calendar sync.',
+              'Dans SimplePractice, allez dans Settings, Scheduling and inquiries, Calendar, et activez la synchronisation du calendrier.'),
+          _t('For Name display format, pick one that includes the client’s first name.',
+              'Pour Name display format, choisissez un format qui inclut le prénom.'),
+          _t('Copy the Calendar URL.', 'Copiez le Calendar URL.'),
+        ];
+      case 'practicebetter':
+        steps = [
+          _t('In Practice Better, go to Settings, 3rd Party Integrations, and link Google Calendar.',
+              'Dans Practice Better, allez dans Settings, 3rd Party Integrations, et liez Google Agenda.'),
+          g,
+        ];
+      case 'zanda':
+        steps = [
+          _t('In Zanda, open your practitioner profile, Calendar Sync, and connect Google Calendar. Leave client names on (don’t de-identify).',
+              'Dans Zanda, ouvrez votre profil de praticien, Calendar Sync, et connectez Google Agenda. Laissez les noms des clients (ne pas dépersonnaliser).'),
+          g,
+        ];
+      case 'owl':
+        return [
+          _t('Owl Practice’s calendar link hides client names, so Between can’t tell who each visit is for.',
+              'Le lien de calendrier d’Owl Practice cache le nom des clients : Between ne peut donc pas savoir à qui est chaque visite.'),
+          _t('On the website, use Import & export, Import a schedule, with a Session Export file from Owl.',
+              'Sur le site Web, utilisez Importer et exporter, Importer un horaire, avec un fichier Session Export d’Owl.'),
+        ];
+      case 'google':
+        steps = [g];
+      case 'outlook':
+        steps = [
+          _t('In Outlook on the web: Settings, Calendar, Shared calendars, Publish a calendar, with “Can view all details”.',
+              'Dans Outlook sur le Web : Paramètres, Calendrier, Calendriers partagés, Publier un calendrier, avec « Peut afficher tous les détails ».'),
+          _t('Copy the ICS link.', 'Copiez le lien ICS.'),
+        ];
+      case 'other':
+        steps = [
+          _t('In your software’s settings, look for “calendar sync”, “iCal”, “subscribe” or “external calendar”, and copy that link (it starts with https:// or webcal://).',
+              'Dans les paramètres de votre logiciel, cherchez « synchronisation du calendrier », « iCal », « s’abonner » ou « calendrier externe », et copiez ce lien (il commence par https:// ou webcal://).'),
+          _t('If it can only sync to Google Calendar, connect it there first. $gEn',
+              'S’il ne se synchronise qu’avec Google Agenda, connectez-le d’abord. $gFr'),
+          _t('Make sure the visits show the client’s first name.', 'Assurez-vous que les visites affichent le prénom du client.'),
+        ];
+      default:
+        return const [];
+    }
+    return [
+      ...steps,
+      _t('Paste it in the box above and tap Connect calendar.',
+          'Collez-le dans la case ci-dessus et touchez Connecter le calendrier.'),
+    ];
+  }
+
   String get tTeam => _t('Team', 'Équipe');
   String get tTeamMember => _t('You are part of a practice.', 'Vous faites partie d’une pratique.');
   String get tTeamInvite => _t('Invite a colleague', 'Inviter un·e collègue');
@@ -614,3 +708,17 @@ extension ProStrings on S {
     return (isFr ? fr : en)[k] ?? k;
   }
 }
+
+/// Booking software with calendar steps, in the website's order ('' = other).
+const Map<String, String> tCalSoftware = {
+  'jane': 'Jane',
+  'cliniko': 'Cliniko',
+  'gorendezvous': 'GOrendezvous',
+  'simplepractice': 'SimplePractice',
+  'practicebetter': 'Practice Better',
+  'zanda': 'Zanda (Power Diary)',
+  'owl': 'Owl Practice',
+  'google': 'Google Calendar',
+  'outlook': 'Outlook',
+  'other': '',
+};
