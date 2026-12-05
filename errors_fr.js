@@ -54,6 +54,7 @@ const FR = {
   "Name is required.": "Le nom est requis.",
   "A valid email is required.": "Un courriel valide est requis.",
   "Password must be at least 10 characters.": "Le mot de passe doit contenir au moins 10 caractères.",
+  "That password is too common or easy to guess. Pick something longer or less predictable.": "Ce mot de passe est trop courant ou facile à deviner. Choisissez-en un plus long ou moins prévisible.",
   "A professional licence/order number is required.": "Un numéro de permis ou d'ordre professionnel est requis.",
   "An account with this email already exists.": "Un compte existe déjà avec ce courriel.",
   "Could not create account.": "Impossible de créer le compte.",

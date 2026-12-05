@@ -348,6 +348,8 @@ ALTER TABLE patients ADD COLUMN IF NOT EXISTS invite_status TEXT NOT NULL DEFAUL
 ALTER TABLE patients ADD COLUMN IF NOT EXISTS consent_version TEXT;
 ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS mfa_secret TEXT;
 ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN NOT NULL DEFAULT false;
+-- One-time backup codes for two-step sign-in, stored as SHA-256 hashes.
+ALTER TABLE clinicians ADD COLUMN IF NOT EXISTS mfa_backup_codes JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE check_ins ADD COLUMN IF NOT EXISTS patient_flagged_inaccurate BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE check_ins ADD COLUMN IF NOT EXISTS audio_upload_id UUID REFERENCES audio_uploads(id);
 ALTER TABLE check_ins ADD COLUMN IF NOT EXISTS photo_upload_id UUID REFERENCES photo_uploads(id);
@@ -1019,9 +1021,30 @@ export async function setMfaSecret(clinicianId, secret) {
 
 export async function setMfaEnabled(clinicianId, enabled) {
   await pool.query(
-    `UPDATE clinicians SET mfa_enabled = $1, mfa_secret = CASE WHEN $1 THEN mfa_secret ELSE NULL END, updated_at = now() WHERE id = $2`,
+    `UPDATE clinicians SET mfa_enabled = $1, mfa_secret = CASE WHEN $1 THEN mfa_secret ELSE NULL END,
+       mfa_backup_codes = CASE WHEN $1 THEN mfa_backup_codes ELSE '[]'::jsonb END, updated_at = now() WHERE id = $2`,
     [enabled, clinicianId]
   );
+}
+
+// Backup codes: replace the whole set (hashes only), or use one up. Using one
+// removes it in the same statement, so it can't be used twice even by two
+// requests at once. Returns how many are left, or null if it wasn't a code.
+export async function setMfaBackupCodes(clinicianId, hashes) {
+  await pool.query(`UPDATE clinicians SET mfa_backup_codes = $2::jsonb, updated_at = now() WHERE id = $1`, [clinicianId, JSON.stringify(hashes)]);
+}
+export async function useMfaBackupCode(clinicianId, hash) {
+  const { rows } = await pool.query(
+    `UPDATE clinicians SET mfa_backup_codes = mfa_backup_codes - $2::text, updated_at = now()
+     WHERE id = $1 AND mfa_enabled AND mfa_backup_codes ? $2::text
+     RETURNING jsonb_array_length(mfa_backup_codes) AS left`,
+    [clinicianId, hash]
+  );
+  return rows[0] ? rows[0].left : null;
+}
+export async function countMfaBackupCodes(clinicianId) {
+  const { rows } = await pool.query(`SELECT jsonb_array_length(mfa_backup_codes) AS n FROM clinicians WHERE id = $1`, [clinicianId]);
+  return rows[0] ? rows[0].n : 0;
 }
 
 // Short-lived challenge issued after a correct password when MFA is on; the

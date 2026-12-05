@@ -796,6 +796,15 @@
   .btw-cal-steps{margin:10px 0 6px;padding-left:20px;font-size:13px;line-height:1.5;color:var(--ink);}
   .btw-cal-steps li{margin:4px 0;}
   #btwCalDemo{margin-top:10px;}
+  .btw-owner-mfa{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:9px 14px;border-radius:12px;border:1px solid var(--clay);background:var(--panel);font-size:12.5px;color:var(--ink);}
+  .btw-owner-mfa[hidden]{display:none;}
+  .btw-link-btn{background:none;border:0;padding:0;color:var(--moss);text-decoration:underline;cursor:pointer;font:inherit;}
+  .btw-link-btn[hidden]{display:none;}
+  .btw-mfa-codes{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px;background:var(--panel);}
+  .btw-mfa-codes[hidden]{display:none;}
+  .btw-mfa-codes p{font-size:12.5px;color:var(--ink-soft);line-height:1.55;margin:4px 0 8px;}
+  .btw-mfa-codes ol{columns:2;margin:0 0 10px;padding-left:22px;font-family:var(--font-mono);font-size:14px;color:var(--ink);}
+  .btw-mfa-codes li{margin:2px 0;}
   .btw-mfa-qr{background:#fff;border-radius:12px;padding:10px;width:212px;max-width:100%;margin:0 auto 10px;border:1px solid var(--line);}
   .btw-mfa-qr svg{display:block;width:100%;height:auto;}
   .btw-mfa-qr[hidden],.btw-mfa-open[hidden]{display:none;}
@@ -4005,6 +4014,7 @@
       <div class="btw-form-field" id="btwMfaField" style="display:none;">
         <label>Two-factor code</label>
         <input type="text" id="btwLoginMfaCode" placeholder="6-digit code from your authenticator app" inputmode="numeric" autocomplete="one-time-code">
+        <button type="button" class="btw-link-btn" id="btwMfaUseBackup" style="margin-top:6px;font-size:12.5px;">Lost your phone? Use a backup code</button>
       </div>
       <div class="btw-form-error" id="btwLoginError"></div>
       <div class="btw-form-row">
@@ -4075,13 +4085,21 @@
         <div class="btw-form-error" id="btwMfaError"></div>
         <button class="btw-modal-continue" id="btwMfaVerifyBtn">Turn on two-factor</button>
       </div>
+      <div id="btwMfaCodesBox" class="btw-mfa-codes" hidden>
+        <strong id="btwMfaCodesH">Your backup codes</strong>
+        <p id="btwMfaCodesP">Each one works once, instead of the 6-digit code, if you lose your phone. Save them now (in a password manager, or print them): they won’t be shown again.</p>
+        <ol id="btwMfaCodesList"></ol>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btw-or-b" id="btwMfaCodesCopy">Copy</button><button type="button" class="btw-or-b" id="btwMfaCodesDl">Download</button><button type="button" class="btw-or-b pri" id="btwMfaCodesDone">I saved them</button></div>
+      </div>
       <div id="btwMfaStatusOn" style="display:none;">
         <div style="font-size:12.5px;color:var(--moss);line-height:1.6;margin-bottom:14px;">✓ Two-factor is <strong>on</strong>. Logging in requires a code from your authenticator app.</div>
+        <div id="btwMfaLeft" style="font-size:12.5px;color:var(--ink-soft);line-height:1.6;margin-bottom:10px;"></div>
         <div class="btw-form-field">
-          <label>To turn it off, enter a current code</label>
-          <input type="text" id="btwMfaDisableCode" inputmode="numeric" placeholder="123456">
+          <label id="btwMfaOnCodeLbl">Enter a current code from your app or a backup code (to make new backup codes or turn it off)</label>
+          <input type="text" id="btwMfaDisableCode" autocomplete="off" placeholder="123456 / k7m2p-x9qtr">
         </div>
         <div class="btw-form-error" id="btwMfaOffError"></div>
+        <button class="btw-modal-continue secondary" id="btwMfaNewCodesBtn">Make new backup codes</button>
         <button class="btw-modal-continue secondary" id="btwMfaDisableBtn">Turn off two-factor</button>
       </div>
       <button class="btw-modal-continue secondary" id="btwSecurityClose" style="margin-top:10px;">Close</button>
@@ -4485,7 +4503,7 @@
           <div class="btw-founding" id="btwFoundingHero" data-noattr hidden></div>
           <div class="btw-hero-links">
             <button type="button" class="btw-demo-link" data-demo-book data-demo-only><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg><span>Book a 15-minute demo</span></button>
-            <button type="button" class="btw-hero-solo-link" onclick="var b=document.querySelector('.btw-chooser-card[data-aud=&quot;individual&quot;]'); if(b){ b.click(); window.scrollTo({top:0,behavior:'smooth'}); }">Not a therapist? You can use Between on your own <span aria-hidden="true">→</span></button>
+            <button type="button" class="btw-hero-solo-link" data-solo-jump>Not a therapist? You can use Between on your own <span aria-hidden="true">→</span></button>
           </div>
           <div class="btw-hero-meta"><span>Free for 14 days. Private and consent-first. Cancel anytime.</span> <span class="btw-appsoon">iPhone &amp; iPad app coming soon</span></div>
         </div>
@@ -4989,6 +5007,7 @@
         <button type="button" class="btw-role-btn" id="btwOwnerViewInd" style="font-size:12px;padding:6px 12px;">Individual</button>
       </div>
     </div>
+    <div id="btwOwnerMfaNudge" class="btw-owner-mfa" hidden><span id="btwOwnerMfaTxt">🔐 Your owner account doesn’t have two-step sign-in yet. It protects every owner tool.</span> <button type="button" class="btw-or-b pri" id="btwOwnerMfaGo">Turn it on</button></div>
   </div>
   <div class="btw-grid" id="btwDashGrid" style="display:none;">
     <!-- PATIENT PANE -->
@@ -5560,7 +5579,7 @@
             <li>In-app crisis resources for patients</li>
             <li>Consent-first data controls</li>
           </ul>
-          <button class="btw-price-cta" data-aud-fixed onclick="window.btwOpenSignup && window.btwOpenSignup('solo_monthly')">Start 14-day free trial</button>
+          <button class="btw-price-cta" data-aud-fixed data-signup-plan="solo_monthly">Start 14-day free trial</button>
         </div>
 
         <div class="btw-price-card featured">
@@ -5575,7 +5594,7 @@
             <li>Early access to new features</li>
             <li>Locked-in rate for 12 months</li>
           </ul>
-          <button class="btw-price-cta" data-aud-fixed onclick="window.btwOpenSignup && window.btwOpenSignup('solo_annual')">Start 14-day free trial</button>
+          <button class="btw-price-cta" data-aud-fixed data-signup-plan="solo_annual">Start 14-day free trial</button>
         </div>
 
         <div class="btw-price-card" id="btwSoloPremiumCard">
@@ -5623,7 +5642,7 @@
             <li>Crisis resources always one tap away</li>
             <li>Delete your data anytime</li>
           </ul>
-          <button class="btw-price-cta" onclick="window.btwOpenPatientSignup && window.btwOpenPatientSignup('patient_monthly')">Start 3-day free trial</button>
+          <button class="btw-price-cta" data-patient-plan="patient_monthly">Start 3-day free trial</button>
         </div>
 
         <div class="btw-price-card featured">
@@ -5637,7 +5656,7 @@
             <li>Locked-in rate for 12 months</li>
             <li>Priority email support</li>
           </ul>
-          <button class="btw-price-cta" onclick="window.btwOpenPatientSignup && window.btwOpenPatientSignup('patient_annual')">Start 3-day free trial</button>
+          <button class="btw-price-cta" data-patient-plan="patient_annual">Start 3-day free trial</button>
         </div>
 
         <div class="btw-price-card">
@@ -5653,7 +5672,7 @@
             <li>The full advanced-stats view for deeper trends</li>
             <li>Priority email support</li>
           </ul>
-          <button class="btw-price-cta" onclick="window.btwOpenPatientSignup && window.btwOpenPatientSignup('patient_premium')">Start 3-day free trial</button>
+          <button class="btw-price-cta" data-patient-plan="patient_premium">Start 3-day free trial</button>
         </div>
 
         <div class="btw-price-card featured">
@@ -5667,7 +5686,7 @@
             <li>Locked-in rate for 12 months</li>
             <li>Two months off compared with monthly</li>
           </ul>
-          <button class="btw-price-cta" onclick="window.btwOpenPatientSignup && window.btwOpenPatientSignup('patient_premium_annual')">Start 3-day free trial</button>
+          <button class="btw-price-cta" data-patient-plan="patient_premium_annual">Start 3-day free trial</button>
         </div>
       </div>
 
@@ -6749,6 +6768,14 @@
     const bar = document.getElementById('btwOwnerPreviewBar');
     const onProduct = (typeof viewProduct !== 'undefined') && viewProduct && viewProduct.classList.contains('active');
     if(bar) bar.style.display = (onProduct && isOwnerAccount()) ? '' : 'none';
+    // The site owner without two-step sign-in gets a reminder until it's on.
+    const nudge = document.getElementById('btwOwnerMfaNudge');
+    if(nudge){
+      nudge.hidden = !(typeof siteOwner !== 'undefined' && siteOwner && state.me && !state.me.mfa_enabled);
+      const fr = curLang === 'fr';
+      document.getElementById('btwOwnerMfaTxt').textContent = fr ? '🔐 Votre compte propriétaire n’a pas encore la connexion en deux étapes. Elle protège tous les outils du propriétaire.' : '🔐 Your owner account doesn’t have two-step sign-in yet. It protects every owner tool.';
+      document.getElementById('btwOwnerMfaGo').textContent = fr ? 'L’activer' : 'Turn it on';
+    }
     const clin = document.getElementById('btwOwnerViewClin');
     const pat = document.getElementById('btwOwnerViewPat');
     const ind = document.getElementById('btwOwnerViewInd');
@@ -7894,7 +7921,7 @@
     // security modal
     "Two-factor authentication":"Double authentification",
     "Add a second step at login: a 6-digit code from an authenticator app (Google Authenticator, 1Password, Authy…). Strongly recommended before any real patient data.":"Ajoutez une deuxième étape à la connexion : un code à 6 chiffres d'une application d'authentification (Google Authenticator, 1Password, Authy…). Fortement recommandé avant toute vraie donnée de patient.",
-    "Set up two-factor":"Configurer la double authentification","Turn on two-factor":"Activer la double authentification",
+    "Set up two-factor":"Configurer la double authentification","Lost your phone? Use a backup code":"Téléphone perdu? Utilisez un code de secours","Make new backup codes":"Créer de nouveaux codes de secours","Enter a current code from your app or a backup code (to make new backup codes or turn it off)":"Entrez un code actuel de votre application ou un code de secours (pour créer de nouveaux codes de secours ou la désactiver)","Turn on two-factor":"Activer la double authentification",
     "Enter the 6-digit code the app shows":"Entrez le code à 6 chiffres affiché par l'application",
     "To turn it off, enter a current code":"Pour la désactiver, entrez un code actuel","Turn off two-factor":"Désactiver la double authentification",
     // data modal
@@ -15065,6 +15092,11 @@
         if(!code){ loginError.textContent = t('Enter the 6-digit code from your authenticator app.'); return; }
         const data = await api('POST', '/api/auth/login/mfa', { mfaToken: pendingMfaToken, code });
         await finishLogin(data.clinician, data.billingEnabled, data.freeAccess, data.owner);
+        if(data.usedBackupCode){
+          const fr = curLang === 'fr', n = data.backupCodesLeft;
+          alert(fr ? 'Vous vous êtes connecté·e avec un code de secours. Il en reste ' + n + '. Si vous avez perdu votre téléphone : Paramètres → Sécurité, désactivez la double authentification avec un autre code de secours, puis réactivez-la avec votre nouveau téléphone.'
+            : 'You signed in with a backup code. ' + n + ' left. If you lost your phone: Settings → Security, turn two-factor off with another backup code, then turn it on again with your new phone.');
+        }
         return;
       }
       if(!email || !password){ loginError.textContent = t('Enter your email and password.'); return; }
@@ -15091,7 +15123,11 @@
     document.getElementById('btwMfaEnrollStep').style.display = 'none';
     document.getElementById('btwMfaError').textContent = '';
     document.getElementById('btwMfaOffError').textContent = '';
+    document.getElementById('btwMfaCodesBox').hidden = true;
+    if(on) loadCodesLeft();
+    const nudge = document.getElementById('btwOwnerMfaNudge'); if(nudge && on) nudge.hidden = true;
   }
+  document.getElementById('btwOwnerMfaGo').addEventListener('click', ()=>{ renderSecurityModal(); securityOverlay.style.display = 'flex'; });
   document.getElementById('btwSecurityBtn').addEventListener('click', ()=>{
     renderSecurityModal();
     securityOverlay.style.display = 'flex';
@@ -16187,11 +16223,66 @@
   document.getElementById('btwMfaVerifyBtn').addEventListener('click', async ()=>{
     const err = document.getElementById('btwMfaError');
     try{
-      await api('POST', '/api/auth/mfa/verify', { code: document.getElementById('btwMfaVerifyCode').value.trim() });
+      const r = await api('POST', '/api/auth/mfa/verify', { code: document.getElementById('btwMfaVerifyCode').value.trim() });
       state.me.mfa_enabled = true;
       document.getElementById('btwMfaVerifyCode').value = '';
       renderSecurityModal();
+      showBackupCodes(r.backupCodes);
     }catch(e){ err.textContent = e.message; }
+  });
+  // Backup codes: shown once after turning two-step on or making a new set.
+  let _shownCodes = [];
+  function showBackupCodes(codes){
+    const box = document.getElementById('btwMfaCodesBox');
+    _shownCodes = Array.isArray(codes) ? codes : [];
+    if(!_shownCodes.length){ box.hidden = true; return; }
+    const fr = curLang === 'fr';
+    document.getElementById('btwMfaCodesH').textContent = fr ? 'Vos codes de secours' : 'Your backup codes';
+    document.getElementById('btwMfaCodesP').textContent = fr
+      ? 'Chacun fonctionne une seule fois, à la place du code à 6 chiffres, si vous perdez votre téléphone. Enregistrez-les maintenant (dans un gestionnaire de mots de passe, ou imprimez-les) : ils ne seront plus affichés.'
+      : 'Each one works once, instead of the 6-digit code, if you lose your phone. Save them now (in a password manager, or print them): they won’t be shown again.';
+    document.getElementById('btwMfaCodesCopy').textContent = fr ? 'Copier' : 'Copy';
+    document.getElementById('btwMfaCodesDl').textContent = fr ? 'Télécharger' : 'Download';
+    document.getElementById('btwMfaCodesDone').textContent = fr ? 'Je les ai enregistrés' : 'I saved them';
+    document.getElementById('btwMfaCodesList').innerHTML = _shownCodes.map(c => '<li>' + esc(c) + '</li>').join('');
+    box.hidden = false;
+    document.getElementById('btwMfaLeft').textContent = '';
+  }
+  function codesText(){ return 'Between: two-step sign-in backup codes\n' + (state.me && state.me.email ? state.me.email + '\n' : '') + '\n' + _shownCodes.join('\n') + '\n\nEach code works once.\n'; }
+  document.getElementById('btwMfaCodesCopy').addEventListener('click', function(){
+    try { navigator.clipboard.writeText(codesText()); this.textContent = curLang === 'fr' ? 'Copié ✓' : 'Copied ✓'; } catch(e){}
+  });
+  document.getElementById('btwMfaCodesDl').addEventListener('click', function(){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([codesText()], { type: 'text/plain' }));
+    a.download = 'between-backup-codes.txt'; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+  document.getElementById('btwMfaCodesDone').addEventListener('click', function(){
+    _shownCodes = []; document.getElementById('btwMfaCodesList').innerHTML = ''; document.getElementById('btwMfaCodesBox').hidden = true; loadCodesLeft();
+  });
+  async function loadCodesLeft(){
+    const el = document.getElementById('btwMfaLeft'); if(!el || !(state.me && state.me.mfa_enabled)) return;
+    try {
+      const r = await api('GET', '/api/auth/mfa/backup-codes'); const fr = curLang === 'fr';
+      el.textContent = r.left
+        ? (fr ? 'Codes de secours : il en reste ' + r.left + '.' : 'Backup codes: ' + r.left + ' left.')
+        : (fr ? 'Vous n’avez plus de codes de secours : créez-en de nouveaux ci-dessous.' : 'You have no backup codes left: make new ones below.');
+    } catch(e){}
+  }
+  document.getElementById('btwMfaNewCodesBtn').addEventListener('click', async ()=>{
+    const err = document.getElementById('btwMfaOffError'); err.textContent = '';
+    try{
+      const r = await api('POST', '/api/auth/mfa/backup-codes', { code: document.getElementById('btwMfaDisableCode').value.trim() });
+      document.getElementById('btwMfaDisableCode').value = '';
+      showBackupCodes(r.backupCodes);
+    }catch(e){ err.textContent = e.message; }
+  });
+  document.getElementById('btwMfaUseBackup').addEventListener('click', function(){
+    const f = document.getElementById('btwLoginMfaCode'), fr = curLang === 'fr';
+    f.setAttribute('inputmode', 'text'); f.setAttribute('autocomplete', 'off'); f.value = '';
+    f.placeholder = fr ? 'Code de secours (comme k7m2p-x9qtr)' : 'Backup code (like k7m2p-x9qtr)';
+    this.hidden = true; f.focus();
   });
   document.getElementById('btwMfaDisableBtn').addEventListener('click', async ()=>{
     const err = document.getElementById('btwMfaOffError');
@@ -25130,6 +25221,17 @@
     try { sessionStorage.setItem('btw_scroll', JSON.stringify({ u: location.pathname + location.search + location.hash, y: Math.round(scrollY) })); } catch(e){}
   });
 })();
+
+// Buttons that used to carry inline onclick handlers (the security policy
+// refuses inline script): the price buttons and the hero's "on your own" link.
+document.addEventListener('click', function(e){
+  const t = e.target && e.target.closest ? e.target.closest('[data-signup-plan],[data-patient-plan],[data-solo-jump]') : null;
+  if(!t) return;
+  if(t.hasAttribute('data-signup-plan')){ if(window.btwOpenSignup) window.btwOpenSignup(t.getAttribute('data-signup-plan')); return; }
+  if(t.hasAttribute('data-patient-plan')){ if(window.btwOpenPatientSignup) window.btwOpenPatientSignup(t.getAttribute('data-patient-plan')); return; }
+  const b = document.querySelector('.btw-chooser-card[data-aud="individual"]');
+  if(b){ b.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+});
 </script>
 <script>
   // Light / dark theme toggle. Reflects the current effective theme in the

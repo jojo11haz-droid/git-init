@@ -56,7 +56,7 @@ import {
   generateTotpSecret, verifyTotp, otpauthUrl
 } from './auth.js';
 import {
-  getClinicianMfa, setMfaSecret, setMfaEnabled,
+  getClinicianMfa, setMfaSecret, setMfaEnabled, setMfaBackupCodes, useMfaBackupCode, countMfaBackupCodes,
   createMfaChallenge, getValidMfaChallenge, deleteMfaChallenge
 } from './db.js';
 import {
@@ -82,6 +82,30 @@ const app = express();
 app.set('trust proxy', 1); // honor x-forwarded-proto behind Render/Railway/Fly
 app.disable('x-powered-by'); // don't advertise the framework/version
 
+// The SHA-256 of every inline <script> in the site's own pages (data blocks
+// like JSON-LD don't run, so they don't need one), read once at start. The
+// security policy lists these instead of 'unsafe-inline'. The big app script
+// in index.html is served as its own file and covered by 'self'.
+let _scriptHashes = null;
+function inlineScriptHashes() {
+  if (_scriptHashes !== null) return _scriptHashes;
+  const found = new Set();
+  const walk = dir => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.html')) {
+        const re = /<script>([\s\S]*?)<\/script>/g;
+        let m; const html = fs.readFileSync(p, 'utf8');
+        while ((m = re.exec(html))) found.add("'sha256-" + crypto.createHash('sha256').update(m[1], 'utf8').digest('base64') + "'");
+      }
+    }
+  };
+  try { walk(path.join(__dirname, 'public')); } catch (e) { console.error('Could not read the pages for the script policy:', e.message); }
+  _scriptHashes = [...found].join(' ');
+  return _scriptHashes;
+}
+
 // Force HTTPS and set baseline security headers. Behind Render's TLS-terminating
 // proxy, the original scheme arrives as x-forwarded-proto. We only redirect when
 // that header says "http" (i.e. in production behind the proxy), so local dev
@@ -103,9 +127,12 @@ app.use((req, res, next) => {
   // for voice-memo check-ins.
   res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), payment=(), microphone=(self)');
   // Content-Security-Policy. The app's only external resource is Google Fonts;
-  // everything else is same-origin. Inline <style>/<script> and onclick handlers
-  // need 'unsafe-inline'; the rest is locked down (no plugins, no framing, no
-  // foreign origins), and any http subresource is upgraded to https.
+  // everything else is same-origin. Scripts run only from this site's own files
+  // or as one of the site's own inline scripts, matched by their SHA-256 (see
+  // inlineScriptHashes), so an injected script is refused even if one slipped
+  // into a page. Inline styles still need 'unsafe-inline'. The rest is locked
+  // down (no plugins, no framing, no foreign origins), and any http subresource
+  // is upgraded to https.
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'",
     "base-uri 'self'",
@@ -115,7 +142,7 @@ app.use((req, res, next) => {
     "img-src 'self' data:",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' " + inlineScriptHashes(),
     "connect-src 'self'",
     "media-src 'self' blob:",
     "upgrade-insecure-requests"
@@ -1359,6 +1386,7 @@ app.post('/api/auth/signup', requireDb, signupLimiter, async (req, res) => {
     if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required.' });
     if (!email || !EMAIL_RE.test(email.trim())) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (commonPassword(password)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
     // A licence/order number is required at signup. It isn't trusted on its own:
     // the account stays unverified (no access to patient data, no billing) until
     // the owner checks the name + number against the professional order's public
@@ -1418,6 +1446,7 @@ app.post('/api/auth/coach/signup', requireDb, signupLimiter, async (req, res) =>
     if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required.' });
     if (!email || !EMAIL_RE.test(email.trim())) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (commonPassword(password)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
     // Physio and nutrition are regulated professions, so they need a licence and
     // manual review. The owner's free-access account skips it (to test each flow).
     const needsLicence = (discipline === 'physio' || discipline === 'nutrition' || discipline === 'neuropsych' || discipline === 'speech') && !isFreeAccess(email.trim());
@@ -1481,6 +1510,7 @@ app.post('/api/auth/mentor/signup', requireDb, signupLimiter, async (req, res) =
     if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required.' });
     if (!email || !EMAIL_RE.test(email.trim())) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (commonPassword(password)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
 
     if (await getClinicianByEmail(email.trim())) {
       return res.status(409).json({ error: 'An account with this email already exists.' });
@@ -1525,6 +1555,7 @@ app.post('/api/auth/school/signup', requireDb, signupLimiter, async (req, res) =
     if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required.' });
     if (!email || !EMAIL_RE.test(email.trim())) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (commonPassword(password)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
 
     if (await getClinicianByEmail(email.trim())) {
       return res.status(409).json({ error: 'An account with this email already exists.' });
@@ -1569,6 +1600,7 @@ app.post('/api/auth/trainer/signup', requireDb, signupLimiter, async (req, res) 
     if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required.' });
     if (!email || !EMAIL_RE.test(email.trim())) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (commonPassword(password)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
 
     if (await getClinicianByEmail(email.trim())) {
       return res.status(409).json({ error: 'An account with this email already exists.' });
@@ -1647,18 +1679,59 @@ app.post('/api/auth/login/mfa', requireDb, mfaCodeLimiter, async (req, res) => {
     const challenge = await getValidMfaChallenge(hashSessionToken(mfaToken));
     if (!challenge) return res.status(401).json({ error: 'This login attempt expired. Start again.' });
     const mfa = await getClinicianMfa(challenge.clinician_id);
+    let backupLeft = null;
     if (!mfa || !mfa.mfa_secret || !verifyTotp(mfa.mfa_secret, code)) {
-      return res.status(401).json({ error: 'That code isn\'t right. Check your authenticator app.' });
+      // Not the app's code: maybe one of their one-time backup codes.
+      const b = normBackupCode(code);
+      if (mfa && mfa.mfa_enabled && b) backupLeft = await useMfaBackupCode(challenge.clinician_id, hashBackupCode(b));
+      if (backupLeft === null) return res.status(401).json({ error: 'That code isn\'t right. Check your authenticator app.' });
     }
     await deleteMfaChallenge(challenge.token_hash);
     const sessionToken = await startSession(res, req, challenge.clinician_id);
     const clinician = await getClinicianById(challenge.clinician_id);
-    res.json({ ...(isAppClient(req) ? { sessionToken } : {}), clinician, billingEnabled: stripeConfigured(), freeAccess: isFreeAccess(clinician.email), owner: isSiteOwner(clinician.email), brandPremium: clinicianIsPremium(clinician) });
+    res.json({ ...(isAppClient(req) ? { sessionToken } : {}), clinician, billingEnabled: stripeConfigured(), freeAccess: isFreeAccess(clinician.email), owner: isSiteOwner(clinician.email), brandPremium: clinicianIsPremium(clinician), ...(backupLeft !== null ? { usedBackupCode: true, backupCodesLeft: backupLeft } : {}) });
   } catch (err) {
     console.error('Error in MFA login:', err);
     res.status(500).json({ error: 'Could not sign in.' });
   }
 });
+
+// Passwords people pick first: refused even at 10+ characters. The list is
+// short on purpose (the common ones that pass the length rule), plus patterns:
+// one repeated character, a straight run of digits or keyboard letters, and
+// "password"/"between"/a keyboard row with digits tacked on.
+const COMMON_PASSWORDS = new Set(['password123', 'password1234', 'password12345', 'passw0rd123', 'iloveyou123', 'qwertyuiop', 'qwertyuiop1', 'qwerty12345', 'qwerty123456', '1q2w3e4r5t', '1q2w3e4r5t6y', 'q1w2e3r4t5', 'asdfghjkl1', 'zxcvbnm123', 'abcdefghij', 'abc1234567', 'abcd123456', 'welcome123', 'welcome1234', 'letmein123', 'football123', 'baseball123', 'princess123', 'sunshine123', 'superman123', 'monkey12345', 'dragon12345', 'trustno1234', 'changeme123', 'administrator', 'motdepasse', 'motdepasse1', 'motdepasse123', 'bonjour123', 'soleil1234', 'azertyuiop', 'azerty12345', 'azerty123456', 'therapy123', 'therapist123', 'physio12345', 'between123', 'between1234', 'betweenpsych', 'canada12345', 'montreal123', 'quebec12345']);
+function commonPassword(pw) {
+  const p = String(pw || '').toLowerCase();
+  if (COMMON_PASSWORDS.has(p)) return true;
+  if (/^(.)\1+$/.test(p)) return true;
+  const runs = ['01234567890123456789', '98765432109876543210', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiopasdfghjklzxcvbnm', 'azertyuiopqsdfghjklmwxcvbn'];
+  if (runs.some(r => r.includes(p))) return true;
+  if (/^(password|passw0rd|motdepasse|between|qwerty|azerty|welcome|letmein|admin)[0-9!@#.$]*$/.test(p)) return true;
+  return false;
+}
+
+// One-time backup codes: 10 codes like "k7m2p-x9qtr" (no look-alike letters),
+// about 48 bits each. Typed with or without the dash, in any case.
+const BACKUP_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+function newBackupCodes() {
+  return Array.from({ length: 10 }, () => {
+    let c = '';
+    for (let i = 0; i < 10; i++) c += BACKUP_ALPHABET[crypto.randomInt(BACKUP_ALPHABET.length)];
+    return c.slice(0, 5) + '-' + c.slice(5);
+  });
+}
+function normBackupCode(code) {
+  const c = String(code || '').toLowerCase().replace(/[\s-]/g, '');
+  return /^[a-z0-9]{10}$/.test(c) ? c : '';
+}
+function hashBackupCode(c) { return crypto.createHash('sha256').update('btw-backup:' + c).digest('hex'); }
+// A current code from the app, or (used up on the spot) one of the backup codes.
+async function mfaCodeOk(clinicianId, mfa, code) {
+  if (mfa && mfa.mfa_secret && verifyTotp(mfa.mfa_secret, code)) return true;
+  const b = normBackupCode(code);
+  return !!(mfa && mfa.mfa_enabled && b && (await useMfaBackupCode(clinicianId, hashBackupCode(b))) !== null);
+}
 
 // MFA enrolment: generate a secret (shown once, entered into any
 // authenticator app), then verify one code to switch it on. Disabling also
@@ -1688,9 +1761,33 @@ app.post('/api/auth/mfa/verify', requireDb, requireAuth, mfaCodeLimiter, async (
       return res.status(400).json({ error: 'That code isn\'t right. Check your authenticator app.' });
     }
     await setMfaEnabled(req.clinician.id, true);
-    res.json({ ok: true, mfa_enabled: true });
+    const backupCodes = newBackupCodes();
+    await setMfaBackupCodes(req.clinician.id, backupCodes.map(c => hashBackupCode(normBackupCode(c))));
+    res.json({ ok: true, mfa_enabled: true, backupCodes });
   } catch (err) {
     console.error('Error in MFA verify:', err);
+    res.status(500).json({ error: 'Could not enable two-factor.' });
+  }
+});
+
+// Backup codes: how many are left, and a new set (needs a current code from
+// the app; the old set stops working). Shown once, never stored in the clear.
+app.get('/api/auth/mfa/backup-codes', requireDb, requireAuth, async (req, res) => {
+  try { res.json({ left: await countMfaBackupCodes(req.clinician.id) }); }
+  catch (err) { console.error('Error counting backup codes:', err); res.status(500).json({ error: 'Could not load this page.' }); }
+});
+app.post('/api/auth/mfa/backup-codes', requireDb, requireAuth, mfaCodeLimiter, async (req, res) => {
+  try {
+    const mfa = await getClinicianMfa(req.clinician.id);
+    if (!mfa || !mfa.mfa_enabled) return res.status(400).json({ error: 'Two-factor is not enabled.' });
+    if (!(await mfaCodeOk(req.clinician.id, mfa, (req.body || {}).code))) {
+      return res.status(400).json({ error: 'That code isn\'t right. Check your authenticator app.' });
+    }
+    const backupCodes = newBackupCodes();
+    await setMfaBackupCodes(req.clinician.id, backupCodes.map(c => hashBackupCode(normBackupCode(c))));
+    res.json({ backupCodes });
+  } catch (err) {
+    console.error('Error making backup codes:', err);
     res.status(500).json({ error: 'Could not enable two-factor.' });
   }
 });
@@ -1699,7 +1796,7 @@ app.post('/api/auth/mfa/disable', requireDb, requireAuth, mfaCodeLimiter, async 
   try {
     const mfa = await getClinicianMfa(req.clinician.id);
     if (!mfa || !mfa.mfa_enabled) return res.status(400).json({ error: 'Two-factor is not enabled.' });
-    if (!verifyTotp(mfa.mfa_secret, (req.body || {}).code)) {
+    if (!(await mfaCodeOk(req.clinician.id, mfa, (req.body || {}).code))) {
       return res.status(400).json({ error: 'That code isn\'t right. Check your authenticator app.' });
     }
     await setMfaEnabled(req.clinician.id, false);
@@ -2048,6 +2145,7 @@ app.post('/api/practice/join', requireDb, signupLimiter, async (req, res) => {
     }
     if (!name || !name.trim()) return res.status(400).json({ error: 'Name is required.' });
     if (!password || password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (commonPassword(password)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
     const email = invite.email;
     if (await getClinicianByEmail(email)) {
       return res.status(409).json({ error: 'An account with this email already exists. Sign in instead.' });
@@ -2278,6 +2376,7 @@ app.post('/api/auth/password/reset-confirm', requireDb, async (req, res) => {
     if (!newPassword || newPassword.length < 10) {
       return res.status(400).json({ error: 'Password must be at least 10 characters.' });
     }
+    if (commonPassword(newPassword)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
     const reset = await getValidPasswordReset(hashSessionToken(token));
     if (!reset) {
       return res.status(400).json({ error: 'This reset link is invalid or has expired. Request a new one.' });
@@ -2321,6 +2420,7 @@ app.post('/api/patient/password/reset-confirm', requireDb, async (req, res) => {
     if (!newPassword || newPassword.length < 10) {
       return res.status(400).json({ error: 'Password must be at least 10 characters.' });
     }
+    if (commonPassword(newPassword)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
     const reset = await getValidPatientPasswordReset(hashSessionToken(token));
     if (!reset) {
       return res.status(400).json({ error: 'This reset link is invalid or has expired. Request a new one.' });
@@ -4335,6 +4435,7 @@ app.post('/api/patient/accept-invite', requireDb, inviteLimiter, async (req, res
     if (!inviteCode || !inviteCode.trim()) return res.status(400).json({ error: 'An invite code is required.' });
     if (!email || !EMAIL_RE.test(email.trim())) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (commonPassword(password)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
     if (!guardianAck) return res.status(400).json({ error: 'Please confirm you are 18 or older, or that a parent or guardian has agreed to your using Between.' });
 
     const code = inviteCode.trim().toUpperCase();
@@ -4392,6 +4493,7 @@ app.post('/api/patient/signup', requireDb, inviteLimiter, async (req, res) => {
     if (!name || !name.trim()) return res.status(400).json({ error: 'A name is required.' });
     if (!email || !EMAIL_RE.test(email.trim())) return res.status(400).json({ error: 'A valid email is required.' });
     if (!password || password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (commonPassword(password)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
     if (!guardianAck) return res.status(400).json({ error: 'Please confirm you are 18 or older, or that a parent or guardian has agreed to your using Between.' });
 
     const existing = await getPatientByEmail(email.trim());
@@ -5769,6 +5871,7 @@ app.post('/api/setup/:token/account', requireDb, signupLimiter, async (req, res)
     const kind = SETUP_KINDS.includes(b.kind) ? b.kind : 'therapist';
     if (!name) return res.status(400).json({ error: 'Name is required.' });
     if (password.length < 10) return res.status(400).json({ error: 'Password must be at least 10 characters.' });
+    if (commonPassword(password)) return res.status(400).json({ error: 'That password is too common or easy to guess. Pick something longer or less predictable.' });
     if (b.terms !== true) return res.status(400).json({ error: 'Please accept the terms to continue.' });
     const regulated = kind === 'therapist' || ['physio', 'nutrition', 'neuropsych', 'speech', 'occupational'].includes(kind);
     if (regulated && !licence) return res.status(400).json({ error: 'A professional licence/order number is required.' });
