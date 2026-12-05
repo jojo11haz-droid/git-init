@@ -21,6 +21,7 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
   final _password = TextEditingController();
   final _code = TextEditingController();
   bool _needCode = false;
+  bool _backup = false;
   bool _busy = false;
   String? _error;
 
@@ -36,6 +37,7 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
     final s = context.read<AppState>().s;
     final pro = context.read<ProState>();
     final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _busy = true;
       _error = null;
@@ -43,7 +45,11 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
     try {
       bool done;
       if (_needCode) {
-        await pro.loginCode(_code.text.trim());
+        final left = await pro.loginCode(_code.text.trim());
+        if (left != null) {
+          messenger.showSnackBar(SnackBar(
+              duration: const Duration(seconds: 10), content: Text(s.proBackupUsed(left))));
+        }
         done = true;
       } else {
         done = await pro.login(_email.text.trim(), _password.text);
@@ -114,14 +120,29 @@ class _ProLoginScreenState extends State<ProLoginScreen> {
                 onSubmitted: (_) => _submit(),
               ),
             ] else
+            ...[
               TextField(
+                key: ValueKey(_backup),
                 controller: _code,
-                keyboardType: TextInputType.number,
+                keyboardType: _backup ? TextInputType.text : TextInputType.number,
+                autocorrect: false,
                 autofocus: true,
-                maxLength: 6,
-                decoration: InputDecoration(labelText: s.proCode),
+                maxLength: _backup ? 11 : 6,
+                decoration: InputDecoration(labelText: _backup ? s.proBackupCode : s.proCode),
                 onSubmitted: (_) => _submit(),
               ),
+              if (!_backup)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => setState(() {
+                      _backup = true;
+                      _code.clear();
+                    }),
+                    child: Text(s.proUseBackup),
+                  ),
+                ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 14),
               Text(_error!,

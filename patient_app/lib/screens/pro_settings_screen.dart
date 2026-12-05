@@ -700,6 +700,7 @@ class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
   final _code = TextEditingController();
   String? _secret, _otpauth;
   List<String>? _qr;
+  int _codesGen = 0;
 
   @override
   void dispose() {
@@ -719,13 +720,54 @@ class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
     }
   }
 
+  /// Shows a new set of backup codes once, with a copy button.
+  Future<void> _showCodes(Object? codes) async {
+    final list = codes is List ? codes.map((e) => '$e').toList() : <String>[];
+    if (list.isEmpty || !mounted) return;
+    final s = context.read<AppState>().s;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.tBackupCodes),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s.tBackupCodesLead, style: TextStyle(color: BtwColors.inkSoft, height: 1.45)),
+            const SizedBox(height: 12),
+            for (var i = 0; i < list.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: SelectableText('${i + 1}. ${list[i]}',
+                    style: const TextStyle(fontFamily: 'monospace', fontSize: 15, letterSpacing: 0.5)),
+              ),
+          ]),
+        ),
+        actions: [
+          ProCopyButton(list.join('\n')),
+          FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(s.tBackupSaved)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _newCodes() async {
+    final code = _code.text.trim();
+    final d = await proRun(context, () => proApi(context).post('/api/auth/mfa/backup-codes', {'code': code}));
+    if (d is Map) {
+      _code.clear();
+      await _showCodes(d['backupCodes']);
+      if (mounted) setState(() => _codesGen++);
+    }
+  }
+
   Future<void> _submit(bool turnOn) async {
     final s = context.read<AppState>().s;
     final pro = context.read<ProState>();
-    final code = _code.text.replaceAll(RegExp(r'\s'), '');
+    final code = turnOn ? _code.text.replaceAll(RegExp(r'\s'), '') : _code.text.trim();
     final d = await proRun(context,
         () => proApi(context).post(turnOn ? '/api/auth/mfa/verify' : '/api/auth/mfa/disable', {'code': code}),
         done: s.tSaved);
+    if (d is Map && turnOn) await _showCodes(d['backupCodes']);
     if (d != null) {
       _code.clear();
       await pro.refreshMe();
@@ -750,19 +792,35 @@ class _ProTwoStepScreenState extends State<ProTwoStepScreen> {
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       decoration: InputDecoration(labelText: s.tCode),
     );
+    // When it's on, the code can also be a backup code (letters and a dash).
+    final onCodeField = TextField(
+      controller: _code,
+      autocorrect: false,
+      maxLength: 11,
+      decoration: InputDecoration(labelText: s.tCodeOrBackup),
+    );
     return ProPage(title: s.tTwoStep, children: [
       ProCard(
         title: '${s.tTwoStep}: ${on ? s.tTwoStepOn : s.tTwoStepOff}',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (on) ...[
-            codeField,
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
+            ProLoader<Map<String, dynamic>>(
+              key: ValueKey(_codesGen),
+              load: () async => _map(await proApi(context).get('/api/auth/mfa/backup-codes')),
+              builder: (ctx, d, _) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(s.tBackupLeft((d['left'] as num?)?.toInt() ?? 0),
+                    style: TextStyle(color: BtwColors.inkSoft, height: 1.4)),
+              ),
+            ),
+            onCodeField,
+            Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
+              OutlinedButton(onPressed: _newCodes, child: Text(s.tBackupNew)),
+              TextButton(
                 onPressed: () => _submit(false),
                 child: Text(s.tTurnOff, style: TextStyle(color: BtwColors.clay)),
               ),
-            ),
+            ]),
           ] else if (_secret == null)
             FilledButton(onPressed: _enroll, child: Text(s.tTurnOn))
           else ...[

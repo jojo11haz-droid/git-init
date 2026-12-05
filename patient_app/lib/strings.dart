@@ -433,6 +433,11 @@ class S {
   String get proCodeLead => _('Two-step sign-in is on for this account. Enter the 6-digit code.',
       'La connexion en deux étapes est activée pour ce compte. Entrez le code à 6 chiffres.');
   String get proVerify => _('Verify', 'Vérifier');
+  String get proUseBackup => _('Lost your phone? Use a backup code', 'Téléphone perdu? Utilisez un code de secours');
+  String get proBackupCode => _('Backup code (like k7m2p-x9qtr)', 'Code de secours (comme k7m2p-x9qtr)');
+  String proBackupUsed(int left) => _(
+      'You signed in with a backup code ($left left). If you lost your phone: Settings → Two-step sign-in, turn it off with another backup code, then on again with your new phone.',
+      'Vous vous êtes connecté·e avec un code de secours (il en reste $left). Si vous avez perdu votre téléphone : Paramètres → Connexion en deux étapes, désactivez-la avec un autre code de secours, puis réactivez-la avec votre nouveau téléphone.');
   String get proCaseload => caseloadTitle(proField, isFr);
   String proHello(String n) {
     final h = DateTime.now().hour;

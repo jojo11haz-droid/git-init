@@ -583,6 +583,16 @@ extension ProStrings on S {
       'Vous configurez un autre appareil, comme une tablette? Balayez ce code QR avec son application d’authentification.');
   String get tTwoStepKey => _t('Or type this setup key in the app. Keep it somewhere safe: it lets you add your account to a new phone.',
       'Ou entrez cette clé de configuration dans l’application. Gardez-la en lieu sûr : elle permet d’ajouter votre compte sur un nouveau téléphone.');
+  String get tBackupCodes => _t('Your backup codes', 'Vos codes de secours');
+  String get tBackupCodesLead => _t(
+      'Each one works once, instead of the 6-digit code, if you lose your phone. Save them now (in a password manager, or write them down): they won’t be shown again.',
+      'Chacun fonctionne une seule fois, à la place du code à 6 chiffres, si vous perdez votre téléphone. Enregistrez-les maintenant (dans un gestionnaire de mots de passe, ou notez-les) : ils ne seront plus affichés.');
+  String get tBackupSaved => _t('I saved them', 'Je les ai enregistrés');
+  String get tBackupNew => _t('Make new backup codes', 'Nouveaux codes de secours');
+  String get tCodeOrBackup => _t('Code from your app, or a backup code', 'Code de votre application, ou code de secours');
+  String tBackupLeft(int n) => n > 0
+      ? _t('Backup codes: $n left.', 'Codes de secours : il en reste $n.')
+      : _t('You have no backup codes left: make new ones below.', 'Vous n’avez plus de codes de secours : créez-en de nouveaux ci-dessous.');
   String get tTwoStepOn => _t('On', 'Activée');
   String get tTwoStepOff => _t('Off', 'Désactivée');
   String get tTwoStepSetup => _t(

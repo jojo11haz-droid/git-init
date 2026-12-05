@@ -265,11 +265,15 @@ class ProState extends ChangeNotifier {
     return true;
   }
 
-  Future<void> loginCode(String code) async {
+  /// Signs in with the app's code or a backup code. Returns how many backup
+  /// codes are left when a backup code was used, otherwise null.
+  Future<int?> loginCode(String code) async {
     final data = ((await _api.post('/api/auth/login/mfa',
             {'mfaToken': mfaToken, 'code': code})) as Map)
         .cast<String, dynamic>();
+    final left = data['usedBackupCode'] == true ? (data['backupCodesLeft'] as num?)?.toInt() ?? 0 : null;
     await _start(data);
+    return left;
   }
 
   Future<void> _clear() async {
